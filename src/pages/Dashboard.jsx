@@ -4,10 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { AlertTriangle, CheckCircle2, XCircle, Phone, Car, CalendarCheck, ClipboardCheck, MessageSquareWarning } from "lucide-react";
+import SubmissionModal from "@/components/SubmissionModal";
 
-const SALESPEOPLE = [
-  "CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden"
-];
+
 
 function todayString() {
   return new Date().toISOString().split("T")[0];
@@ -43,6 +42,7 @@ export default function Dashboard() {
   const [selectedDate, setSelectedDate] = useState(todayString());
   const [weekAnchor, setWeekAnchor] = useState(todayString());
   const [activeTab, setActiveTab] = useState("daily");
+  const [selectedSubmission, setSelectedSubmission] = useState(null);
 
   const { data: dailySubs = [], isLoading } = useQuery({
     queryKey: ["endOfDaySubmissions", selectedDate],
@@ -59,9 +59,7 @@ export default function Dashboard() {
     },
   });
 
-  const missingPeople = SALESPEOPLE.filter(
-    (p) => !dailySubs.find((s) => s.salesperson === p)
-  );
+
 
   const totals = useMemo(() => dailySubs.reduce(
     (acc, s) => ({
@@ -132,27 +130,11 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
             <StatCard title="Submitted" value={dailySubs.length} icon={<CheckCircle2 className="w-8 h-8" />} color="text-green-700" />
-            <StatCard title="Missing" value={missingPeople.length} icon={<XCircle className="w-8 h-8" />} color={missingPeople.length > 0 ? "text-red-600" : "text-slate-700"} />
             <StatCard title="Calls" value={totals.calls} icon={<Phone className="w-8 h-8" />} />
             <StatCard title="Appts Booked" value={totals.appts} icon={<CalendarCheck className="w-8 h-8" />} />
           </div>
-
-          {missingPeople.length > 0 && (
-            <Card className="border-red-200 bg-red-50">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-red-700 text-base">
-                  <AlertTriangle className="w-5 h-5" /> Missing Submissions
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-wrap gap-2">
-                {missingPeople.map((p) => (
-                  <span key={p} className="bg-red-200 text-red-900 rounded-full px-3 py-1 text-sm font-bold">{p}</span>
-                ))}
-              </CardContent>
-            </Card>
-          )}
 
           <Card>
             <CardHeader><CardTitle>Today's Submissions</CardTitle></CardHeader>
@@ -178,7 +160,7 @@ export default function Dashboard() {
                     </thead>
                     <tbody>
                       {[...dailySubs].sort((a, b) => (b.score || 0) - (a.score || 0)).map((s) => (
-                        <tr key={s.id} className="border-b hover:bg-slate-50">
+                        <tr key={s.id} className="border-b hover:bg-slate-50 cursor-pointer" onClick={() => setSelectedSubmission(s)}>
                           <td className="p-3 font-bold">{s.salesperson}</td>
                           <td className="p-3 font-semibold">{s.score ?? "—"}</td>
                           <td className="p-3">
@@ -235,6 +217,8 @@ export default function Dashboard() {
           )}
         </>
       )}
+
+      <SubmissionModal submission={selectedSubmission} onClose={() => setSelectedSubmission(null)} />
 
       {activeTab === "weekly" && (
         <>

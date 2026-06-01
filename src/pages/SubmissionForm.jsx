@@ -9,9 +9,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/use-toast";
 import { CheckCircle2, ClipboardList } from "lucide-react";
 
-const SALESPEOPLE = [
-  "CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden"
-];
+
 
 const TODAY = new Date().toISOString().split("T")[0];
 
@@ -177,14 +175,12 @@ export default function SubmissionForm() {
         <CardContent className="space-y-4">
           <div>
             <Label>Your Name</Label>
-            <select
-              className="w-full mt-1 border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-black"
+            <Input
+              className="mt-1"
+              placeholder="Enter your name"
               value={form.salesperson}
               onChange={(e) => set("salesperson", e.target.value)}
-            >
-              <option value="">-- Select your name --</option>
-              {SALESPEOPLE.map((p) => <option key={p} value={p}>{p}</option>)}
-            </select>
+            />
           </div>
           <div>
             <Label>Date</Label>
