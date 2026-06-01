@@ -9,7 +9,7 @@ import ScrollToTop from './components/ScrollToTop';
 // Add page imports here
 import Dashboard from './pages/Dashboard';
 import SubmissionForm from './pages/SubmissionForm';
-import SubmissionsList from './pages/SubmissionsList';
+import Layout from './components/Layout';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -37,9 +37,10 @@ const AuthenticatedApp = () => {
   // Render the main app
   return (
     <Routes>
-      <Route path="/" element={<Dashboard />} />
-      <Route path="/submit" element={<SubmissionForm />} />
-      <Route path="/submissions" element={<SubmissionsList />} />
+      <Route element={<Layout />}>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/submit" element={<SubmissionForm />} />
+      </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );
