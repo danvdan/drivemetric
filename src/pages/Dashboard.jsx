@@ -51,8 +51,21 @@ function StatCard({ title, value, icon }) {
   );
 }
 
+function getWeekRange(dateStr) {
+  const d = new Date(dateStr);
+  const day = d.getDay();
+  const diffToMon = (day === 0 ? -6 : 1 - day);
+  const mon = new Date(d);
+  mon.setDate(d.getDate() + diffToMon);
+  const sun = new Date(mon);
+  sun.setDate(mon.getDate() + 6);
+  const fmt = (dt) => dt.toISOString().split("T")[0];
+  return { start: fmt(mon), end: fmt(sun) };
+}
+
 export default function Dashboard() {
   const [selectedDate, setSelectedDate] = useState(todayString());
+  const [weekAnchor, setWeekAnchor] = useState(todayString());
 
   const { data: submissions = [], isLoading } = useQuery({
     queryKey: ["endOfDaySubmissions", selectedDate],
@@ -60,6 +73,34 @@ export default function Dashboard() {
       return await base44.entities.EndOfDaySubmission.filter({ date: selectedDate });
     }
   });
+
+  const weekRange = getWeekRange(weekAnchor);
+
+  const { data: allWeekSubs = [] } = useQuery({
+    queryKey: ["endOfDaySubmissions", "week", weekRange.start, weekRange.end],
+    queryFn: async () => {
+      const all = await base44.entities.EndOfDaySubmission.list("-date", 500);
+      return all.filter((s) => s.date >= weekRange.start && s.date <= weekRange.end);
+    }
+  });
+
+  const weeklySummary = useMemo(() => {
+    const map = {};
+    allWeekSubs.forEach((s) => {
+      if (!map[s.salesperson]) {
+        map[s.salesperson] = { tasksCompleted: 0, appointmentsBooked: 0, callsMade: 0, testDrives: 0, days: 0, cars: 0 };
+      }
+      if (s.tasksCompleted) map[s.salesperson].tasksCompleted += 1;
+      map[s.salesperson].appointmentsBooked += Number(s.appointmentsBooked) || 0;
+      map[s.salesperson].callsMade += Number(s.callsMade) || 0;
+      map[s.salesperson].testDrives += Number(s.testDrives) || 0;
+      map[s.salesperson].days += 1;
+      if (s.soldCarToday) map[s.salesperson].cars += 1;
+    });
+    return Object.entries(map)
+      .map(([name, d]) => ({ name, ...d }))
+      .sort((a, b) => b.appointmentsBooked - a.appointmentsBooked);
+  }, [allWeekSubs]);
 
   const submittedNames = submissions.map((s) => s.salesperson);
   const missingPeople = SALESPEOPLE.filter((person) => !submittedNames.includes(person));
@@ -224,6 +265,64 @@ export default function Dashboard() {
                 <div className="text-slate-700 mt-1">{s.objections}</div>
               </div>
             ))
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <CardTitle>Weekly Summary</CardTitle>
+            <div className="flex items-center gap-2 text-sm">
+              <span className="text-slate-500 font-medium">Week of</span>
+              <Input
+                type="date"
+                className="max-w-[160px]"
+                value={weekAnchor}
+                onChange={(e) => setWeekAnchor(e.target.value)}
+              />
+              <span className="text-xs text-slate-400 whitespace-nowrap">
+                {weekRange.start} → {weekRange.end}
+              </span>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {weeklySummary.length === 0 ? (
+            <div className="text-slate-500">No submissions for this week yet.</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm border-collapse">
+                <thead>
+                  <tr className="border-b bg-slate-50">
+                    <th className="text-left p-3">Name</th>
+                    <th className="text-left p-3">Days Submitted</th>
+                    <th className="text-left p-3">Tasks Completed</th>
+                    <th className="text-left p-3">Appts Booked</th>
+                    <th className="text-left p-3">Calls Made</th>
+                    <th className="text-left p-3">Test Drives</th>
+                    <th className="text-left p-3">Cars Sold</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {weeklySummary.map((row) => (
+                    <tr key={row.name} className="border-b hover:bg-slate-50">
+                      <td className="p-3 font-bold">{row.name}</td>
+                      <td className="p-3">{row.days}</td>
+                      <td className="p-3">
+                        <span className={`font-semibold ${row.tasksCompleted === row.days ? "text-green-700" : "text-amber-600"}`}>
+                          {row.tasksCompleted} / {row.days}
+                        </span>
+                      </td>
+                      <td className="p-3 font-semibold">{row.appointmentsBooked}</td>
+                      <td className="p-3">{row.callsMade}</td>
+                      <td className="p-3">{row.testDrives}</td>
+                      <td className="p-3">{row.cars > 0 ? <span className="font-bold text-green-700">{row.cars} 🚗</span> : 0}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </CardContent>
       </Card>
