@@ -1,189 +1,245 @@
-import { useQuery } from "@tanstack/react-query";
+import React, { useMemo, useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { Link } from "react-router-dom";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import StatusBadge from "../components/StatusBadge";
-import ScoreDisplay from "../components/ScoreDisplay";
-import { ClipboardCheck, TrendingUp, Users, Car, Phone, Calendar, Loader2 } from "lucide-react";
-import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
+import { useQuery } from "@tanstack/react-query";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import {
+  ClipboardCheck,
+  AlertTriangle,
+  CheckCircle2,
+  XCircle,
+  Phone,
+  Car,
+  CalendarCheck,
+  MessageSquareWarning
+} from "lucide-react";
 
-const PIE_COLORS = ["#10b981", "#f59e0b", "#ef4444"];
+const SALESPEOPLE = [
+  "CJ",
+  "Ryan",
+  "Kamal",
+  "Mike",
+  "Ghanim",
+  "Emily",
+  "Arkadii",
+  "Keara",
+  "Braiden"
+];
+
+function todayString() {
+  return new Date().toISOString().split("T")[0];
+}
+
+function StatCard({ title, value, icon }) {
+  return (
+    <Card className="shadow-sm">
+      <CardContent className="p-5">
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="text-sm text-slate-500 font-semibold">{title}</div>
+            <div className="text-3xl font-black">{value}</div>
+          </div>
+          <div className="text-slate-400">{React.cloneElement(icon, { className: "w-7 h-7" })}</div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function Dashboard() {
+  const [selectedDate, setSelectedDate] = useState(todayString());
+
   const { data: submissions = [], isLoading } = useQuery({
-    queryKey: ["submissions"],
-    queryFn: () => base44.entities.EndOfDaySubmission.list("-date", 200),
+    queryKey: ["endOfDaySubmissions", selectedDate],
+    queryFn: async () => {
+      return await base44.entities.EndOfDaySubmission.filter({ date: selectedDate });
+    }
   });
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-      </div>
+  const submittedNames = submissions.map((s) => s.salesperson);
+  const missingPeople = SALESPEOPLE.filter((person) => !submittedNames.includes(person));
+
+  const totals = useMemo(() => {
+    return submissions.reduce(
+      (acc, item) => {
+        acc.calls += Number(item.callsMade) || 0;
+        acc.testDrives += Number(item.testDrives) || 0;
+        acc.appointments += Number(item.appointmentsBooked) || 0;
+        acc.sold += item.soldCarToday ? 1 : 0;
+        acc.managerHelp += item.managerHelpNeeded ? 1 : 0;
+        return acc;
+      },
+      { calls: 0, testDrives: 0, appointments: 0, sold: 0, managerHelp: 0 }
     );
-  }
+  }, [submissions]);
 
-  // Stats
-  const today = new Date().toISOString().split("T")[0];
-  const todaySubs = submissions.filter(s => s.date === today);
-  const avgScore = submissions.length ? Math.round(submissions.reduce((a, s) => a + (s.score || 0), 0) / submissions.length) : 0;
-  const totalCars = submissions.filter(s => s.soldCarToday).length;
-  const totalCalls = submissions.reduce((a, s) => a + (s.callsMade || 0), 0);
-  const totalDrives = submissions.reduce((a, s) => a + (s.testDrives || 0), 0);
-  const totalAppts = submissions.reduce((a, s) => a + (s.appointmentsBooked || 0), 0);
-
-  // Score trend (last 14 entries)
-  const scoreTrend = [...submissions]
-    .sort((a, b) => (a.date || "").localeCompare(b.date || ""))
-    .slice(-14)
-    .map(s => ({ date: s.date?.slice(5) || "?", score: s.score || 0, name: s.salesperson }));
-
-  // Status distribution
-  const statusCounts = { Green: 0, Yellow: 0, Red: 0 };
-  submissions.forEach(s => { if (s.status) statusCounts[s.status]++; });
-  const statusData = Object.entries(statusCounts).map(([name, value]) => ({ name, value }));
-
-  // Leaderboard
-  const leaderboard = {};
-  submissions.forEach(s => {
-    if (!s.salesperson) return;
-    if (!leaderboard[s.salesperson]) leaderboard[s.salesperson] = { total: 0, count: 0, cars: 0 };
-    leaderboard[s.salesperson].total += s.score || 0;
-    leaderboard[s.salesperson].count++;
-    if (s.soldCarToday) leaderboard[s.salesperson].cars++;
-  });
-  const leaders = Object.entries(leaderboard)
-    .map(([name, d]) => ({ name, avg: Math.round(d.total / d.count), count: d.count, cars: d.cars }))
-    .sort((a, b) => b.avg - a.avg);
+  const redDays = submissions.filter((s) => s.status === "Red");
+  const yellowDays = submissions.filter((s) => s.status === "Yellow");
+  const greenDays = submissions.filter((s) => s.status === "Green");
 
   return (
     <div className="space-y-6 pb-10">
-      {/* Hero */}
-      <div className="relative rounded-2xl overflow-hidden">
-        <img
-          src="https://media.base44.com/images/public/6a1e081239cfda65cdc0dc19/c3b6e4e3d_generated_image.png"
-          alt="Dashboard hero"
-          className="w-full h-48 sm:h-56 object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/50 to-transparent flex items-center">
-          <div className="px-6 sm:px-10">
-            <h1 className="font-heading text-2xl sm:text-3xl font-bold text-white">
-              Team Dashboard
+      <div className="bg-black text-white rounded-2xl p-6 shadow-lg">
+        <div className="flex items-center gap-3">
+          <ClipboardCheck className="w-8 h-8" />
+          <div>
+            <h1 className="text-3xl font-black tracking-tight">
+              End-of-Day Manager Dashboard
             </h1>
-            <p className="text-white/70 text-sm mt-1">
-              {todaySubs.length} checkout{todaySubs.length !== 1 ? "s" : ""} today · {submissions.length} total
+            <p className="text-slate-300">
+              Who closed the day properly, who needs help, and what tomorrow needs.
             </p>
-            <Link to="/checkout">
-              <Button className="mt-3 gap-2" size="sm">
-                <ClipboardCheck className="h-4 w-4" /> New Checkout
-              </Button>
-            </Link>
           </div>
         </div>
       </div>
 
-      {/* Stat cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        {[
-          { label: "Avg Score", value: avgScore, icon: TrendingUp },
-          { label: "Today", value: todaySubs.length, icon: Calendar },
-          { label: "Cars Sold", value: totalCars, icon: Car },
-          { label: "Calls", value: totalCalls, icon: Phone },
-          { label: "Test Drives", value: totalDrives, icon: Car },
-          { label: "Appts", value: totalAppts, icon: Users },
-        ].map(({ label, value, icon: Icon }) => (
-          <Card key={label} className="hover:shadow-md transition-shadow">
-            <CardContent className="pt-4 pb-3 px-4 flex flex-col items-center text-center">
-              <Icon className="h-5 w-5 text-muted-foreground mb-1" />
-              <span className="text-2xl font-bold font-heading">{value}</span>
-              <span className="text-xs text-muted-foreground">{label}</span>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {/* Charts */}
-      <div className="grid lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2">
-          <CardHeader><CardTitle className="text-base">Score Trend</CardTitle></CardHeader>
-          <CardContent>
-            {scoreTrend.length === 0 ? (
-              <p className="text-muted-foreground text-sm text-center py-8">No data yet — time to crush it!</p>
-            ) : (
-              <ResponsiveContainer width="100%" height={220}>
-                <AreaChart data={scoreTrend}>
-                  <defs>
-                    <linearGradient id="scoreGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-                  <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
-                  <Tooltip
-                    contentStyle={{ borderRadius: 12, border: "none", boxShadow: "0 4px 20px rgba(0,0,0,.1)" }}
-                    formatter={(val, name, props) => [`${val}`, props.payload.name]}
-                  />
-                  <Area type="monotone" dataKey="score" stroke="#10b981" fill="url(#scoreGrad)" strokeWidth={2} />
-                </AreaChart>
-              </ResponsiveContainer>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader><CardTitle className="text-base">Status Breakdown</CardTitle></CardHeader>
-          <CardContent className="flex flex-col items-center">
-            {submissions.length === 0 ? (
-              <p className="text-muted-foreground text-sm text-center py-8">No submissions yet</p>
-            ) : (
-              <>
-                <ResponsiveContainer width="100%" height={180}>
-                  <PieChart>
-                    <Pie data={statusData} cx="50%" cy="50%" innerRadius={50} outerRadius={75} dataKey="value" paddingAngle={3}>
-                      {statusData.map((entry, i) => (
-                        <Cell key={entry.name} fill={PIE_COLORS[i]} />
-                      ))}
-                    </Pie>
-                    <Tooltip contentStyle={{ borderRadius: 12, border: "none" }} />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="flex gap-4 mt-2">
-                  {statusData.map((s, i) => (
-                    <div key={s.name} className="flex items-center gap-1.5 text-xs">
-                      <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: PIE_COLORS[i] }} />
-                      {s.name} ({s.value})
-                    </div>
-                  ))}
-                </div>
-              </>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Leaderboard */}
       <Card>
-        <CardHeader><CardTitle className="text-base">Leaderboard</CardTitle></CardHeader>
+        <CardHeader>
+          <CardTitle>Select Date</CardTitle>
+        </CardHeader>
         <CardContent>
-          {leaders.length === 0 ? (
-            <p className="text-muted-foreground text-sm text-center py-6">No submissions yet — who's checking out first?</p>
-          ) : (
-            <div className="space-y-3">
-              {leaders.map((l, i) => (
-                <div key={l.name} className="flex items-center gap-4 p-3 rounded-xl bg-muted/50 hover:bg-muted transition-colors">
-                  <span className="font-heading text-lg font-bold text-muted-foreground w-8 text-center">
-                    {i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`}
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-sm truncate">{l.name}</p>
-                    <p className="text-xs text-muted-foreground">{l.count} checkouts · {l.cars} cars sold</p>
-                  </div>
-                  <ScoreDisplay score={l.avg} size="sm" />
-                </div>
+          <Input
+            type="date"
+            className="max-w-xs"
+            value={selectedDate}
+            onChange={(e) => setSelectedDate(e.target.value)}
+          />
+        </CardContent>
+      </Card>
+
+      <div className="grid md:grid-cols-5 gap-4">
+        <StatCard title="Submitted" value={submissions.length} icon={<CheckCircle2 />} />
+        <StatCard title="Missing" value={missingPeople.length} icon={<XCircle />} />
+        <StatCard title="Calls" value={totals.calls} icon={<Phone />} />
+        <StatCard title="Test Drives" value={totals.testDrives} icon={<Car />} />
+        <StatCard title="Appointments" value={totals.appointments} icon={<CalendarCheck />} />
+      </div>
+
+      <div className="grid md:grid-cols-3 gap-4">
+        <Card className="border-green-200">
+          <CardHeader><CardTitle className="text-green-700">Green Days</CardTitle></CardHeader>
+          <CardContent className="text-4xl font-black">{greenDays.length}</CardContent>
+        </Card>
+        <Card className="border-yellow-200">
+          <CardHeader><CardTitle className="text-yellow-700">Yellow Days</CardTitle></CardHeader>
+          <CardContent className="text-4xl font-black">{yellowDays.length}</CardContent>
+        </Card>
+        <Card className="border-red-200">
+          <CardHeader><CardTitle className="text-red-700">Red Days</CardTitle></CardHeader>
+          <CardContent className="text-4xl font-black">{redDays.length}</CardContent>
+        </Card>
+      </div>
+
+      {missingPeople.length > 0 && (
+        <Card className="border-red-300 bg-red-50">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-red-800">
+              <AlertTriangle className="w-5 h-5" />
+              Missing Submissions
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap gap-2">
+              {missingPeople.map((person) => (
+                <span key={person} className="bg-red-200 text-red-900 rounded-full px-3 py-1 text-sm font-bold">
+                  {person}
+                </span>
               ))}
             </div>
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader><CardTitle>Daily Submissions</CardTitle></CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <div>Loading...</div>
+          ) : submissions.length === 0 ? (
+            <div className="text-slate-500">No submissions yet.</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm border-collapse">
+                <thead>
+                  <tr className="border-b bg-slate-50">
+                    <th className="text-left p-3">Name</th>
+                    <th className="text-left p-3">Score</th>
+                    <th className="text-left p-3">Status</th>
+                    <th className="text-left p-3">Calls</th>
+                    <th className="text-left p-3">Test Drives</th>
+                    <th className="text-left p-3">Appts</th>
+                    <th className="text-left p-3">Sold</th>
+                    <th className="text-left p-3">Needs Help</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {submissions
+                    .sort((a, b) => b.score - a.score)
+                    .map((s) => (
+                      <tr key={s.id} className="border-b">
+                        <td className="p-3 font-bold">{s.salesperson}</td>
+                        <td className="p-3">{s.score}</td>
+                        <td className="p-3">
+                          <span className={`rounded-full px-3 py-1 text-xs font-bold ${
+                            s.status === "Green" ? "bg-green-100 text-green-800"
+                            : s.status === "Yellow" ? "bg-yellow-100 text-yellow-800"
+                            : "bg-red-100 text-red-800"
+                          }`}>
+                            {s.status}
+                          </span>
+                        </td>
+                        <td className="p-3">{s.callsMade}</td>
+                        <td className="p-3">{s.testDrives}</td>
+                        <td className="p-3">{s.appointmentsBooked}</td>
+                        <td className="p-3">{s.soldCarToday ? "Yes" : "No"}</td>
+                        <td className="p-3">{s.managerHelpNeeded ? "Yes" : "No"}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <MessageSquareWarning className="w-5 h-5" />
+            Roadblocks / Objections From Today
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {submissions.filter((s) => s.objections).length === 0 ? (
+            <div className="text-slate-500">No objections logged yet.</div>
+          ) : (
+            submissions.filter((s) => s.objections).map((s) => (
+              <div key={s.id} className="border rounded-xl p-4 bg-white">
+                <div className="font-black">{s.salesperson}</div>
+                <div className="text-slate-700 mt-1">{s.objections}</div>
+              </div>
+            ))
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader><CardTitle>Manager Notes</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          {submissions.filter((s) => s.notes).length === 0 ? (
+            <div className="text-slate-500">No notes submitted yet.</div>
+          ) : (
+            submissions.filter((s) => s.notes).map((s) => (
+              <div key={s.id} className="border rounded-xl p-4 bg-white">
+                <div className="font-black">{s.salesperson}</div>
+                <div className="text-slate-700 mt-1">{s.notes}</div>
+              </div>
+            ))
           )}
         </CardContent>
       </Card>
