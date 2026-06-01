@@ -7,6 +7,9 @@ import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
 // Add page imports here
+import Dashboard from './pages/Dashboard';
+import SubmissionForm from './pages/SubmissionForm';
+import SubmissionsList from './pages/SubmissionsList';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -34,7 +37,9 @@ const AuthenticatedApp = () => {
   // Render the main app
   return (
     <Routes>
-      {/* Add your page Route elements here */}
+      <Route path="/" element={<Dashboard />} />
+      <Route path="/submit" element={<SubmissionForm />} />
+      <Route path="/submissions" element={<SubmissionsList />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );
