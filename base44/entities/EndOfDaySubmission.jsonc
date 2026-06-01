@@ -1,0 +1,93 @@
+{
+  "name": "EndOfDaySubmission",
+  "type": "object",
+  "properties": {
+    "salesperson": {
+      "type": "string",
+      "description": "Salesperson name"
+    },
+    "date": {
+      "type": "string",
+      "description": "Submission date"
+    },
+    "tasksCompleted": {
+      "type": "boolean",
+      "description": "All tasks completed"
+    },
+    "hotCustomersFollowedUp": {
+      "type": "boolean",
+      "description": "All hot customers followed up with"
+    },
+    "internetLeadLogUpdated": {
+      "type": "boolean",
+      "description": "Internet lead log updated"
+    },
+    "tomorrowsDeliveriesChecked": {
+      "type": "boolean",
+      "description": "Tomorrow's deliveries checked and inspected"
+    },
+    "appointmentsBookedInMarket": {
+      "type": "boolean",
+      "description": "Appointments booked in Market"
+    },
+    "productiveRating": {
+      "type": "string",
+      "enum": [
+        "YES",
+        "MEH",
+        "NO"
+      ],
+      "description": "Was the day productive?"
+    },
+    "testDrives": {
+      "type": "number",
+      "description": "Number of test drives"
+    },
+    "callsMade": {
+      "type": "number",
+      "description": "Number of calls made"
+    },
+    "appointmentsBooked": {
+      "type": "number",
+      "description": "Number of appointments booked"
+    },
+    "objections": {
+      "type": "string",
+      "description": "Objections or roadblocks from today"
+    },
+    "vehiclesParked": {
+      "type": "boolean",
+      "description": "Vehicles parked from today"
+    },
+    "soldCarToday": {
+      "type": "boolean",
+      "description": "Sold a car today"
+    },
+    "managerHelpNeeded": {
+      "type": "boolean",
+      "description": "Salesperson needs manager help"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Feedback and notes"
+    },
+    "score": {
+      "type": "number",
+      "description": "Calculated daily score"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Green",
+        "Yellow",
+        "Red"
+      ],
+      "description": "Daily checkout status"
+    }
+  },
+  "required": [
+    "salesperson",
+    "date",
+    "productiveRating"
+  ]
+}
