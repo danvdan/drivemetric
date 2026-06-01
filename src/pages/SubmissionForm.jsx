@@ -1,44 +1,88 @@
-import { useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import ChecklistItem from "../components/ChecklistItem";
-import StatusBadge from "../components/StatusBadge";
-import ScoreDisplay from "../components/ScoreDisplay";
-import { ArrowLeft, Send, Loader2 } from "lucide-react";
+import {
+  CheckCircle2,
+  AlertTriangle,
+  ClipboardCheck,
+  Car,
+  Phone,
+  CalendarCheck
+} from "lucide-react";
 import { toast } from "sonner";
+
+const SALESPEOPLE = [
+  "CJ",
+  "Ryan",
+  "Kamal",
+  "Mike",
+  "Ghanim",
+  "Emily",
+  "Arkadii",
+  "Keara",
+  "Braiden"
+];
+
+function todayString() {
+  return new Date().toISOString().split("T")[0];
+}
 
 function calculateScore(form) {
   let score = 0;
-  const checks = [
-    "tasksCompleted", "hotCustomersFollowedUp", "internetLeadLogUpdated",
-    "tomorrowsDeliveriesChecked", "appointmentsBookedInMarket", "vehiclesParked"
+
+  const yesNoFields = [
+    "tasksCompleted",
+    "hotCustomersFollowedUp",
+    "internetLeadLogUpdated",
+    "tomorrowsDeliveriesChecked",
+    "appointmentsBookedInMarket",
+    "vehiclesParked"
   ];
-  checks.forEach(k => { if (form[k]) score += 10; });
-  if (form.soldCarToday) score += 15;
+
+  yesNoFields.forEach((field) => {
+    if (form[field]) score += 10;
+  });
+
   if (form.productiveRating === "YES") score += 15;
-  else if (form.productiveRating === "MEH") score += 5;
-  if ((form.testDrives || 0) >= 1) score += 5;
-  if ((form.callsMade || 0) >= 5) score += 5;
-  if ((form.appointmentsBooked || 0) >= 1) score += 5;
-  return Math.min(100, score);
+  if (form.productiveRating === "MEH") score += 7;
+
+  if (Number(form.testDrives) > 0) score += 5;
+  if (Number(form.callsMade) >= 20) score += 10;
+  else if (Number(form.callsMade) >= 10) score += 5;
+
+  if (Number(form.appointmentsBooked) > 0) score += 10;
+  if (form.soldCarToday) score += 15;
+
+  return Math.min(score, 100);
 }
 
-function getStatus(score) {
-  if (score >= 70) return "Green";
-  if (score >= 40) return "Yellow";
+function getStatus(score, form) {
+  if (
+    !form.tasksCompleted ||
+    !form.hotCustomersFollowedUp ||
+    !form.internetLeadLogUpdated ||
+    !form.vehiclesParked
+  ) {
+    return "Red";
+  }
+
+  if (score >= 80) return "Green";
+  if (score >= 60) return "Yellow";
   return "Red";
 }
 
 const defaultForm = {
   salesperson: "",
-  date: new Date().toISOString().split("T")[0],
+  date: todayString(),
   tasksCompleted: false,
   hotCustomersFollowedUp: false,
   internetLeadLogUpdated: false,
@@ -52,196 +96,279 @@ const defaultForm = {
   vehiclesParked: false,
   soldCarToday: false,
   managerHelpNeeded: false,
-  notes: "",
+  notes: ""
 };
 
 export default function SubmissionForm() {
-  const navigate = useNavigate();
-  const { id } = useParams();
-  const isEdit = !!id;
   const queryClient = useQueryClient();
+
   const [form, setForm] = useState(defaultForm);
 
-  const { data: existing, isLoading: loadingExisting } = useQuery({
-    queryKey: ["submission", id],
-    queryFn: () => base44.entities.EndOfDaySubmission.get(id),
-    enabled: isEdit,
-  });
-
-  useEffect(() => {
-    if (existing) {
-      setForm({
-        ...defaultForm,
-        ...existing,
-      });
-    }
-  }, [existing]);
-
-  useEffect(() => {
-    if (!isEdit) {
-      base44.auth.me().then(user => {
-        if (user?.full_name) setForm(f => ({ ...f, salesperson: f.salesperson || user.full_name }));
-      });
-    }
-  }, [isEdit]);
-
   const score = calculateScore(form);
-  const status = getStatus(score);
+  const status = getStatus(score, form);
 
-  const saveMutation = useMutation({
-    mutationFn: (data) =>
-      isEdit
-        ? base44.entities.EndOfDaySubmission.update(id, data)
-        : base44.entities.EndOfDaySubmission.create(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["submissions"] });
-      queryClient.invalidateQueries({ queryKey: ["submission", id] });
-      toast.success(isEdit ? "Submission updated!" : "Day locked in!");
-      navigate("/submissions");
-    },
-  });
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!form.salesperson.trim()) {
-      toast.error("Please enter your name");
-      return;
-    }
-    saveMutation.mutate({ ...form, score, status });
+  const updateField = (field, value) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
   };
 
-  const set = (key, val) => setForm(f => ({ ...f, [key]: val }));
+  const submitMutation = useMutation({
+    mutationFn: async () => {
+      if (!form.salesperson) {
+        throw new Error("Please select your name.");
+      }
 
-  if (loadingExisting) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      const payload = {
+        ...form,
+        testDrives: Number(form.testDrives) || 0,
+        callsMade: Number(form.callsMade) || 0,
+        appointmentsBooked: Number(form.appointmentsBooked) || 0,
+        score,
+        status
+      };
+
+      return await base44.entities.EndOfDaySubmission.create(payload);
+    },
+    onSuccess: () => {
+      toast.success("End-of-day checkout submitted.");
+      queryClient.invalidateQueries({ queryKey: ["submissions"] });
+      setForm({ ...defaultForm, date: todayString() });
+    },
+    onError: (error) => {
+      toast.error(error.message || "Could not submit checkout.");
+    }
+  });
+
+  const yesNoButton = (field, label) => (
+    <div className="flex items-center justify-between gap-3 border rounded-xl p-4 bg-white">
+      <div className="font-medium text-slate-800">{label}</div>
+      <div className="flex gap-2">
+        <Button
+          type="button"
+          variant={form[field] ? "default" : "outline"}
+          onClick={() => updateField(field, true)}
+        >
+          Yes
+        </Button>
+        <Button
+          type="button"
+          variant={!form[field] ? "destructive" : "outline"}
+          onClick={() => updateField(field, false)}
+        >
+          No
+        </Button>
       </div>
-    );
-  }
+    </div>
+  );
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 pb-10">
-      <div className="flex items-center justify-between">
-        <div>
-          <button type="button" onClick={() => navigate(-1)} className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-1 transition-colors">
-            <ArrowLeft className="h-4 w-4" /> Back
-          </button>
-          <h1 className="font-heading text-2xl font-bold">
-            {isEdit ? "Edit Submission" : "End of Day Checkout"}
-          </h1>
-          <p className="text-muted-foreground text-sm mt-1">
-            {isEdit ? "Update your daily report" : "Complete your daily checkout to wrap up the day"}
-          </p>
-        </div>
-        <div className="flex flex-col items-center gap-1">
-          <ScoreDisplay score={score} size="lg" />
-          <StatusBadge status={status} size="lg" />
-        </div>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">{"Who & When"}</CardTitle>
-        </CardHeader>
-        <CardContent className="grid sm:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="salesperson">Your Name</Label>
-            <Input id="salesperson" value={form.salesperson} onChange={e => set("salesperson", e.target.value)} placeholder="Enter your name" required />
+    <div className="min-h-screen bg-slate-100 p-4 md:p-8">
+      <div className="max-w-5xl mx-auto space-y-6">
+        <div className="bg-black text-white rounded-2xl p-6 shadow-lg">
+          <div className="flex items-center gap-3">
+            <ClipboardCheck className="w-8 h-8" />
+            <div>
+              <h1 className="text-3xl font-black tracking-tight">
+                End-of-Day Checkout
+              </h1>
+              <p className="text-slate-300">
+                Before you leave, close the loop. No loose ends. No mystery.
+              </p>
+            </div>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="date">Date</Label>
-            <Input id="date" type="date" value={form.date} onChange={e => set("date", e.target.value)} required />
-          </div>
-        </CardContent>
-      </Card>
+        </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Daily Checklist</CardTitle>
-        </CardHeader>
-        <CardContent className="grid sm:grid-cols-2 gap-3">
-          <ChecklistItem id="tasksCompleted" label="All tasks completed" checked={form.tasksCompleted} onCheckedChange={v => set("tasksCompleted", v)} />
-          <ChecklistItem id="hotCustomersFollowedUp" label="Hot customers followed up" checked={form.hotCustomersFollowedUp} onCheckedChange={v => set("hotCustomersFollowedUp", v)} />
-          <ChecklistItem id="internetLeadLogUpdated" label="Internet lead log updated" checked={form.internetLeadLogUpdated} onCheckedChange={v => set("internetLeadLogUpdated", v)} />
-          <ChecklistItem id="tomorrowsDeliveriesChecked" label="Tomorrow's deliveries checked" checked={form.tomorrowsDeliveriesChecked} onCheckedChange={v => set("tomorrowsDeliveriesChecked", v)} />
-          <ChecklistItem id="appointmentsBookedInMarket" label="Appointments booked in Market" checked={form.appointmentsBookedInMarket} onCheckedChange={v => set("appointmentsBookedInMarket", v)} />
-          <ChecklistItem id="vehiclesParked" label="Vehicles parked" checked={form.vehiclesParked} onCheckedChange={v => set("vehiclesParked", v)} />
-          <ChecklistItem id="soldCarToday" label="Sold a car today" checked={form.soldCarToday} onCheckedChange={v => set("soldCarToday", v)} />
-          <ChecklistItem id="managerHelpNeeded" label="Need manager help" checked={form.managerHelpNeeded} onCheckedChange={v => set("managerHelpNeeded", v)} />
-        </CardContent>
-      </Card>
+        <Card className="shadow-md">
+          <CardHeader>
+            <CardTitle>Salesperson Info</CardTitle>
+          </CardHeader>
+          <CardContent className="grid md:grid-cols-2 gap-4">
+            <div>
+              <label className="text-sm font-semibold">Name</label>
+              <select
+                className="w-full mt-1 border rounded-md p-2 bg-white"
+                value={form.salesperson}
+                onChange={(e) => updateField("salesperson", e.target.value)}
+              >
+                <option value="">Select your name</option>
+                {SALESPEOPLE.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Was today productive?</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <RadioGroup value={form.productiveRating} onValueChange={v => set("productiveRating", v)} className="flex gap-4">
-            {[
-              { value: "YES", label: "Yes!", style: "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400" },
-              { value: "MEH", label: "Meh", style: "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-400" },
-              { value: "NO", label: "No", style: "border-red-300 bg-red-50 text-red-700 dark:border-red-700 dark:bg-red-950/40 dark:text-red-400" },
-            ].map(opt => (
-              <Label
-                key={opt.value}
-                htmlFor={`prod-${opt.value}`}
-                className={`flex items-center gap-2 px-4 py-3 rounded-xl border-2 cursor-pointer transition-all ${
-                  form.productiveRating === opt.value ? opt.style + " ring-2 ring-offset-2 ring-current" : "border-border hover:border-muted-foreground/30"
+            <div>
+              <label className="text-sm font-semibold">Date</label>
+              <Input
+                type="date"
+                value={form.date}
+                onChange={(e) => updateField("date", e.target.value)}
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        <div className="grid lg:grid-cols-3 gap-4">
+          <Card className="lg:col-span-2 shadow-md">
+            <CardHeader>
+              <CardTitle>Daily Closeout Checklist</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {yesNoButton("tasksCompleted", "1. Tasks are completed")}
+              {yesNoButton("hotCustomersFollowedUp", "2. Hot customers followed up with")}
+              {yesNoButton("internetLeadLogUpdated", "3. Internet lead log updated")}
+              {yesNoButton("tomorrowsDeliveriesChecked", "4. Tomorrow's deliveries checked and inspected")}
+              {yesNoButton("appointmentsBookedInMarket", "5. Appointments are booked in Market")}
+              {yesNoButton("vehiclesParked", "6. Vehicles from today are parked")}
+              {yesNoButton("soldCarToday", "7. Did you sell a car today?")}
+              {yesNoButton("managerHelpNeeded", "8. Do you need manager help tomorrow?")}
+            </CardContent>
+          </Card>
+
+          <Card className="shadow-md">
+            <CardHeader>
+              <CardTitle>{"Today's Score"}</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div
+                className={`rounded-2xl p-6 text-center ${
+                  status === "Green"
+                    ? "bg-green-100"
+                    : status === "Yellow"
+                    ? "bg-yellow-100"
+                    : "bg-red-100"
                 }`}
               >
-                <RadioGroupItem value={opt.value} id={`prod-${opt.value}`} className="sr-only" />
-                <span className="font-medium text-sm">{opt.label}</span>
-              </Label>
-            ))}
-          </RadioGroup>
-        </CardContent>
-      </Card>
+                <div className="text-5xl font-black">{score}</div>
+                <div className="text-sm font-bold uppercase tracking-wide">
+                  {status} Day
+                </div>
+              </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Activity Numbers</CardTitle>
-        </CardHeader>
-        <CardContent className="grid grid-cols-3 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="testDrives">Test Drives</Label>
-            <Input id="testDrives" type="number" min={0} value={form.testDrives} onChange={e => set("testDrives", parseInt(e.target.value) || 0)} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="callsMade">Calls Made</Label>
-            <Input id="callsMade" type="number" min={0} value={form.callsMade} onChange={e => set("callsMade", parseInt(e.target.value) || 0)} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="appointmentsBooked">Appts Booked</Label>
-            <Input id="appointmentsBooked" type="number" min={0} value={form.appointmentsBooked} onChange={e => set("appointmentsBooked", parseInt(e.target.value) || 0)} />
-          </div>
-        </CardContent>
-      </Card>
+              <div className="text-sm text-slate-600">
+                <p><strong>Green:</strong> Clean closeout.</p>
+                <p><strong>Yellow:</strong> Some coaching needed.</p>
+                <p><strong>Red:</strong> Fix before leaving.</p>
+              </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">{"Notes & Objections"}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="objections">Objections or roadblocks</Label>
-            <Textarea id="objections" value={form.objections} onChange={e => set("objections", e.target.value)} placeholder="Any roadblocks or customer objections today?" rows={3} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="notes">Additional notes</Label>
-            <Textarea id="notes" value={form.notes} onChange={e => set("notes", e.target.value)} placeholder="Anything else to share?" rows={3} />
-          </div>
-        </CardContent>
-      </Card>
+              {status === "Red" && (
+                <div className="flex gap-2 text-red-700 text-sm font-semibold bg-red-50 border border-red-200 rounded-lg p-3">
+                  <AlertTriangle className="w-5 h-5 shrink-0" />
+                  Something important is missing. Review before leaving.
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
 
-      <Button type="submit" size="lg" className="w-full gap-2 text-base" disabled={saveMutation.isPending}>
-        {saveMutation.isPending ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
-        ) : (
-          <Send className="h-4 w-4" />
-        )}
-        {isEdit ? "Update Submission" : "Check Out"}
-      </Button>
-    </form>
+        <Card className="shadow-md">
+          <CardHeader>
+            <CardTitle>Activity Numbers</CardTitle>
+          </CardHeader>
+          <CardContent className="grid md:grid-cols-3 gap-4">
+            <div>
+              <label className="text-sm font-semibold flex items-center gap-2">
+                <Car className="w-4 h-4" />
+                Test Drives
+              </label>
+              <Input
+                type="number"
+                min="0"
+                value={form.testDrives}
+                onChange={(e) => updateField("testDrives", e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label className="text-sm font-semibold flex items-center gap-2">
+                <Phone className="w-4 h-4" />
+                Calls Made
+              </label>
+              <Input
+                type="number"
+                min="0"
+                value={form.callsMade}
+                onChange={(e) => updateField("callsMade", e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label className="text-sm font-semibold flex items-center gap-2">
+                <CalendarCheck className="w-4 h-4" />
+                Appointments Booked
+              </label>
+              <Input
+                type="number"
+                min="0"
+                value={form.appointmentsBooked}
+                onChange={(e) => updateField("appointmentsBooked", e.target.value)}
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-md">
+          <CardHeader>
+            <CardTitle>Productivity Check</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <label className="text-sm font-semibold">
+                Was the day productive?
+              </label>
+              <div className="grid grid-cols-3 gap-3 mt-2">
+                {["YES", "MEH", "NO"].map((rating) => (
+                  <Button
+                    key={rating}
+                    type="button"
+                    variant={form.productiveRating === rating ? "default" : "outline"}
+                    onClick={() => updateField("productiveRating", rating)}
+                  >
+                    {rating}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="text-sm font-semibold">
+                What objections or roadblocks came up today?
+              </label>
+              <Textarea
+                className="mt-1"
+                placeholder="Example: Trade value, payment too high, wants to think about it, waiting on spouse, rate objection..."
+                value={form.objections}
+                onChange={(e) => updateField("objections", e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label className="text-sm font-semibold">{"Feedback / Notes"}</label>
+              <Textarea
+                className="mt-1"
+                placeholder="Anything a manager should know before tomorrow?"
+                value={form.notes}
+                onChange={(e) => updateField("notes", e.target.value)}
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Button
+          size="lg"
+          className="w-full text-lg font-black py-7"
+          onClick={() => submitMutation.mutate()}
+          disabled={submitMutation.isPending}
+        >
+          <CheckCircle2 className="w-5 h-5 mr-2" />
+          {submitMutation.isPending ? "Submitting..." : "Submit End-of-Day Checkout"}
+        </Button>
+
+        <div className="text-center text-xs text-slate-500">
+          Manager rule: if it is not submitted, the day is not closed.
+        </div>
+      </div>
+    </div>
   );
 }
