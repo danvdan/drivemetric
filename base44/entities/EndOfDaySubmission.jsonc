@@ -71,6 +71,10 @@
       "type": "string",
       "description": "Feedback and notes"
     },
+    "tomorrowAttackPlan": {
+      "type": "string",
+      "description": "First move plan for tomorrow"
+    },
     "score": {
       "type": "number",
       "description": "Calculated daily score"

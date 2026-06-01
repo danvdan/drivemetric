@@ -96,7 +96,8 @@ const defaultForm = {
   vehiclesParked: false,
   soldCarToday: false,
   managerHelpNeeded: false,
-  notes: ""
+  notes: "",
+  tomorrowAttackPlan: ""
 };
 
 export default function SubmissionForm() {
@@ -350,6 +351,18 @@ export default function SubmissionForm() {
                 placeholder="Anything a manager should know before tomorrow?"
                 value={form.notes}
                 onChange={(e) => updateField("notes", e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label className="text-sm font-semibold">
+                What is your first move tomorrow?
+              </label>
+              <Textarea
+                className="mt-1"
+                placeholder="Example: Call back Mike on the CR-V, confirm Sarah's 10:15 appointment, follow up with the Civic trade customer..."
+                value={form.tomorrowAttackPlan}
+                onChange={(e) => updateField("tomorrowAttackPlan", e.target.value)}
               />
             </div>
           </CardContent>
