@@ -22,7 +22,7 @@ const EMPTY_FORM = {
   soldCarToday: false,
   tasksCompleted: false,
   hotCustomersFollowedUp: false,
-  internetLeadLogUpdated: false,
+  internetLeadLogUpdated: "",
   tomorrowsDeliveriesChecked: false,
   appointmentsBookedInMarket: false,
   vehiclesParked: false,
@@ -37,7 +37,7 @@ function calcScore(form) {
   let score = 0;
   if (form.tasksCompleted) score += 15;
   if (form.hotCustomersFollowedUp) score += 15;
-  if (form.internetLeadLogUpdated) score += 10;
+  if (form.internetLeadLogUpdated === "Yes") score += 10;
   if (form.tomorrowsDeliveriesChecked) score += 10;
   if (form.appointmentsBookedInMarket) score += 10;
   if (form.vehiclesParked) score += 5;
@@ -87,7 +87,7 @@ export default function SubmissionForm() {
         soldCarToday: !!rec.soldCarToday,
         tasksCompleted: !!rec.tasksCompleted,
         hotCustomersFollowedUp: !!rec.hotCustomersFollowedUp,
-        internetLeadLogUpdated: !!rec.internetLeadLogUpdated,
+        internetLeadLogUpdated: rec.internetLeadLogUpdated || "",
         tomorrowsDeliveriesChecked: !!rec.tomorrowsDeliveriesChecked,
         appointmentsBookedInMarket: !!rec.appointmentsBookedInMarket,
         vehiclesParked: !!rec.vehiclesParked,
@@ -245,7 +245,27 @@ export default function SubmissionForm() {
             <CardContent className="space-y-2">
               <CheckBox field="tasksCompleted" label="All tasks completed" />
               <CheckBox field="hotCustomersFollowedUp" label="All hot customers followed up with" />
-              <CheckBox field="internetLeadLogUpdated" label="Internet lead log updated" />
+              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                <div className="text-sm font-medium mb-2">Internet lead log updated</div>
+                <div className="flex gap-2">
+                  {["Yes", "No", "N/A"].map((opt) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => set("internetLeadLogUpdated", opt)}
+                      className={`flex-1 py-1.5 rounded-lg text-sm font-bold border-2 transition-all ${
+                        form.internetLeadLogUpdated === opt
+                          ? opt === "Yes" ? "bg-green-600 text-white border-green-600"
+                            : opt === "No" ? "bg-red-500 text-white border-red-500"
+                            : "bg-slate-500 text-white border-slate-500"
+                          : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
+                      }`}
+                    >
+                      {opt}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <CheckBox field="tomorrowsDeliveriesChecked" label="Tomorrow's deliveries checked and inspected" />
               <CheckBox field="appointmentsBookedInMarket" label="Appointments booked in Market" />
               <CheckBox field="vehiclesParked" label="Vehicles parked from today" />

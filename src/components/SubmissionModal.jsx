@@ -75,7 +75,16 @@ export default function SubmissionModal({ submission, onClose }) {
               <p className="text-xs font-bold text-slate-400 uppercase tracking-wide mb-3">Checklist</p>
               <Check label="All tasks completed" value={s.tasksCompleted} />
               <Check label="Hot customers followed up" value={s.hotCustomersFollowedUp} />
-              <Check label="Internet lead log updated" value={s.internetLeadLogUpdated} />
+              <div className="flex items-center gap-2 text-sm">
+                <span className={`w-4 h-4 flex items-center justify-center rounded-full text-xs font-bold shrink-0 ${
+                  s.internetLeadLogUpdated === "Yes" ? "bg-green-100 text-green-700"
+                  : s.internetLeadLogUpdated === "No" ? "bg-red-100 text-red-700"
+                  : "bg-slate-100 text-slate-500"
+                }`}>{s.internetLeadLogUpdated === "Yes" ? "✓" : s.internetLeadLogUpdated === "No" ? "✗" : "–"}</span>
+                <span className={s.internetLeadLogUpdated === "Yes" ? "text-slate-800 font-medium" : "text-slate-400"}>
+                  Internet lead log updated {s.internetLeadLogUpdated === "N/A" ? <span className="text-slate-400">(N/A)</span> : ""}
+                </span>
+              </div>
               <Check label="Tomorrow's deliveries checked" value={s.tomorrowsDeliveriesChecked} />
               <Check label="Appointments booked in Market" value={s.appointmentsBookedInMarket} />
               <Check label="Vehicles parked" value={s.vehiclesParked} />
