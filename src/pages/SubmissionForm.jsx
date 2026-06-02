@@ -36,13 +36,17 @@ const EMPTY_FORM = {
   tomorrowAttackPlan: "",
 };
 
+function calcMaxScore(form) {
+  return form.internetLeadLogUpdated === "N/A" ? 90 : 100;
+}
+
 function calcScore(form) {
   let score = 0;
-  let maxScore = 100;
+  const maxScore = calcMaxScore(form);
   if (form.tasksCompleted) score += 15;
   if (form.hotCustomersFollowedUp) score += 15;
   if (form.internetLeadLogUpdated === "Yes") score += 10;
-  else if (form.internetLeadLogUpdated === "N/A") maxScore -= 10;
+  // N/A: no points added, max already reduced
   if (form.tomorrowsDeliveriesChecked) score += 10;
   if (form.appointmentsBookedInMarket) score += 10;
   if (form.vehiclesParked) score += 5;
@@ -56,13 +60,12 @@ function calcScore(form) {
   return Math.round(Math.min(maxScore, score));
 }
 
-function calcMaxScore(form) {
-  return form.internetLeadLogUpdated === "N/A" ? 90 : 100;
-}
-
-function calcStatus(score) {
-  if (score >= 70) return "Green";
-  if (score >= 40) return "Yellow";
+// Normalize score as a % of applicable max before applying thresholds
+function calcStatus(score, form) {
+  const maxScore = calcMaxScore(form);
+  const pct = (score / maxScore) * 100;
+  if (pct >= 70) return "Green";
+  if (pct >= 40) return "Yellow";
   return "Red";
 }
 
@@ -127,7 +130,7 @@ export default function SubmissionForm() {
   const save = useMutation({
     mutationFn: async () => {
       const score = calcScore(form);
-      const status = calcStatus(score);
+      const status = calcStatus(score, form);
       const payload = {
         ...form,
         callsMade: Number(form.callsMade) || 0,
@@ -177,7 +180,7 @@ export default function SubmissionForm() {
 
   const score = calcScore(form);
   const maxScore = calcMaxScore(form);
-  const status = calcStatus(score);
+  const status = calcStatus(score, form);
 
   if (submitted) {
     return (
