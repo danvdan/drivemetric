@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -57,10 +58,20 @@ function calcStatus(score) {
   return "Red";
 }
 
+const SALESPEOPLE = [
+  "CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden"
+];
+
 export default function SubmissionForm() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [form, setForm] = useState(EMPTY_FORM);
+  const navigate = useNavigate();
+  const [form, setForm] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    const salesperson = params.get("salesperson") || "";
+    const date = params.get("date") || TODAY;
+    return { ...EMPTY_FORM, salesperson, date };
+  });
   const [editingId, setEditingId] = useState(null);
   const [submitted, setSubmitted] = useState(false);
 
@@ -151,6 +162,7 @@ export default function SubmissionForm() {
         <CheckCircle2 className="w-16 h-16 text-green-600 mx-auto" />
         <h2 className="text-2xl font-black">Checkout Saved!</h2>
         <p className="text-slate-500">Score: <strong>{score}</strong> &mdash; Status: <strong>{status}</strong></p>
+        <Button variant="outline" onClick={() => navigate("/")}>Back to Dashboard</Button>
         <Button onClick={() => { setSubmitted(false); setForm(EMPTY_FORM); setEditingId(null); }}>
           Submit Another
         </Button>
@@ -175,12 +187,14 @@ export default function SubmissionForm() {
         <CardContent className="space-y-4">
           <div>
             <Label>Your Name</Label>
-            <Input
-              className="mt-1"
-              placeholder="Enter your name"
+            <select
+              className="w-full mt-1 border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-black"
               value={form.salesperson}
               onChange={(e) => set("salesperson", e.target.value)}
-            />
+            >
+              <option value="">-- Select your name --</option>
+              {SALESPEOPLE.map((p) => <option key={p} value={p}>{p}</option>)}
+            </select>
           </div>
           <div>
             <Label>Date</Label>

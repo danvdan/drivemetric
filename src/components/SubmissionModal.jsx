@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { X, Phone, Car, CalendarCheck, CheckCircle2, XCircle } from "lucide-react";
+import { X, Phone, Car, CalendarCheck, CheckCircle2, XCircle, Pencil } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 function Row({ label, value }) {
   return (
@@ -22,9 +23,29 @@ function Check({ label, value }) {
   );
 }
 
+function scoreBreakdown(s) {
+  const items = [];
+  if (s.tasksCompleted) items.push({ label: "Tasks completed", pts: 15 });
+  if (s.hotCustomersFollowedUp) items.push({ label: "Hot customers followed up", pts: 15 });
+  if (s.internetLeadLogUpdated === "Yes") items.push({ label: "Internet lead log updated", pts: 10 });
+  if (s.tomorrowsDeliveriesChecked) items.push({ label: "Tomorrow's deliveries checked", pts: 10 });
+  if (s.appointmentsBookedInMarket) items.push({ label: "Appointments booked in Market", pts: 10 });
+  if (s.vehiclesParked) items.push({ label: "Vehicles parked", pts: 5 });
+  const callPts = Math.round(Math.min(15, (Number(s.callsMade) || 0) * 1.5));
+  if (callPts > 0) items.push({ label: `Calls made (${s.callsMade})`, pts: callPts });
+  const drivePts = Math.min(10, (Number(s.testDrives) || 0) * 5);
+  if (drivePts > 0) items.push({ label: `Test drives (${s.testDrives})`, pts: drivePts });
+  const apptPts = Math.min(10, (Number(s.appointmentsBooked) || 0) * 5);
+  if (apptPts > 0) items.push({ label: `Appointments booked (${s.appointmentsBooked})`, pts: apptPts });
+  if (s.productiveRating === "YES") items.push({ label: "Productive day", pts: 5 });
+  return items;
+}
+
 export default function SubmissionModal({ submission, onClose }) {
+  const navigate = useNavigate();
   if (!submission) return null;
   const s = submission;
+  const breakdown = scoreBreakdown(s);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={onClose}>
@@ -45,6 +66,9 @@ export default function SubmissionModal({ submission, onClose }) {
               : "bg-red-100 text-red-800"
             }`}>{s.status}</span>
             <span className="text-2xl font-black">{s.score ?? "—"}</span>
+            <Button variant="outline" size="sm" className="gap-1" onClick={() => { onClose(); navigate(`/submit?salesperson=${encodeURIComponent(s.salesperson)}&date=${s.date}`); }}>
+              <Pencil className="w-3 h-3" /> Edit
+            </Button>
             <Button variant="ghost" size="icon" onClick={onClose}><X className="w-5 h-5" /></Button>
           </div>
         </div>
@@ -90,6 +114,29 @@ export default function SubmissionModal({ submission, onClose }) {
               <Check label="Vehicles parked" value={s.vehiclesParked} />
               <Check label="Sold a car today" value={s.soldCarToday} />
               <Check label="Needs manager help" value={s.managerHelpNeeded} />
+            </CardContent>
+          </Card>
+
+          {/* Score Breakdown */}
+          <Card>
+            <CardContent className="pt-4">
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-wide mb-3">Score Breakdown</p>
+              {breakdown.length === 0 ? (
+                <p className="text-sm text-slate-400">No points earned yet.</p>
+              ) : (
+                <div className="space-y-1">
+                  {breakdown.map((item, i) => (
+                    <div key={i} className="flex justify-between text-sm">
+                      <span className="text-slate-600">{item.label}</span>
+                      <span className="font-bold text-green-700">+{item.pts}</span>
+                    </div>
+                  ))}
+                  <div className="flex justify-between text-sm font-black border-t pt-2 mt-2">
+                    <span>Total</span>
+                    <span>{s.score ?? breakdown.reduce((a, b) => a + b.pts, 0)} / 100</span>
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
 
