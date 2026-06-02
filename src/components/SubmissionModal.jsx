@@ -77,7 +77,7 @@ export default function SubmissionModal({ submission, onClose }) {
 
         <div className="p-5 space-y-5">
           {/* Numbers */}
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div className="bg-slate-50 rounded-xl p-3 text-center">
               <Phone className="w-4 h-4 mx-auto text-slate-400 mb-1" />
               <div className="text-2xl font-black">{s.callsMade ?? 0}</div>
@@ -92,6 +92,11 @@ export default function SubmissionModal({ submission, onClose }) {
               <CalendarCheck className="w-4 h-4 mx-auto text-slate-400 mb-1" />
               <div className="text-2xl font-black">{s.appointmentsBooked ?? 0}</div>
               <div className="text-xs text-slate-400">Appointments</div>
+            </div>
+            <div className="bg-slate-50 rounded-xl p-3 text-center">
+              <span className="text-slate-400 text-lg">🤝</span>
+              <div className="text-2xl font-black">{s.freshCustomers ?? 0}</div>
+              <div className="text-xs text-slate-400">Fresh Ups</div>
             </div>
           </div>
 

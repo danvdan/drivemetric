@@ -20,6 +20,7 @@ const EMPTY_FORM = {
   callsMade: "",
   testDrives: "",
   appointmentsBooked: "",
+  freshCustomers: "",
   soldCarToday: false,
   tasksCompleted: false,
   hotCustomersFollowedUp: false,
@@ -101,6 +102,7 @@ export default function SubmissionForm() {
         callsMade: rec.callsMade ?? "",
         testDrives: rec.testDrives ?? "",
         appointmentsBooked: rec.appointmentsBooked ?? "",
+        freshCustomers: rec.freshCustomers ?? "",
         soldCarToday: !!rec.soldCarToday,
         tasksCompleted: !!rec.tasksCompleted,
         hotCustomersFollowedUp: !!rec.hotCustomersFollowedUp,
@@ -129,6 +131,7 @@ export default function SubmissionForm() {
         callsMade: Number(form.callsMade) || 0,
         testDrives: Number(form.testDrives) || 0,
         appointmentsBooked: Number(form.appointmentsBooked) || 0,
+        freshCustomers: Number(form.freshCustomers) || 0,
         score,
         status,
       };
@@ -224,7 +227,7 @@ export default function SubmissionForm() {
         <>
           <Card>
             <CardHeader><CardTitle>Today's Numbers</CardTitle></CardHeader>
-            <CardContent className="grid grid-cols-3 gap-4">
+            <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div>
                 <Label>Calls Made</Label>
                 <Input
@@ -256,6 +259,17 @@ export default function SubmissionForm() {
                   placeholder="0"
                   value={form.appointmentsBooked}
                   onChange={(e) => set("appointmentsBooked", e.target.value)}
+                />
+              </div>
+              <div>
+                <Label>Fresh Customers</Label>
+                <Input
+                  type="number"
+                  min="0"
+                  className="mt-1"
+                  placeholder="0"
+                  value={form.freshCustomers}
+                  onChange={(e) => set("freshCustomers", e.target.value)}
                 />
               </div>
             </CardContent>
