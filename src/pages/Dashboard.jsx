@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { AlertTriangle, CheckCircle2, XCircle, Phone, Car, CalendarCheck, ClipboardCheck, MessageSquareWarning } from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import SubmissionModal from "@/components/SubmissionModal";
 
 
@@ -54,6 +55,30 @@ export default function Dashboard() {
     queryKey: ["endOfDaySubmissions", selectedDate],
     queryFn: () => base44.entities.EndOfDaySubmission.filter({ date: selectedDate }),
   });
+
+  const last7Start = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 6);
+    return d.toISOString().split("T")[0];
+  }, []);
+
+  const { data: last7Subs = [] } = useQuery({
+    queryKey: ["endOfDaySubmissions", "last7"],
+    queryFn: async () => {
+      const all = await base44.entities.EndOfDaySubmission.list("-date", 500);
+      return all.filter((s) => s.date >= last7Start);
+    },
+  });
+
+  const chartData = useMemo(() => {
+    const map = {};
+    last7Subs.forEach((s) => {
+      if (!map[s.salesperson]) map[s.salesperson] = { name: s.salesperson, tasks: 0, appointments: 0 };
+      if (s.tasksCompleted) map[s.salesperson].tasks += 1;
+      map[s.salesperson].appointments += Number(s.appointmentsBooked) || 0;
+    });
+    return Object.values(map).sort((a, b) => b.appointments - a.appointments);
+  }, [last7Subs]);
 
   const weekRange = getWeekRange(weekAnchor);
 
@@ -222,6 +247,24 @@ export default function Dashboard() {
             </Card>
           )}
         </>
+      )}
+
+      {chartData.length > 0 && (
+        <Card>
+          <CardHeader><CardTitle className="text-base">Last 7 Days - Tasks and Appointments by Salesperson</CardTitle></CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={260}>
+              <BarChart data={chartData} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
+                <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                <Tooltip />
+                <Legend />
+                <Bar dataKey="tasks" name="Tasks Completed" fill="#1e293b" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="appointments" name="Appts Booked" fill="#10b981" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
       )}
 
       <SubmissionModal submission={selectedSubmission} onClose={() => setSelectedSubmission(null)} onDelete={(id) => deleteSubmission.mutate(id)} />
