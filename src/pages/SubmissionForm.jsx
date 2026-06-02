@@ -21,6 +21,7 @@ const EMPTY_FORM = {
   testDrives: "",
   appointmentsBooked: "",
   freshCustomers: "",
+  dailySalesGoal: "",
   soldCarToday: false,
   tasksCompleted: false,
   hotCustomersFollowedUp: false,
@@ -103,6 +104,7 @@ export default function SubmissionForm() {
         testDrives: rec.testDrives ?? "",
         appointmentsBooked: rec.appointmentsBooked ?? "",
         freshCustomers: rec.freshCustomers ?? "",
+        dailySalesGoal: rec.dailySalesGoal ?? "",
         soldCarToday: !!rec.soldCarToday,
         tasksCompleted: !!rec.tasksCompleted,
         hotCustomersFollowedUp: !!rec.hotCustomersFollowedUp,
@@ -132,6 +134,7 @@ export default function SubmissionForm() {
         testDrives: Number(form.testDrives) || 0,
         appointmentsBooked: Number(form.appointmentsBooked) || 0,
         freshCustomers: Number(form.freshCustomers) || 0,
+        dailySalesGoal: Number(form.dailySalesGoal) || 0,
         score,
         status,
       };
@@ -270,6 +273,17 @@ export default function SubmissionForm() {
                   placeholder="0"
                   value={form.freshCustomers}
                   onChange={(e) => set("freshCustomers", e.target.value)}
+                />
+              </div>
+              <div>
+                <Label>Daily Sales Goal</Label>
+                <Input
+                  type="number"
+                  min="0"
+                  className="mt-1"
+                  placeholder="e.g. 2"
+                  value={form.dailySalesGoal}
+                  onChange={(e) => set("dailySalesGoal", e.target.value)}
                 />
               </div>
             </CardContent>

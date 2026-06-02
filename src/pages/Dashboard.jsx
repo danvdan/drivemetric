@@ -255,6 +255,34 @@ export default function Dashboard() {
               </CardContent>
             </Card>
           )}
+
+          {dailySubs.filter((s) => s.dailySalesGoal > 0).length > 0 && (
+            <Card>
+              <CardHeader><CardTitle className="text-base">Daily Sales Goal Progress</CardTitle></CardHeader>
+              <CardContent className="space-y-4">
+                {dailySubs.filter((s) => s.dailySalesGoal > 0).map((s) => {
+                  const sold = s.soldCarToday ? 1 : 0;
+                  const goal = Number(s.dailySalesGoal) || 1;
+                  const pct = Math.min(100, Math.round((sold / goal) * 100));
+                  return (
+                    <div key={s.id}>
+                      <div className="flex justify-between text-sm mb-1">
+                        <span className="font-bold">{s.salesperson}</span>
+                        <span className="text-slate-500">{sold} / {goal} cars</span>
+                      </div>
+                      <div className="w-full bg-slate-100 rounded-full h-3">
+                        <div
+                          className={`h-3 rounded-full transition-all ${pct >= 100 ? "bg-green-500" : pct >= 50 ? "bg-amber-400" : "bg-red-400"}`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <div className="text-xs text-slate-400 mt-0.5 text-right">{pct}%</div>
+                    </div>
+                  );
+                })}
+              </CardContent>
+            </Card>
+          )}
         </>
       )}
 

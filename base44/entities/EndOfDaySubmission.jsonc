@@ -60,6 +60,10 @@
       "type": "number",
       "description": "Number of fresh in-house customers talked to"
     },
+    "dailySalesGoal": {
+      "type": "number",
+      "description": "Salesperson's daily sales goal (number of cars)"
+    },
     "objections": {
       "type": "string",
       "description": "Objections or roadblocks from today"
