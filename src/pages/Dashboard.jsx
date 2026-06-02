@@ -102,6 +102,15 @@ export default function Dashboard() {
     { calls: 0, drives: 0, appts: 0, sold: 0 }
   ), [dailySubs]);
 
+  const weeklyApptChart = useMemo(() => {
+    const map = {};
+    allWeekSubs.forEach((s) => {
+      if (!map[s.salesperson]) map[s.salesperson] = { name: s.salesperson, appointments: 0 };
+      map[s.salesperson].appointments += Number(s.appointmentsBooked) || 0;
+    });
+    return Object.values(map).sort((a, b) => b.appointments - a.appointments);
+  }, [allWeekSubs]);
+
   const weeklySummary = useMemo(() => {
     const map = {};
     allWeekSubs.forEach((s) => {
@@ -287,6 +296,22 @@ export default function Dashboard() {
               </div>
             </CardContent>
           </Card>
+
+          {weeklyApptChart.length > 0 && (
+            <Card>
+              <CardHeader><CardTitle className="text-base">Appointments Booked This Week</CardTitle></CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={260}>
+                  <BarChart data={weeklyApptChart} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
+                    <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                    <Tooltip />
+                    <Bar dataKey="appointments" name="Appts Booked" fill="#10b981" radius={[4, 4, 0, 0]} label={{ position: "top", fontSize: 12, fontWeight: "bold" }} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          )}
 
           <Card>
             <CardHeader><CardTitle>Weekly Summary by Salesperson</CardTitle></CardHeader>
