@@ -153,16 +153,26 @@ export default function SubmissionForm() {
 
   const set = (field, value) => setForm((f) => ({ ...f, [field]: value }));
 
-  const CheckBox = ({ field, label }) => (
-    <label className="flex items-center gap-3 p-3 rounded-lg bg-slate-50 hover:bg-slate-100 cursor-pointer border border-slate-200">
-      <input
-        type="checkbox"
-        className="w-5 h-5 accent-black cursor-pointer"
-        checked={form[field]}
-        onChange={(e) => set(field, e.target.checked)}
-      />
-      <span className="text-sm font-medium">{label}</span>
-    </label>
+  const YesNo = ({ field, label }) => (
+    <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+      <div className="text-sm font-medium mb-2">{label}</div>
+      <div className="flex gap-2">
+        {[true, false].map((val) => (
+          <button
+            key={String(val)}
+            type="button"
+            onClick={() => set(field, val)}
+            className={`flex-1 py-1.5 rounded-lg text-sm font-bold border-2 transition-all ${
+              form[field] === val
+                ? val ? "bg-green-600 text-white border-green-600" : "bg-red-500 text-white border-red-500"
+                : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
+            }`}
+          >
+            {val ? "Yes" : "No"}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 
   const score = calcScore(form);
@@ -292,8 +302,8 @@ export default function SubmissionForm() {
           <Card>
             <CardHeader><CardTitle>End-of-Day Checklist</CardTitle></CardHeader>
             <CardContent className="space-y-2">
-              <CheckBox field="tasksCompleted" label="All tasks completed" />
-              <CheckBox field="hotCustomersFollowedUp" label="All hot customers followed up with" />
+              <YesNo field="tasksCompleted" label="All tasks completed" />
+              <YesNo field="hotCustomersFollowedUp" label="All hot customers followed up with" />
               <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
                 <div className="text-sm font-medium mb-2">Internet lead log updated</div>
                 <div className="flex gap-2">
@@ -315,11 +325,11 @@ export default function SubmissionForm() {
                   ))}
                 </div>
               </div>
-              <CheckBox field="tomorrowsDeliveriesChecked" label="Tomorrow's deliveries checked and inspected" />
-              <CheckBox field="appointmentsBookedInMarket" label="Appointments booked in Market" />
-              <CheckBox field="vehiclesParked" label="Vehicles parked from today" />
-              <CheckBox field="soldCarToday" label="Sold a car today" />
-              <CheckBox field="managerHelpNeeded" label="I need manager help" />
+              <YesNo field="tomorrowsDeliveriesChecked" label="Tomorrow's deliveries checked and inspected" />
+              <YesNo field="appointmentsBookedInMarket" label="Appointments booked in Market" />
+              <YesNo field="vehiclesParked" label="Vehicles parked from today" />
+              <YesNo field="soldCarToday" label="Sold a car today" />
+              <YesNo field="managerHelpNeeded" label="I need manager help" />
             </CardContent>
           </Card>
 
