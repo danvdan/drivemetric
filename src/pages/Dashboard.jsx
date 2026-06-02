@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { AlertTriangle, CheckCircle2, XCircle, Phone, Car, CalendarCheck, ClipboardCheck, MessageSquareWarning } from "lucide-react";
@@ -39,10 +39,16 @@ function StatCard({ title, value, icon, color = "text-slate-700" }) {
 }
 
 export default function Dashboard() {
+  const queryClient = useQueryClient();
   const [selectedDate, setSelectedDate] = useState(todayString());
   const [weekAnchor, setWeekAnchor] = useState(todayString());
   const [activeTab, setActiveTab] = useState("daily");
   const [selectedSubmission, setSelectedSubmission] = useState(null);
+
+  const deleteSubmission = useMutation({
+    mutationFn: (id) => base44.entities.EndOfDaySubmission.delete(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["endOfDaySubmissions"] }),
+  });
 
   const { data: dailySubs = [], isLoading } = useQuery({
     queryKey: ["endOfDaySubmissions", selectedDate],
@@ -218,7 +224,7 @@ export default function Dashboard() {
         </>
       )}
 
-      <SubmissionModal submission={selectedSubmission} onClose={() => setSelectedSubmission(null)} />
+      <SubmissionModal submission={selectedSubmission} onClose={() => setSelectedSubmission(null)} onDelete={(id) => deleteSubmission.mutate(id)} />
 
       {activeTab === "weekly" && (
         <>

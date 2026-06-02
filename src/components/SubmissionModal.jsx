@@ -1,6 +1,7 @@
+import React, { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { X, Phone, Car, CalendarCheck, CheckCircle2, XCircle, Pencil } from "lucide-react";
+import { X, Phone, Car, CalendarCheck, CheckCircle2, XCircle, Pencil, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 function Row({ label, value }) {
@@ -43,8 +44,9 @@ function scoreBreakdown(s) {
   return { items, maxScore };
 }
 
-export default function SubmissionModal({ submission, onClose }) {
+export default function SubmissionModal({ submission, onClose, onDelete }) {
   const navigate = useNavigate();
+  const [confirmDelete, setConfirmDelete] = useState(false);
   if (!submission) return null;
   const s = submission;
   const { items: breakdownItems, maxScore } = scoreBreakdown(s);
@@ -71,6 +73,17 @@ export default function SubmissionModal({ submission, onClose }) {
             <Button variant="outline" size="sm" className="gap-1" onClick={() => { onClose(); navigate(`/submit?salesperson=${encodeURIComponent(s.salesperson)}&date=${s.date}`); }}>
               <Pencil className="w-3 h-3" /> Edit
             </Button>
+            {!confirmDelete ? (
+              <Button variant="ghost" size="icon" className="text-red-400 hover:text-red-600" onClick={() => setConfirmDelete(true)}>
+                <Trash2 className="w-4 h-4" />
+              </Button>
+            ) : (
+              <div className="flex items-center gap-1">
+                <span className="text-xs text-red-600 font-semibold">Delete?</span>
+                <Button size="sm" variant="destructive" onClick={() => { onDelete(s.id); onClose(); }}>Yes</Button>
+                <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>No</Button>
+              </div>
+            )}
             <Button variant="ghost" size="icon" onClick={onClose}><X className="w-5 h-5" /></Button>
           </div>
         </div>
