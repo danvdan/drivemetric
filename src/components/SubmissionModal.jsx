@@ -28,6 +28,7 @@ function scoreBreakdown(s) {
   if (s.tasksCompleted) items.push({ label: "Tasks completed", pts: 15 });
   if (s.hotCustomersFollowedUp) items.push({ label: "Hot customers followed up", pts: 15 });
   if (s.internetLeadLogUpdated === "Yes") items.push({ label: "Internet lead log updated", pts: 10 });
+  else if (s.internetLeadLogUpdated === "N/A") items.push({ label: "Internet lead log (N/A — not applicable)", pts: null });
   if (s.tomorrowsDeliveriesChecked) items.push({ label: "Tomorrow's deliveries checked", pts: 10 });
   if (s.appointmentsBookedInMarket) items.push({ label: "Appointments booked in Market", pts: 10 });
   if (s.vehiclesParked) items.push({ label: "Vehicles parked", pts: 5 });
@@ -38,14 +39,15 @@ function scoreBreakdown(s) {
   const apptPts = Math.min(10, (Number(s.appointmentsBooked) || 0) * 5);
   if (apptPts > 0) items.push({ label: `Appointments booked (${s.appointmentsBooked})`, pts: apptPts });
   if (s.productiveRating === "YES") items.push({ label: "Productive day", pts: 5 });
-  return items;
+  const maxScore = s.internetLeadLogUpdated === "N/A" ? 90 : 100;
+  return { items, maxScore };
 }
 
 export default function SubmissionModal({ submission, onClose }) {
   const navigate = useNavigate();
   if (!submission) return null;
   const s = submission;
-  const breakdown = scoreBreakdown(s);
+  const { items: breakdownItems, maxScore } = scoreBreakdown(s);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={onClose}>
@@ -121,19 +123,21 @@ export default function SubmissionModal({ submission, onClose }) {
           <Card>
             <CardContent className="pt-4">
               <p className="text-xs font-bold text-slate-400 uppercase tracking-wide mb-3">Score Breakdown</p>
-              {breakdown.length === 0 ? (
+              {breakdownItems.length === 0 ? (
                 <p className="text-sm text-slate-400">No points earned yet.</p>
               ) : (
                 <div className="space-y-1">
-                  {breakdown.map((item, i) => (
+                  {breakdownItems.map((item, i) => (
                     <div key={i} className="flex justify-between text-sm">
                       <span className="text-slate-600">{item.label}</span>
-                      <span className="font-bold text-green-700">+{item.pts}</span>
+                      {item.pts !== null
+                        ? <span className="font-bold text-green-700">+{item.pts}</span>
+                        : <span className="text-slate-400 text-xs">N/A</span>}
                     </div>
                   ))}
                   <div className="flex justify-between text-sm font-black border-t pt-2 mt-2">
                     <span>Total</span>
-                    <span>{s.score ?? breakdown.reduce((a, b) => a + b.pts, 0)} / 100</span>
+                    <span>{s.score ?? "—"} / {maxScore}</span>
                   </div>
                 </div>
               )}

@@ -36,9 +36,11 @@ const EMPTY_FORM = {
 
 function calcScore(form) {
   let score = 0;
+  let maxScore = 100;
   if (form.tasksCompleted) score += 15;
   if (form.hotCustomersFollowedUp) score += 15;
   if (form.internetLeadLogUpdated === "Yes") score += 10;
+  else if (form.internetLeadLogUpdated === "N/A") maxScore -= 10;
   if (form.tomorrowsDeliveriesChecked) score += 10;
   if (form.appointmentsBookedInMarket) score += 10;
   if (form.vehiclesParked) score += 5;
@@ -49,7 +51,11 @@ function calcScore(form) {
   score += Math.min(10, drives * 5);
   score += Math.min(10, appts * 5);
   if (form.productiveRating === "YES") score += 5;
-  return Math.round(Math.min(100, score));
+  return Math.round(Math.min(maxScore, score));
+}
+
+function calcMaxScore(form) {
+  return form.internetLeadLogUpdated === "N/A" ? 90 : 100;
 }
 
 function calcStatus(score) {
@@ -154,6 +160,7 @@ export default function SubmissionForm() {
   );
 
   const score = calcScore(form);
+  const maxScore = calcMaxScore(form);
   const status = calcStatus(score);
 
   if (submitted) {
@@ -346,7 +353,7 @@ export default function SubmissionForm() {
           <div className="flex items-center justify-between bg-slate-50 border rounded-xl p-4">
             <div>
               <div className="text-sm text-slate-500">Your Score</div>
-              <div className="text-3xl font-black">{score} / 100</div>
+              <div className="text-3xl font-black">{score} / {maxScore}</div>
             </div>
             <div className={`text-lg font-black px-4 py-2 rounded-full ${
               status === "Green" ? "bg-green-100 text-green-800"
