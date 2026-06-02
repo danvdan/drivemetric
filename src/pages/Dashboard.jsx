@@ -45,6 +45,18 @@ export default function Dashboard() {
   const [weekAnchor, setWeekAnchor] = useState(todayString());
   const [activeTab, setActiveTab] = useState("daily");
   const [selectedSubmission, setSelectedSubmission] = useState(null);
+  const [daysOff, setDaysOff] = useState({}); // { [date]: Set of names }
+
+  const getDaysOffForDate = (date) => daysOff[date] || new Set();
+
+  const toggleDayOff = (date, name) => {
+    setDaysOff((prev) => {
+      const current = new Set(prev[date] || []);
+      if (current.has(name)) current.delete(name);
+      else current.add(name);
+      return { ...prev, [date]: current };
+    });
+  };
 
   const deleteSubmission = useMutation({
     mutationFn: (id) => base44.entities.EndOfDaySubmission.delete(id),
@@ -98,8 +110,11 @@ export default function Dashboard() {
 
   const missingSubmissions = useMemo(() => {
     const submitted = new Set(dailySubs.map((s) => s.salesperson));
-    return SALESPEOPLE.filter((p) => !submitted.has(p));
-  }, [dailySubs]);
+    const offToday = getDaysOffForDate(selectedDate);
+    return SALESPEOPLE.filter((p) => !submitted.has(p) && !offToday.has(p));
+  }, [dailySubs, selectedDate, daysOff]);
+
+  const offToday = useMemo(() => getDaysOffForDate(selectedDate), [selectedDate, daysOff]);
 
   const totals = useMemo(() => dailySubs.reduce(
     (acc, s) => ({
@@ -190,7 +205,7 @@ export default function Dashboard() {
             <StatCard title="Appts Booked" value={totals.appts} icon={<CalendarCheck className="w-8 h-8" />} />
           </div>
 
-          {missingSubmissions.length > 0 && (
+          {(missingSubmissions.length > 0 || offToday.size > 0) && (
             <Card className="border-red-200 bg-red-50">
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-red-700 text-base">
@@ -198,17 +213,46 @@ export default function Dashboard() {
                   Missing Submissions ({missingSubmissions.length})
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <div className="flex flex-wrap gap-2">
-                  {missingSubmissions.map((name) => (
-                    <span key={name} className="px-3 py-1.5 rounded-full bg-white border border-red-200 text-red-700 text-sm font-semibold">
-                      {name}
-                    </span>
-                  ))}
-                </div>
-                <p className="text-xs text-red-500 mt-3">
-                  These salespeople have not submitted their end-of-day checkout for {selectedDate}.
-                </p>
+              <CardContent className="space-y-4">
+                {missingSubmissions.length > 0 && (
+                  <div>
+                    <div className="flex flex-wrap gap-2">
+                      {missingSubmissions.map((name) => (
+                        <button
+                          key={name}
+                          onClick={() => toggleDayOff(selectedDate, name)}
+                          title="Click to mark as Day Off"
+                          className="px-3 py-1.5 rounded-full bg-white border border-red-200 text-red-700 text-sm font-semibold hover:bg-red-100 transition-colors flex items-center gap-1.5"
+                        >
+                          {name}
+                          <span className="text-xs text-red-400 font-normal">→ day off?</span>
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-xs text-red-400 mt-2">
+                      Click a name to mark them as off today — they'll be removed from this list.
+                    </p>
+                  </div>
+                )}
+
+                {offToday.size > 0 && (
+                  <div>
+                    <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Marked as Day Off</div>
+                    <div className="flex flex-wrap gap-2">
+                      {[...offToday].map((name) => (
+                        <button
+                          key={name}
+                          onClick={() => toggleDayOff(selectedDate, name)}
+                          title="Click to remove day off"
+                          className="px-3 py-1.5 rounded-full bg-slate-200 border border-slate-300 text-slate-600 text-sm font-semibold hover:bg-slate-300 transition-colors flex items-center gap-1.5"
+                        >
+                          🏖️ {name}
+                          <span className="text-xs text-slate-400 font-normal">✕</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
           )}
