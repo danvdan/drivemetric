@@ -115,7 +115,7 @@ export default function Dashboard() {
     const map = {};
     allWeekSubs.forEach((s) => {
       if (!map[s.salesperson]) {
-        map[s.salesperson] = { tasksCompleted: 0, appointmentsBooked: 0, callsMade: 0, testDrives: 0, days: 0, cars: 0 };
+        map[s.salesperson] = { tasksCompleted: 0, appointmentsBooked: 0, callsMade: 0, testDrives: 0, days: 0, cars: 0, totalScore: 0, goalDays: 0, goalSet: 0 };
       }
       if (s.tasksCompleted) map[s.salesperson].tasksCompleted += 1;
       map[s.salesperson].appointmentsBooked += Number(s.appointmentsBooked) || 0;
@@ -123,10 +123,15 @@ export default function Dashboard() {
       map[s.salesperson].testDrives += Number(s.testDrives) || 0;
       map[s.salesperson].days += 1;
       if (s.soldCarToday) map[s.salesperson].cars += 1;
+      map[s.salesperson].totalScore += Number(s.score) || 0;
+      if (s.dailySalesGoal > 0) {
+        map[s.salesperson].goalSet += 1;
+        if (s.soldCarToday) map[s.salesperson].goalDays += 1;
+      }
     });
     return Object.entries(map)
       .map(([name, d]) => ({ name, ...d }))
-      .sort((a, b) => b.appointmentsBooked - a.appointmentsBooked);
+      .sort((a, b) => b.totalScore - a.totalScore);
   }, [allWeekSubs]);
 
   return (
@@ -337,6 +342,49 @@ export default function Dashboard() {
                     <Bar dataKey="appointments" name="Appts Booked" fill="#10b981" radius={[4, 4, 0, 0]} label={{ position: "top", fontSize: 12, fontWeight: "bold" }} />
                   </BarChart>
                 </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          )}
+
+          {weeklySummary.length > 0 && (
+            <Card>
+              <CardHeader><CardTitle className="text-base">Weekly Productivity Report</CardTitle></CardHeader>
+              <CardContent className="space-y-3">
+                {weeklySummary.map((row, i) => {
+                  const goalPct = row.goalSet > 0 ? Math.round((row.goalDays / row.goalSet) * 100) : null;
+                  const avgScore = row.days > 0 ? Math.round(row.totalScore / row.days) : 0;
+                  return (
+                    <div key={row.name} className={`rounded-xl border p-4 ${i === 0 ? "border-amber-300 bg-amber-50" : "border-slate-200 bg-white"}`}>
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          {i === 0 && <span className="text-lg">🏆</span>}
+                          <span className="font-black text-sm">{row.name}</span>
+                          {row.goalSet > 0 && goalPct === 100 && <span className="text-xs bg-green-100 text-green-700 font-bold px-2 py-0.5 rounded-full">Goal Crusher</span>}
+                        </div>
+                        <span className="text-xl font-black">{row.totalScore} pts</span>
+                      </div>
+                      <div className="flex gap-4 text-xs text-slate-500 flex-wrap">
+                        <span>Avg Score: <strong className="text-slate-700">{avgScore}/day</strong></span>
+                        <span>Cars Sold: <strong className="text-slate-700">{row.cars}</strong></span>
+                        {row.goalSet > 0 && (
+                          <span>Goal Hit: <strong className={goalPct === 100 ? "text-green-700" : goalPct >= 50 ? "text-amber-600" : "text-red-600"}>{row.goalDays}/{row.goalSet} days ({goalPct}%)</strong></span>
+                        )}
+                        <span>Tasks: <strong className="text-slate-700">{row.tasksCompleted}/{row.days}</strong></span>
+                      </div>
+                      {row.goalSet > 0 && (
+                        <div className="mt-2">
+                          <div className="w-full bg-slate-100 rounded-full h-2">
+                            <div
+                              className={`h-2 rounded-full transition-all ${goalPct === 100 ? "bg-green-500" : goalPct >= 50 ? "bg-amber-400" : "bg-red-400"}`}
+                              style={{ width: `${goalPct}%` }}
+                            />
+                          </div>
+                          <div className="text-xs text-slate-400 mt-0.5">Sales goal hit rate</div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </CardContent>
             </Card>
           )}
