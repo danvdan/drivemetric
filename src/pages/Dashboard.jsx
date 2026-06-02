@@ -3,7 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { AlertTriangle, CheckCircle2, XCircle, Phone, Car, CalendarCheck, ClipboardCheck, MessageSquareWarning } from "lucide-react";
+import { AlertTriangle, CheckCircle2, XCircle, Phone, Car, CalendarCheck, ClipboardCheck, MessageSquareWarning, UserX } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import SubmissionModal from "@/components/SubmissionModal";
 
@@ -91,6 +91,15 @@ export default function Dashboard() {
   });
 
 
+
+  const SALESPEOPLE = [
+    "CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden"
+  ];
+
+  const missingSubmissions = useMemo(() => {
+    const submitted = new Set(dailySubs.map((s) => s.salesperson));
+    return SALESPEOPLE.filter((p) => !submitted.has(p));
+  }, [dailySubs]);
 
   const totals = useMemo(() => dailySubs.reduce(
     (acc, s) => ({
@@ -180,6 +189,29 @@ export default function Dashboard() {
             <StatCard title="Calls" value={totals.calls} icon={<Phone className="w-8 h-8" />} />
             <StatCard title="Appts Booked" value={totals.appts} icon={<CalendarCheck className="w-8 h-8" />} />
           </div>
+
+          {missingSubmissions.length > 0 && (
+            <Card className="border-red-200 bg-red-50">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-red-700 text-base">
+                  <UserX className="w-5 h-5" />
+                  Missing Submissions ({missingSubmissions.length})
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-wrap gap-2">
+                  {missingSubmissions.map((name) => (
+                    <span key={name} className="px-3 py-1.5 rounded-full bg-white border border-red-200 text-red-700 text-sm font-semibold">
+                      {name}
+                    </span>
+                  ))}
+                </div>
+                <p className="text-xs text-red-500 mt-3">
+                  These salespeople have not submitted their end-of-day checkout for {selectedDate}.
+                </p>
+              </CardContent>
+            </Card>
+          )}
 
           <Card>
             <CardHeader><CardTitle>Today's Submissions</CardTitle></CardHeader>
