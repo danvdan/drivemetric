@@ -45,6 +45,7 @@ export default function Dashboard() {
   const [selectedDate, setSelectedDate] = useState(todayString());
   const [weekAnchor, setWeekAnchor] = useState(todayString());
   const [activeTab, setActiveTab] = useState("daily");
+  const [staffFilter, setStaffFilter] = useState("all"); // "all" | "internet" | "floor"
   const [selectedSubmission, setSelectedSubmission] = useState(null);
   const { data: daysOffRecords = [], refetch: refetchDaysOff } = useQuery({
     queryKey: ["daysOff", selectedDate],
@@ -89,13 +90,13 @@ export default function Dashboard() {
 
   const chartData = useMemo(() => {
     const map = {};
-    last7Subs.forEach((s) => {
+    filteredLast7Subs.forEach((s) => {
       if (!map[s.salesperson]) map[s.salesperson] = { name: s.salesperson, tasks: 0, appointments: 0 };
       if (s.tasksCompleted) map[s.salesperson].tasks += 1;
       map[s.salesperson].appointments += Number(s.appointmentsBooked) || 0;
     });
     return Object.values(map).sort((a, b) => b.appointments - a.appointments);
-  }, [last7Subs]);
+  }, [filteredLast7Subs]);
 
   const weekRange = getWeekRange(weekAnchor);
 
@@ -113,14 +114,33 @@ export default function Dashboard() {
     "CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden"
   ];
 
+  const INTERNET_STAFF = new Set(["CJ", "Emily", "Mike", "Ryan"]);
+  const FLOOR_STAFF = new Set(["Kamal", "Ghanim", "Arkadii", "Keara", "Braiden"]);
+
   const offToday = getDaysOffForDate();
 
-  const missingSubmissions = useMemo(() => {
-    const submitted = new Set(dailySubs.map((s) => s.salesperson));
-    return SALESPEOPLE.filter((p) => !submitted.has(p) && !offToday.has(p));
-  }, [dailySubs, daysOffRecords]);
+  const filterByStaff = (subs) => {
+    if (staffFilter === "internet") return subs.filter((s) => INTERNET_STAFF.has(s.salesperson));
+    if (staffFilter === "floor") return subs.filter((s) => FLOOR_STAFF.has(s.salesperson));
+    return subs;
+  };
 
-  const totals = useMemo(() => dailySubs.reduce(
+  const filteredDailySubs = useMemo(() => filterByStaff(dailySubs), [dailySubs, staffFilter]);
+  const filteredLast7Subs = useMemo(() => filterByStaff(last7Subs), [last7Subs, staffFilter]);
+  const filteredWeekSubs = useMemo(() => filterByStaff(allWeekSubs), [allWeekSubs, staffFilter]);
+
+  const filteredSalespeople = useMemo(() => {
+    if (staffFilter === "internet") return SALESPEOPLE.filter((p) => INTERNET_STAFF.has(p));
+    if (staffFilter === "floor") return SALESPEOPLE.filter((p) => FLOOR_STAFF.has(p));
+    return SALESPEOPLE;
+  }, [staffFilter]);
+
+  const missingSubmissions = useMemo(() => {
+    const submitted = new Set(filteredDailySubs.map((s) => s.salesperson));
+    return filteredSalespeople.filter((p) => !submitted.has(p) && !offToday.has(p));
+  }, [filteredDailySubs, daysOffRecords, filteredSalespeople]);
+
+  const totals = useMemo(() => filteredDailySubs.reduce(
     (acc, s) => ({
       calls: acc.calls + (Number(s.callsMade) || 0),
       drives: acc.drives + (Number(s.testDrives) || 0),
@@ -128,20 +148,20 @@ export default function Dashboard() {
       sold: acc.sold + (s.soldCarToday ? 1 : 0),
     }),
     { calls: 0, drives: 0, appts: 0, sold: 0 }
-  ), [dailySubs]);
+  ), [filteredDailySubs]);
 
   const weeklyApptChart = useMemo(() => {
     const map = {};
-    allWeekSubs.forEach((s) => {
+    filteredWeekSubs.forEach((s) => {
       if (!map[s.salesperson]) map[s.salesperson] = { name: s.salesperson, appointments: 0 };
       map[s.salesperson].appointments += Number(s.appointmentsBooked) || 0;
     });
     return Object.values(map).sort((a, b) => b.appointments - a.appointments);
-  }, [allWeekSubs]);
+  }, [filteredWeekSubs]);
 
   const weeklySummary = useMemo(() => {
     const map = {};
-    allWeekSubs.forEach((s) => {
+    filteredWeekSubs.forEach((s) => {
       if (!map[s.salesperson]) {
         map[s.salesperson] = { tasksCompleted: 0, appointmentsBooked: 0, callsMade: 0, testDrives: 0, days: 0, cars: 0, totalScore: 0, goalDays: 0, goalSet: 0 };
       }
@@ -160,7 +180,7 @@ export default function Dashboard() {
     return Object.entries(map)
       .map(([name, d]) => ({ name, ...d }))
       .sort((a, b) => b.totalScore - a.totalScore);
-  }, [allWeekSubs]);
+  }, [filteredWeekSubs]);
 
   return (
     <div className="space-y-6 pb-16">
@@ -185,6 +205,22 @@ export default function Dashboard() {
             }`}
           >
             {tab}
+          </button>
+        ))}
+      </div>
+
+      {/* Staff filter */}
+      <div className="flex items-center gap-2">
+        <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Staff:</span>
+        {[["all", "All"], ["internet", "🌐 Internet"], ["floor", "🏢 Floor"]].map(([val, label]) => (
+          <button
+            key={val}
+            onClick={() => setStaffFilter(val)}
+            className={`px-4 py-1.5 rounded-full text-sm font-bold transition-all ${
+              staffFilter === val ? "bg-black text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+            }`}
+          >
+            {label}
           </button>
         ))}
       </div>
@@ -266,7 +302,7 @@ export default function Dashboard() {
             <CardContent>
               {isLoading ? (
                 <div className="text-slate-400 py-4 text-center">Loading...</div>
-              ) : dailySubs.length === 0 ? (
+              ) : filteredDailySubs.length === 0 ? (
                 <div className="text-slate-400 py-4 text-center">No submissions for this date.</div>
               ) : (
                 <div className="overflow-x-auto">
@@ -284,7 +320,7 @@ export default function Dashboard() {
                       </tr>
                     </thead>
                     <tbody>
-                      {[...dailySubs].sort((a, b) => (b.score || 0) - (a.score || 0)).map((s) => (
+                      {[...filteredDailySubs].sort((a, b) => (b.score || 0) - (a.score || 0)).map((s) => (
                         <tr key={s.id} className="border-b hover:bg-slate-50 cursor-pointer" onClick={() => setSelectedSubmission(s)}>
                           <td className="p-3 font-bold">{s.salesperson}</td>
                           <td className="p-3 font-semibold">{s.score ?? "—"}</td>
@@ -309,7 +345,7 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          {dailySubs.filter((s) => s.objections).length > 0 && (
+          {filteredDailySubs.filter((s) => s.objections).length > 0 && (
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
@@ -317,7 +353,7 @@ export default function Dashboard() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                {dailySubs.filter((s) => s.objections).map((s) => (
+                {filteredDailySubs.filter((s) => s.objections).map((s) => (
                   <div key={s.id} className="border rounded-xl p-4">
                     <div className="font-black text-sm">{s.salesperson}</div>
                     <div className="text-slate-600 mt-1 text-sm">{s.objections}</div>
@@ -327,11 +363,11 @@ export default function Dashboard() {
             </Card>
           )}
 
-          {dailySubs.filter((s) => s.tomorrowAttackPlan).length > 0 && (
+          {filteredDailySubs.filter((s) => s.tomorrowAttackPlan).length > 0 && (
             <Card>
               <CardHeader><CardTitle className="text-base">Tomorrow's Attack Plans</CardTitle></CardHeader>
               <CardContent className="space-y-3">
-                {dailySubs.filter((s) => s.tomorrowAttackPlan).map((s) => (
+                {filteredDailySubs.filter((s) => s.tomorrowAttackPlan).map((s) => (
                   <div key={s.id} className="border rounded-xl p-4">
                     <div className="font-black text-sm">{s.salesperson}</div>
                     <div className="text-slate-600 mt-1 text-sm">{s.tomorrowAttackPlan}</div>
@@ -341,11 +377,11 @@ export default function Dashboard() {
             </Card>
           )}
 
-          {dailySubs.filter((s) => s.dailySalesGoal > 0).length > 0 && (
+          {filteredDailySubs.filter((s) => s.dailySalesGoal > 0).length > 0 && (
             <Card>
               <CardHeader><CardTitle className="text-base">Daily Sales Goal Progress</CardTitle></CardHeader>
               <CardContent className="space-y-4">
-                {dailySubs.filter((s) => s.dailySalesGoal > 0).map((s) => {
+                {filteredDailySubs.filter((s) => s.dailySalesGoal > 0).map((s) => {
                   const sold = s.soldCarToday ? 1 : 0;
                   const goal = Number(s.dailySalesGoal) || 1;
                   const pct = Math.min(100, Math.round((sold / goal) * 100));
@@ -391,7 +427,7 @@ export default function Dashboard() {
 
       <SubmissionModal submission={selectedSubmission} onClose={() => setSelectedSubmission(null)} onDelete={(id) => deleteSubmission.mutate(id)} />
 
-      {activeTab === "insights" && <InsightsTab last7Subs={last7Subs} />}
+      {activeTab === "insights" && <InsightsTab last7Subs={filteredLast7Subs} />}
 
       {activeTab === "weekly" && (
         <>
