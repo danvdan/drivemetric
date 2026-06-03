@@ -88,16 +88,6 @@ export default function Dashboard() {
     },
   });
 
-  const chartData = useMemo(() => {
-    const map = {};
-    filteredLast7Subs.forEach((s) => {
-      if (!map[s.salesperson]) map[s.salesperson] = { name: s.salesperson, tasks: 0, appointments: 0 };
-      if (s.tasksCompleted) map[s.salesperson].tasks += 1;
-      map[s.salesperson].appointments += Number(s.appointmentsBooked) || 0;
-    });
-    return Object.values(map).sort((a, b) => b.appointments - a.appointments);
-  }, [filteredLast7Subs]);
-
   const weekRange = getWeekRange(weekAnchor);
 
   const { data: allWeekSubs = [], isLoading: weekLoading } = useQuery({
@@ -128,6 +118,16 @@ export default function Dashboard() {
   const filteredDailySubs = useMemo(() => filterByStaff(dailySubs), [dailySubs, staffFilter]);
   const filteredLast7Subs = useMemo(() => filterByStaff(last7Subs), [last7Subs, staffFilter]);
   const filteredWeekSubs = useMemo(() => filterByStaff(allWeekSubs), [allWeekSubs, staffFilter]);
+
+  const chartData = useMemo(() => {
+    const map = {};
+    filteredLast7Subs.forEach((s) => {
+      if (!map[s.salesperson]) map[s.salesperson] = { name: s.salesperson, tasks: 0, appointments: 0 };
+      if (s.tasksCompleted) map[s.salesperson].tasks += 1;
+      map[s.salesperson].appointments += Number(s.appointmentsBooked) || 0;
+    });
+    return Object.values(map).sort((a, b) => b.appointments - a.appointments);
+  }, [filteredLast7Subs]);
 
   const filteredSalespeople = useMemo(() => {
     if (staffFilter === "internet") return SALESPEOPLE.filter((p) => INTERNET_STAFF.has(p));
