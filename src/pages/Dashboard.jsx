@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { AlertTriangle, CheckCircle2, XCircle, Phone, Car, CalendarCheck, ClipboardCheck, MessageSquareWarning, UserX } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import SubmissionModal from "@/components/SubmissionModal";
+import InsightsTab from "@/components/InsightsTab";
 
 
 
@@ -175,7 +176,7 @@ export default function Dashboard() {
 
       {/* Tabs */}
       <div className="flex gap-2">
-        {["daily", "weekly"].map((tab) => (
+        {["daily", "weekly", "insights"].map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -389,6 +390,8 @@ export default function Dashboard() {
       )}
 
       <SubmissionModal submission={selectedSubmission} onClose={() => setSelectedSubmission(null)} onDelete={(id) => deleteSubmission.mutate(id)} />
+
+      {activeTab === "insights" && <InsightsTab last7Subs={last7Subs} />}
 
       {activeTab === "weekly" && (
         <>
