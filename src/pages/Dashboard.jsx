@@ -45,17 +45,21 @@ export default function Dashboard() {
   const [weekAnchor, setWeekAnchor] = useState(todayString());
   const [activeTab, setActiveTab] = useState("daily");
   const [selectedSubmission, setSelectedSubmission] = useState(null);
-  const [daysOff, setDaysOff] = useState({}); // { [date]: Set of names }
+  const { data: daysOffRecords = [], refetch: refetchDaysOff } = useQuery({
+    queryKey: ["daysOff", selectedDate],
+    queryFn: () => base44.entities.DayOff.filter({ date: selectedDate }),
+  });
 
-  const getDaysOffForDate = (date) => daysOff[date] || new Set();
+  const getDaysOffForDate = () => new Set(daysOffRecords.map((r) => r.salesperson));
 
-  const toggleDayOff = (date, name) => {
-    setDaysOff((prev) => {
-      const current = new Set(prev[date] || []);
-      if (current.has(name)) current.delete(name);
-      else current.add(name);
-      return { ...prev, [date]: current };
-    });
+  const toggleDayOff = async (date, name) => {
+    const existing = daysOffRecords.find((r) => r.salesperson === name && r.date === date);
+    if (existing) {
+      await base44.entities.DayOff.delete(existing.id);
+    } else {
+      await base44.entities.DayOff.create({ date, salesperson: name });
+    }
+    refetchDaysOff();
   };
 
   const deleteSubmission = useMutation({
@@ -108,13 +112,12 @@ export default function Dashboard() {
     "CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden"
   ];
 
+  const offToday = getDaysOffForDate();
+
   const missingSubmissions = useMemo(() => {
     const submitted = new Set(dailySubs.map((s) => s.salesperson));
-    const offToday = getDaysOffForDate(selectedDate);
     return SALESPEOPLE.filter((p) => !submitted.has(p) && !offToday.has(p));
-  }, [dailySubs, selectedDate, daysOff]);
-
-  const offToday = useMemo(() => getDaysOffForDate(selectedDate), [selectedDate, daysOff]);
+  }, [dailySubs, daysOffRecords]);
 
   const totals = useMemo(() => dailySubs.reduce(
     (acc, s) => ({
