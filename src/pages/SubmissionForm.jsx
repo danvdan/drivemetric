@@ -45,8 +45,7 @@ function calcScore(form) {
   const maxScore = calcMaxScore(form);
   if (form.tasksCompleted) score += 15;
   if (form.hotCustomersFollowedUp) score += 15;
-  if (form.internetLeadLogUpdated === "Yes") score += 10;
-  // N/A: no points added, max already reduced
+  if (form.internetLeadLogUpdated === "Yes" || form.internetLeadLogUpdated === "N/A") score += 10;
   if (form.tomorrowsDeliveriesChecked) score += 10;
   if (form.appointmentsBookedInMarket) score += 10;
   if (form.vehiclesParked) score += 5;
