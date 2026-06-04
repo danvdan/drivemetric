@@ -1,38 +1,39 @@
 /**
- * Calculate monthly commission for a salesperson.
- * Base: $3,000 guarantee (salary always paid)
- * Sliding scale bonus ON TOP of salary for units sold above 8:
- *   1–8   = $0 bonus (guarantee covers)
- *   9–11  = $125/unit
- *   12–14 = $275/unit
- *   15–17 = $300/unit
- *   18–20 = $325/unit
- *   21+   = $375/unit
+ * Commission pay plan:
+ * - $3,000 base salary (always paid regardless of units)
+ * - Unit pay is RETROACTIVE: the rate for the tier reached applies to ALL units sold
+ *   1–8   = $0/unit (salary only)
+ *   9–11  = $125/unit × ALL units sold
+ *   12–14 = $275/unit × ALL units sold
+ *   15–17 = $300/unit × ALL units sold
+ *   18–20 = $325/unit × ALL units sold
+ *   21+   = $375/unit × ALL units sold
  * Per-deal bonuses: service drive +$200, buy-in +$500
- * Board bonus: manual monthly amount
+ * Board bonus: manual monthly amount set by management
  */
 
 const SALARY = 3000;
-const GUARANTEE_THRESHOLD = 8;
 
 const TIERS = [
-  { min: 9,  max: 11,  rate: 125 },
-  { min: 12, max: 14,  rate: 275 },
-  { min: 15, max: 17,  rate: 300 },
-  { min: 18, max: 20,  rate: 325 },
+  { min: 1,  max: 8,  rate: 0 },
+  { min: 9,  max: 11, rate: 125 },
+  { min: 12, max: 14, rate: 275 },
+  { min: 15, max: 17, rate: 300 },
+  { min: 18, max: 20, rate: 325 },
   { min: 21, max: Infinity, rate: 375 },
 ];
 
-export function calcUnitBonus(unitsSold) {
-  if (unitsSold <= GUARANTEE_THRESHOLD) return 0;
-  let bonus = 0;
-  for (const tier of TIERS) {
-    if (unitsSold < tier.min) break;
-    const tierMax = tier.max === Infinity ? unitsSold : tier.max;
-    const unitsInTier = Math.min(unitsSold, tierMax) - tier.min + 1;
-    if (unitsInTier > 0) bonus += unitsInTier * tier.rate;
+export function getRateForUnits(unitsSold) {
+  for (let i = TIERS.length - 1; i >= 0; i--) {
+    if (unitsSold >= TIERS[i].min) return TIERS[i].rate;
   }
-  return bonus;
+  return 0;
+}
+
+export function calcUnitBonus(unitsSold) {
+  // Retroactive: rate for the tier reached × ALL units sold
+  const rate = getRateForUnits(unitsSold);
+  return unitsSold * rate;
 }
 
 export function calcTotalCommission({ unitsSold, serviceDriveSales, buyIns, boardBonus = 0 }) {

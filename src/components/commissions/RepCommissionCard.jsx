@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Trash2, ChevronDown, ChevronUp } from "lucide-react";
-import { calcTotalCommission, calcPaceProjection } from "@/lib/commissionCalc";
+import { calcTotalCommission, calcPaceProjection, getRateForUnits } from "@/lib/commissionCalc";
 
 const fmt = (n) => `$${n.toLocaleString()}`;
 
@@ -60,7 +60,7 @@ export default function RepCommissionCard({ rep, sales, payPlan, daysElapsed, to
         {/* Pay breakdown */}
         <div className="grid grid-cols-2 gap-1 text-xs text-slate-600">
           <span>Salary</span><span className="text-right font-semibold">{fmt(breakdown.salary)}</span>
-          {breakdown.unitBonus > 0 && <><span>Unit bonus</span><span className="text-right font-semibold text-green-700">+{fmt(breakdown.unitBonus)}</span></>}
+          {breakdown.unitBonus > 0 && <><span>Unit bonus ({unitsSold} × ${getRateForUnits(unitsSold)}/unit)</span><span className="text-right font-semibold text-green-700">+{fmt(breakdown.unitBonus)}</span></>}
           {breakdown.serviceDriveBonus > 0 && <><span>Service drive ({serviceDriveSales}×)</span><span className="text-right font-semibold text-green-700">+{fmt(breakdown.serviceDriveBonus)}</span></>}
           {breakdown.buyInBonus > 0 && <><span>Buy-ins ({buyIns}×)</span><span className="text-right font-semibold text-green-700">+{fmt(breakdown.buyInBonus)}</span></>}
           {breakdown.boardBonus > 0 && <><span>Board bonus</span><span className="text-right font-semibold text-green-700">+{fmt(breakdown.boardBonus)}</span></>}
