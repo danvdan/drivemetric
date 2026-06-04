@@ -28,7 +28,8 @@ export function calcUnitBonus(unitsSold) {
   let bonus = 0;
   for (const tier of TIERS) {
     if (unitsSold < tier.min) break;
-    const unitsInTier = Math.min(unitsSold, tier.max === Infinity ? unitsSold : tier.max) - tier.min + 1;
+    const tierMax = tier.max === Infinity ? unitsSold : tier.max;
+    const unitsInTier = Math.min(unitsSold, tierMax) - tier.min + 1;
     if (unitsInTier > 0) bonus += unitsInTier * tier.rate;
   }
   return bonus;
