@@ -8,6 +8,7 @@ import RepCommissionCard from "@/components/commissions/RepCommissionCard";
 import LogSaleModal from "@/components/commissions/LogSaleModal";
 import PayPlanSettings from "@/components/commissions/PayPlanSettings";
 import { calcTotalCommission } from "@/lib/commissionCalc";
+import PaceAlerts from "@/components/commissions/PaceAlerts";
 
 const SALESPEOPLE = ["CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden"];
 
@@ -100,6 +101,9 @@ export default function Commissions() {
           }}
         />
       )}
+
+      {/* Pace alerts */}
+      <PaceAlerts repData={repData} daysElapsed={daysElapsed} totalDays={totalDays} />
 
       {/* Rep cards */}
       <div className="grid gap-4 md:grid-cols-2">
