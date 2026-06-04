@@ -1,0 +1,21 @@
+{
+  "name": "SalespersonPayPlan",
+  "type": "object",
+  "properties": {
+    "salesperson": {
+      "type": "string",
+      "description": "Salesperson name"
+    },
+    "monthlyGoal": {
+      "type": "number",
+      "description": "Rep's self-set monthly unit goal"
+    },
+    "boardBonus": {
+      "type": "number",
+      "description": "Monthly board bonus amount (set by management)"
+    }
+  },
+  "required": [
+    "salesperson"
+  ]
+}

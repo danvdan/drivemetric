@@ -1,0 +1,39 @@
+{
+  "name": "CarSale",
+  "type": "object",
+  "properties": {
+    "salesperson": {
+      "type": "string",
+      "description": "Salesperson name"
+    },
+    "date": {
+      "type": "string",
+      "description": "Sale date (YYYY-MM-DD)"
+    },
+    "saleType": {
+      "type": "string",
+      "enum": [
+        "New",
+        "Used"
+      ],
+      "description": "New or Used vehicle"
+    },
+    "isServiceDrive": {
+      "type": "boolean",
+      "description": "Was this sold from a service appointment? (+$200)"
+    },
+    "isBuyIn": {
+      "type": "boolean",
+      "description": "Was this a prospected buy-in? (+$500)"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Optional notes"
+    }
+  },
+  "required": [
+    "salesperson",
+    "date",
+    "saleType"
+  ]
+}

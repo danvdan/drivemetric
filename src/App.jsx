@@ -11,6 +11,7 @@ import Dashboard from './pages/Dashboard';
 import SubmissionForm from './pages/SubmissionForm';
 import Layout from './components/Layout';
 import CoachDashboard from './pages/CoachDashboard';
+import Commissions from './pages/Commissions';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -42,6 +43,7 @@ const AuthenticatedApp = () => {
         <Route path="/" element={<Dashboard />} />
         <Route path="/submit" element={<SubmissionForm />} />
         <Route path="/coach" element={<CoachDashboard />} />
+        <Route path="/commissions" element={<Commissions />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>

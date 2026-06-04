@@ -1,0 +1,93 @@
+import { useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { Button } from "@/components/ui/button";
+import { X } from "lucide-react";
+
+const SALESPEOPLE = ["CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden"];
+
+function todayString() {
+  return new Date().toISOString().split("T")[0];
+}
+
+export default function LogSaleModal({ onClose, onSaved }) {
+  const [form, setForm] = useState({
+    salesperson: "",
+    date: todayString(),
+    saleType: "New",
+    isServiceDrive: false,
+    isBuyIn: false,
+    notes: "",
+  });
+  const [saving, setSaving] = useState(false);
+
+  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  const handleSave = async () => {
+    if (!form.salesperson) return;
+    setSaving(true);
+    await base44.entities.CarSale.create(form);
+    setSaving(false);
+    onSaved();
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={onClose}>
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-black">Log a Car Sale</h2>
+          <Button variant="ghost" size="icon" onClick={onClose}><X className="w-4 h-4" /></Button>
+        </div>
+
+        <div className="space-y-3">
+          <div>
+            <label className="text-xs font-semibold text-slate-500 uppercase">Salesperson</label>
+            <select className="w-full border rounded-lg px-3 py-2 text-sm mt-1" value={form.salesperson} onChange={(e) => set("salesperson", e.target.value)}>
+              <option value="">Select...</option>
+              {SALESPEOPLE.map((s) => <option key={s}>{s}</option>)}
+            </select>
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-slate-500 uppercase">Date</label>
+            <input type="date" className="w-full border rounded-lg px-3 py-2 text-sm mt-1" value={form.date} onChange={(e) => set("date", e.target.value)} />
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-slate-500 uppercase">Type</label>
+            <div className="flex gap-2 mt-1">
+              {["New", "Used"].map((t) => (
+                <button key={t} onClick={() => set("saleType", t)}
+                  className={`flex-1 py-2 rounded-lg text-sm font-bold border transition-all ${form.saleType === t ? "bg-black text-white border-black" : "bg-white text-slate-600 border-slate-200"}`}>
+                  {t}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-xs font-semibold text-slate-500 uppercase">Bonuses</label>
+            {[
+              { key: "isServiceDrive", label: "Service Drive sale (+$200)" },
+              { key: "isBuyIn", label: "Prospected Buy-In (+$500)" },
+            ].map(({ key, label }) => (
+              <label key={key} className="flex items-center gap-3 cursor-pointer">
+                <input type="checkbox" checked={form[key]} onChange={(e) => set(key, e.target.checked)} className="w-4 h-4 rounded" />
+                <span className="text-sm">{label}</span>
+              </label>
+            ))}
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-slate-500 uppercase">Notes (optional)</label>
+            <textarea className="w-full border rounded-lg px-3 py-2 text-sm mt-1 h-16 resize-none" value={form.notes} onChange={(e) => set("notes", e.target.value)} />
+          </div>
+        </div>
+
+        <Button className="w-full bg-black text-white" disabled={!form.salesperson || saving} onClick={handleSave}>
+          {saving ? "Saving..." : "Log Sale"}
+        </Button>
+      </div>
+    </div>
+  );
+}
