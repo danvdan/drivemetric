@@ -56,6 +56,12 @@ export default function Commissions() {
 
   const totalPayroll = repData.reduce((sum, r) => sum + r.total, 0);
 
+  const handleDeleteSale = async (id) => {
+    await base44.entities.CarSale.delete(id);
+    refetchSales();
+    queryClient.invalidateQueries({ queryKey: ["carSales"] });
+  };
+
   const monthLabel = new Date().toLocaleString("default", { month: "long", year: "numeric" });
 
   return (
@@ -106,6 +112,7 @@ export default function Commissions() {
             daysElapsed={daysElapsed}
             totalDays={totalDays}
             rank={i + 1}
+            onDeleteSale={handleDeleteSale}
           />
         ))}
       </div>

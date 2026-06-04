@@ -1,9 +1,13 @@
+import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
+import { Trash2, ChevronDown, ChevronUp } from "lucide-react";
 import { calcTotalCommission, calcPaceProjection } from "@/lib/commissionCalc";
 
 const fmt = (n) => `$${n.toLocaleString()}`;
 
-export default function RepCommissionCard({ rep, sales, payPlan, daysElapsed, totalDays, rank }) {
+export default function RepCommissionCard({ rep, sales, payPlan, daysElapsed, totalDays, rank, onDeleteSale }) {
+  const [showSales, setShowSales] = useState(false);
+
   const unitsSold = sales.length;
   const serviceDriveSales = sales.filter((s) => s.isServiceDrive).length;
   const buyIns = sales.filter((s) => s.isBuyIn).length;
@@ -19,8 +23,7 @@ export default function RepCommissionCard({ rep, sales, payPlan, daysElapsed, to
 
   const goal = payPlan?.monthlyGoal || 0;
   const goalPct = goal > 0 ? Math.min(100, Math.round((unitsSold / goal) * 100)) : null;
-
-  const isLeader = rank === 1;
+  const isLeader = rank === 1 && unitsSold > 0;
 
   return (
     <Card className={isLeader ? "border-amber-300 bg-amber-50" : ""}>
@@ -30,7 +33,7 @@ export default function RepCommissionCard({ rep, sales, payPlan, daysElapsed, to
           <div className="flex items-center gap-2">
             {isLeader && <span className="text-lg">🏆</span>}
             <span className="font-black text-base">{rep}</span>
-            <span className="text-xs text-slate-500 font-medium">{unitsSold} units</span>
+            <span className="text-xs text-slate-500 font-medium">{unitsSold} unit{unitsSold !== 1 ? "s" : ""}</span>
           </div>
           <div className="text-right">
             <div className="text-2xl font-black text-green-700">{fmt(breakdown.total)}</div>
@@ -54,7 +57,7 @@ export default function RepCommissionCard({ rep, sales, payPlan, daysElapsed, to
           </div>
         )}
 
-        {/* Breakdown */}
+        {/* Pay breakdown */}
         <div className="grid grid-cols-2 gap-1 text-xs text-slate-600">
           <span>Salary</span><span className="text-right font-semibold">{fmt(breakdown.salary)}</span>
           {breakdown.unitBonus > 0 && <><span>Unit bonus</span><span className="text-right font-semibold text-green-700">+{fmt(breakdown.unitBonus)}</span></>}
@@ -68,6 +71,41 @@ export default function RepCommissionCard({ rep, sales, payPlan, daysElapsed, to
           <div className="bg-slate-50 rounded-lg px-3 py-2 text-xs text-slate-500 flex justify-between">
             <span>📈 Month-end forecast</span>
             <span className="font-bold text-slate-700">{fmt(projected.total)}</span>
+          </div>
+        )}
+
+        {/* Sales list toggle */}
+        {unitsSold > 0 && (
+          <button
+            className="w-full flex items-center justify-between text-xs text-slate-500 hover:text-slate-700 transition-colors pt-1 border-t border-slate-100"
+            onClick={() => setShowSales((v) => !v)}
+          >
+            <span>{showSales ? "Hide" : "Show"} {unitsSold} sale{unitsSold !== 1 ? "s" : ""}</span>
+            {showSales ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+          </button>
+        )}
+
+        {/* Individual sales */}
+        {showSales && (
+          <div className="space-y-1.5">
+            {[...sales].sort((a, b) => b.date?.localeCompare(a.date)).map((sale) => (
+              <div key={sale.id} className="flex items-center justify-between bg-white border border-slate-100 rounded-lg px-3 py-2 text-xs">
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold">{sale.saleType}</span>
+                  <span className="text-slate-400">{sale.date}</span>
+                  {sale.isServiceDrive && <span className="bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded font-semibold">Svc</span>}
+                  {sale.isBuyIn && <span className="bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded font-semibold">Buy-In</span>}
+                  {sale.notes && <span className="text-slate-400 italic truncate max-w-[80px]">{sale.notes}</span>}
+                </div>
+                <button
+                  className="text-slate-300 hover:text-red-500 transition-colors ml-2 flex-shrink-0"
+                  onClick={() => onDeleteSale(sale.id)}
+                  title="Delete sale"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
           </div>
         )}
       </CardContent>
