@@ -2,12 +2,15 @@ import { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Brain, RefreshCw, Zap, Users } from "lucide-react";
+import { useAuth } from "@/lib/AuthContext";
+import { Navigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import CoachInsightCard from "@/components/CoachInsightCard";
 
 const SALESPEOPLE = ["CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden"];
 
 export default function CoachDashboard() {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [generating, setGenerating] = useState(false);
   const [generatingFor, setGeneratingFor] = useState(null);
@@ -42,6 +45,8 @@ export default function CoachDashboard() {
   const filtered = filter === "all" ? sorted : sorted.filter(i => i.paceStatus === filter);
 
   const paceCount = (status) => insights.filter(i => i.paceStatus === status).length;
+
+  if (user && user.role !== "admin") return <Navigate to="/my-dashboard" replace />;
 
   return (
     <div className="space-y-6 pb-16">

@@ -1,6 +1,8 @@
 import { useState, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/lib/AuthContext";
+import { Navigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { AlertTriangle, CheckCircle2, XCircle, Phone, Car, CalendarCheck, ClipboardCheck, MessageSquareWarning, UserX } from "lucide-react";
@@ -41,6 +43,7 @@ function StatCard({ title, value, icon, color = "text-slate-700" }) {
 }
 
 export default function Dashboard() {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [selectedDate, setSelectedDate] = useState(todayString());
   const [weekAnchor, setWeekAnchor] = useState(todayString());
@@ -181,6 +184,8 @@ export default function Dashboard() {
       .map(([name, d]) => ({ name, ...d }))
       .sort((a, b) => b.totalScore - a.totalScore);
   }, [filteredWeekSubs]);
+
+  if (user && user.role !== "admin") return <Navigate to="/my-dashboard" replace />;
 
   return (
     <div className="space-y-6 pb-16">

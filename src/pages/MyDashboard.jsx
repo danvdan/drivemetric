@@ -1,0 +1,169 @@
+import { useState, useMemo } from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/lib/AuthContext";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Phone, Car, CalendarCheck, ClipboardCheck } from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+
+function todayString() {
+  return new Date().toISOString().split("T")[0];
+}
+
+function getMonthRange() {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split("T")[0];
+  const end = now.toISOString().split("T")[0];
+  return { start, end };
+}
+
+function StatCard({ title, value, icon, color = "text-slate-700" }) {
+  return (
+    <Card>
+      <CardContent className="p-5 flex items-center justify-between">
+        <div>
+          <div className="text-xs text-slate-500 font-semibold uppercase tracking-wide">{title}</div>
+          <div className={`text-3xl font-black ${color}`}>{value}</div>
+        </div>
+        <div className="text-slate-300">{icon}</div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function getSalespersonName(user) {
+  return (user?.full_name || "").split(" ")[0] || "";
+}
+
+export default function MyDashboard() {
+  const { user } = useAuth();
+  const repName = getSalespersonName(user);
+  const { start, end } = getMonthRange();
+  const today = todayString();
+
+  const { data: allSubs = [] } = useQuery({
+    queryKey: ["mySubmissions", repName],
+    queryFn: async () => {
+      const all = await base44.entities.EndOfDaySubmission.list("-date", 200);
+      return all.filter(s => s.salesperson === repName);
+    },
+    enabled: !!repName,
+  });
+
+  const monthSubs = useMemo(() => allSubs.filter(s => s.date >= start && s.date <= end), [allSubs, start, end]);
+  const todaySub = useMemo(() => allSubs.find(s => s.date === today), [allSubs, today]);
+
+  const totals = useMemo(() => monthSubs.reduce(
+    (acc, s) => ({
+      calls: acc.calls + (Number(s.callsMade) || 0),
+      drives: acc.drives + (Number(s.testDrives) || 0),
+      appts: acc.appts + (Number(s.appointmentsBooked) || 0),
+      sold: acc.sold + (s.soldCarToday ? 1 : 0),
+      days: acc.days + 1,
+      totalScore: acc.totalScore + (Number(s.score) || 0),
+    }),
+    { calls: 0, drives: 0, appts: 0, sold: 0, days: 0, totalScore: 0 }
+  ), [monthSubs]);
+
+  const avgScore = totals.days > 0 ? Math.round(totals.totalScore / totals.days) : 0;
+
+  const last7 = useMemo(() => {
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - 6);
+    const cutoffStr = cutoff.toISOString().split("T")[0];
+    return allSubs
+      .filter(s => s.date >= cutoffStr)
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map(s => ({
+        date: s.date.slice(5), // MM-DD
+        score: s.score || 0,
+        calls: Number(s.callsMade) || 0,
+        appts: Number(s.appointmentsBooked) || 0,
+      }));
+  }, [allSubs]);
+
+  const monthLabel = new Date().toLocaleString("default", { month: "long", year: "numeric" });
+
+  return (
+    <div className="space-y-6 pb-16">
+      {/* Header */}
+      <div className="bg-black text-white rounded-2xl p-6 shadow-lg">
+        <div className="flex items-center gap-3">
+          <ClipboardCheck className="w-8 h-8" />
+          <div>
+            <h1 className="text-2xl font-black">My Stats — {repName}</h1>
+            <p className="text-slate-300 text-sm">{monthLabel}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Today's status */}
+      <Card className={todaySub ? "border-green-300 bg-green-50" : "border-amber-300 bg-amber-50"}>
+        <CardContent className="p-4 flex items-center justify-between">
+          <div>
+            <div className="font-black text-sm">{todaySub ? "✅ Checkout submitted today" : "⏳ No checkout yet today"}</div>
+            {todaySub && (
+              <div className="text-xs text-slate-600 mt-1">Score: <strong>{todaySub.score}</strong> · Status: <strong>{todaySub.status}</strong></div>
+            )}
+          </div>
+          {!todaySub && (
+            <a href="/submit" className="bg-black text-white text-xs font-bold px-4 py-2 rounded-lg hover:bg-slate-800 transition-colors">
+              Submit Now →
+            </a>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* MTD Stats */}
+      <div className="grid grid-cols-2 gap-3">
+        <StatCard title="Cars Sold MTD" value={totals.sold} icon={<Car className="w-8 h-8" />} color="text-green-700" />
+        <StatCard title="Avg Daily Score" value={avgScore} icon={<ClipboardCheck className="w-8 h-8" />} />
+        <StatCard title="Calls MTD" value={totals.calls} icon={<Phone className="w-8 h-8" />} />
+        <StatCard title="Appts MTD" value={totals.appts} icon={<CalendarCheck className="w-8 h-8" />} />
+      </div>
+
+      {/* Last 7 days chart */}
+      {last7.length > 0 && (
+        <Card>
+          <CardHeader><CardTitle className="text-base">Last 7 Days — Daily Score</CardTitle></CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={200}>
+              <BarChart data={last7} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
+                <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Bar dataKey="score" name="Score" fill="#1e293b" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Recent submissions list */}
+      {monthSubs.length > 0 && (
+        <Card>
+          <CardHeader><CardTitle className="text-base">This Month's Submissions</CardTitle></CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              {[...monthSubs].sort((a, b) => b.date.localeCompare(a.date)).map(s => (
+                <div key={s.id} className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2 text-sm">
+                  <span className="font-semibold text-slate-700">{s.date}</span>
+                  <div className="flex items-center gap-3 text-slate-500 text-xs">
+                    <span>{s.callsMade ?? 0} calls</span>
+                    <span>{s.appointmentsBooked ?? 0} appts</span>
+                    {s.soldCarToday && <span className="text-green-700 font-bold">🚗 Sold</span>}
+                  </div>
+                  <span className={`text-xs font-bold px-2 py-1 rounded-full ${
+                    s.status === "Green" ? "bg-green-100 text-green-800"
+                    : s.status === "Yellow" ? "bg-amber-100 text-amber-800"
+                    : "bg-red-100 text-red-800"
+                  }`}>{s.score} pts</span>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

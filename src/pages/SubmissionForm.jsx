@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/lib/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -72,16 +73,45 @@ const SALESPEOPLE = [
   "CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden"
 ];
 
+// Map user full_name/email to salesperson name
+const SALESPEOPLE_MAP = {
+  "CJ": "CJ", "Ryan": "Ryan", "Kamal": "Kamal", "Mike": "Mike",
+  "Ghanim": "Ghanim", "Emily": "Emily", "Arkadii": "Arkadii",
+  "Keara": "Keara", "Braiden": "Braiden",
+};
+
+function getSalespersonFromUser(user) {
+  if (!user) return "";
+  // Try full_name first word match
+  const firstName = (user.full_name || "").split(" ")[0];
+  if (SALESPEOPLE_MAP[firstName]) return firstName;
+  // Try exact email prefix
+  const emailPrefix = (user.email || "").split("@")[0];
+  const found = SALESPEOPLE.find(s => s.toLowerCase() === emailPrefix.toLowerCase());
+  return found || "";
+}
+
 export default function SubmissionForm() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+  const repName = isAdmin ? "" : getSalespersonFromUser(user);
+
   const [form, setForm] = useState(() => {
     const params = new URLSearchParams(window.location.search);
-    const salesperson = params.get("salesperson") || "";
+    const salesperson = params.get("salesperson") || repName || "";
     const date = params.get("date") || TODAY;
     return { ...EMPTY_FORM, salesperson, date };
   });
+
+  // Once user loads, auto-fill rep name if not set
+  useEffect(() => {
+    if (repName && !form.salesperson) {
+      setForm(f => ({ ...f, salesperson: repName }));
+    }
+  }, [repName]);
   const [editingId, setEditingId] = useState(null);
   const [submitted, setSubmitted] = useState(false);
 
@@ -212,14 +242,20 @@ export default function SubmissionForm() {
         <CardContent className="space-y-4">
           <div>
             <Label>Your Name</Label>
-            <select
-              className="w-full mt-1 border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-black"
-              value={form.salesperson}
-              onChange={(e) => set("salesperson", e.target.value)}
-            >
-              <option value="">-- Select your name --</option>
-              {SALESPEOPLE.map((p) => <option key={p} value={p}>{p}</option>)}
-            </select>
+            {isAdmin ? (
+              <select
+                className="w-full mt-1 border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-black"
+                value={form.salesperson}
+                onChange={(e) => set("salesperson", e.target.value)}
+              >
+                <option value="">-- Select name --</option>
+                {SALESPEOPLE.map((p) => <option key={p} value={p}>{p}</option>)}
+              </select>
+            ) : (
+              <div className="w-full mt-1 border border-slate-200 rounded-lg px-3 py-2 text-sm bg-slate-50 text-slate-700 font-semibold">
+                {form.salesperson || "Loading..."}
+              </div>
+            )}
           </div>
           <div>
             <Label>Date</Label>
