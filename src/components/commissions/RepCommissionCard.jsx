@@ -14,10 +14,16 @@ export default function RepCommissionCard({ rep, sales, payPlan, daysElapsed, to
   const boardBonus = payPlan?.boardBonus || 0;
 
   const breakdown = calcTotalCommission({ unitsSold, serviceDriveSales, buyIns, boardBonus });
+
+  // Forecast: project units at current pace, then calculate full commission for that projected count
+  // But keep per-deal bonuses (service drive, buy-ins) and board bonus as-is (not projected)
+  const projectedUnits = daysElapsed > 0 ? calcPaceProjection(unitsSold, daysElapsed, totalDays) : unitsSold;
+  const projectedServiceDrive = daysElapsed > 0 ? calcPaceProjection(serviceDriveSales, daysElapsed, totalDays) : serviceDriveSales;
+  const projectedBuyIns = daysElapsed > 0 ? calcPaceProjection(buyIns, daysElapsed, totalDays) : buyIns;
   const projected = calcTotalCommission({
-    unitsSold: calcPaceProjection(unitsSold, daysElapsed, totalDays),
-    serviceDriveSales,
-    buyIns,
+    unitsSold: projectedUnits,
+    serviceDriveSales: projectedServiceDrive,
+    buyIns: projectedBuyIns,
     boardBonus,
   });
 
@@ -67,9 +73,9 @@ export default function RepCommissionCard({ rep, sales, payPlan, daysElapsed, to
         </div>
 
         {/* Projection */}
-        {daysElapsed > 0 && (
+        {daysElapsed >= 7 && unitsSold > 0 && (
           <div className="bg-slate-50 rounded-lg px-3 py-2 text-xs text-slate-500 flex justify-between">
-            <span>📈 Month-end forecast</span>
+            <span>📈 Month-end forecast (~{projectedUnits} units)</span>
             <span className="font-bold text-slate-700">{fmt(projected.total)}</span>
           </div>
         )}
