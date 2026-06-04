@@ -1,0 +1,56 @@
+{
+  "name": "SalespersonInsight",
+  "type": "object",
+  "properties": {
+    "salesperson": {
+      "type": "string",
+      "description": "Salesperson name"
+    },
+    "generatedDate": {
+      "type": "string",
+      "description": "Date the insight was generated (YYYY-MM-DD)"
+    },
+    "headline": {
+      "type": "string",
+      "description": "Short punchy headline summary"
+    },
+    "paceStatus": {
+      "type": "string",
+      "enum": [
+        "On Fire",
+        "On Pace",
+        "Behind",
+        "Struggling"
+      ],
+      "description": "Overall pace status"
+    },
+    "callTrend": {
+      "type": "string",
+      "description": "Insight about call activity trend"
+    },
+    "closingStrength": {
+      "type": "string",
+      "description": "Insight about closing/sales performance"
+    },
+    "topWeakness": {
+      "type": "string",
+      "description": "Main area needing improvement"
+    },
+    "coachingTip": {
+      "type": "string",
+      "description": "Specific, actionable coaching recommendation"
+    },
+    "weeklyScore": {
+      "type": "number",
+      "description": "Average score over last 7 days"
+    },
+    "daysActiveLastWeek": {
+      "type": "number",
+      "description": "Days with submissions in last 7 days"
+    }
+  },
+  "required": [
+    "salesperson",
+    "generatedDate"
+  ]
+}

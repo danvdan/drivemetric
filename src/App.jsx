@@ -10,6 +10,7 @@ import ScrollToTop from './components/ScrollToTop';
 import Dashboard from './pages/Dashboard';
 import SubmissionForm from './pages/SubmissionForm';
 import Layout from './components/Layout';
+import CoachDashboard from './pages/CoachDashboard';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -40,6 +41,7 @@ const AuthenticatedApp = () => {
       <Route element={<Layout />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/submit" element={<SubmissionForm />} />
+        <Route path="/coach" element={<CoachDashboard />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>

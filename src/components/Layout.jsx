@@ -1,9 +1,10 @@
 import { Outlet, Link, useLocation } from "react-router-dom";
-import { ClipboardList, LayoutDashboard } from "lucide-react";
+import { ClipboardList, LayoutDashboard, Brain } from "lucide-react";
 
 const navItems = [
   { path: "/submit", label: "Daily Checkout", icon: ClipboardList },
   { path: "/", label: "Dashboard", icon: LayoutDashboard },
+  { path: "/coach", label: "AI Coach", icon: Brain },
 ];
 
 export default function Layout() {
