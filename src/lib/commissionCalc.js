@@ -31,7 +31,8 @@ export function getRateForUnits(unitsSold) {
 }
 
 export function calcUnitBonus(unitsSold) {
-  // Retroactive: rate for the tier reached × ALL units sold
+  if (unitsSold <= 8) return 0;
+  // Retroactive: rate for the tier reached × ALL units sold (only kicks in above 8)
   const rate = getRateForUnits(unitsSold);
   return unitsSold * rate;
 }
