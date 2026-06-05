@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/AuthContext";
@@ -10,6 +10,8 @@ import LogSaleModal from "@/components/commissions/LogSaleModal";
 import PayPlanSettings from "@/components/commissions/PayPlanSettings";
 import { calcTotalCommission } from "@/lib/commissionCalc";
 import PaceAlerts from "@/components/commissions/PaceAlerts";
+import GoalCelebration from "@/components/GoalCelebration";
+import { AnimatePresence } from "framer-motion";
 
 const SALESPEOPLE = ["CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden"];
 
@@ -29,6 +31,8 @@ export default function Commissions() {
   const repName = isAdmin ? null : (user?.salesperson_name || "");
   const [showLogSale, setShowLogSale] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [celebratingRep, setCelebratingRep] = useState(null);
+  const prevGoalHitters = useRef(new Set());
   const { start, end, totalDays, daysElapsed } = getMonthRange();
 
   const { data: sales = [], refetch: refetchSales } = useQuery({
@@ -64,6 +68,18 @@ export default function Commissions() {
 
   const totalPayroll = repData.reduce((sum, r) => sum + r.total, 0);
 
+  // Detect reps newly hitting their goal and trigger celebration
+  useEffect(() => {
+    if (!isAdmin) return;
+    repData.forEach(({ rep, repSales, payPlan }) => {
+      const goal = payPlan?.monthlyGoal || 0;
+      if (goal > 0 && repSales.length >= goal && !prevGoalHitters.current.has(rep)) {
+        setCelebratingRep(rep);
+      }
+      if (goal > 0 && repSales.length >= goal) prevGoalHitters.current.add(rep);
+    });
+  }, [repData]);
+
   const handleDeleteSale = async (id) => {
     await base44.entities.CarSale.delete(id);
     refetchSales();
@@ -75,16 +91,38 @@ export default function Commissions() {
   return (
     <div className="space-y-6 pb-16">
       {/* Header */}
-      <div className="bg-black text-white rounded-2xl p-6 shadow-lg">
-        <div className="flex items-center justify-between flex-wrap gap-3">
+      <div
+        className="relative text-white rounded-2xl p-6 shadow-xl overflow-hidden"
+        style={{
+          background: "linear-gradient(135deg, #0f0f1a 0%, #1a0533 40%, #0c1a2e 100%)",
+          boxShadow: "0 0 60px rgba(6,182,212,0.15), 0 8px 32px rgba(0,0,0,0.4)",
+        }}
+      >
+        {/* Glow accents */}
+        <div className="absolute top-0 left-0 w-64 h-64 rounded-full pointer-events-none" style={{ background: "radial-gradient(circle, rgba(124,58,237,0.18) 0%, transparent 70%)", transform: "translate(-40%, -40%)" }} />
+        <div className="absolute bottom-0 right-0 w-80 h-80 rounded-full pointer-events-none" style={{ background: "radial-gradient(circle, rgba(6,182,212,0.14) 0%, transparent 70%)", transform: "translate(30%, 40%)" }} />
+
+        <div className="relative flex items-center justify-between flex-wrap gap-3">
           <div>
-            <h1 className="text-2xl font-black">💰 Commission Tracker</h1>
-            <p className="text-slate-300 text-sm">{monthLabel} · Day {daysElapsed} of {totalDays}</p>
+            <h1 className="text-2xl font-black tracking-tight" style={{ textShadow: "0 0 30px rgba(6,182,212,0.5)" }}>
+              💰 Commission Tracker
+            </h1>
+            <p className="text-slate-400 text-sm mt-0.5">{monthLabel} · Day {daysElapsed} of {totalDays}</p>
           </div>
           {isAdmin && (
             <div className="text-right">
-              <div className="text-3xl font-black">${totalPayroll.toLocaleString()}</div>
-              <div className="text-slate-400 text-xs">Total MTD payroll</div>
+              <div
+                className="text-3xl font-black"
+                style={{
+                  background: "linear-gradient(90deg, #00ffff, #a855f7)",
+                  WebkitBackgroundClip: "text",
+                  WebkitTextFillColor: "transparent",
+                  filter: "drop-shadow(0 0 12px rgba(6,182,212,0.6))",
+                }}
+              >
+                ${totalPayroll.toLocaleString()}
+              </div>
+              <div className="text-slate-500 text-xs">Total MTD payroll</div>
             </div>
           )}
         </div>
@@ -143,6 +181,13 @@ export default function Commissions() {
           }}
         />
       )}
+
+      {/* Goal celebration overlay */}
+      <AnimatePresence>
+        {celebratingRep && (
+          <GoalCelebration rep={celebratingRep} onClose={() => setCelebratingRep(null)} />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
