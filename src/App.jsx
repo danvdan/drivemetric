@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
@@ -48,9 +48,9 @@ const AuthenticatedApp = () => {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route path="/" element={<Dashboard />} />
+        <Route path="/" element={user?.role === "admin" ? <Dashboard /> : <Navigate to="/my-dashboard" replace />} />
         <Route path="/submit" element={<SubmissionForm />} />
-        <Route path="/coach" element={<CoachDashboard />} />
+        <Route path="/coach" element={user?.role === "admin" ? <CoachDashboard /> : <Navigate to="/my-dashboard" replace />} />
         <Route path="/commissions" element={<Commissions />} />
         <Route path="/my-dashboard" element={<MyDashboard />} />
         <Route path="/profile" element={<Profile />} />

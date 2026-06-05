@@ -45,6 +45,8 @@ export default function Commissions() {
   });
 
   const repData = useMemo(() => {
+    // Non-admins must have a valid repName to see anything
+    if (!isAdmin && !repName) return [];
     const list = isAdmin ? SALESPEOPLE : SALESPEOPLE.filter(r => r === repName);
     return list.map((rep) => {
       const repSales = sales.filter((s) => s.salesperson === rep);
