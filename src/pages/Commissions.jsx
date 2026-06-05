@@ -12,6 +12,7 @@ import { calcTotalCommission } from "@/lib/commissionCalc";
 import PaceAlerts from "@/components/commissions/PaceAlerts";
 import GoalCelebration from "@/components/GoalCelebration";
 import { AnimatePresence } from "framer-motion";
+import { Navigate } from "react-router-dom";
 
 const SALESPEOPLE = ["CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden"];
 
@@ -87,6 +88,8 @@ export default function Commissions() {
   };
 
   const monthLabel = new Date().toLocaleString("default", { month: "long", year: "numeric" });
+
+  if (user && user.role !== "admin") return <Navigate to="/my-dashboard" replace />;
 
   return (
     <div className="space-y-6 pb-16">
