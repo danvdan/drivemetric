@@ -14,9 +14,10 @@ import CoachDashboard from './pages/CoachDashboard';
 import Commissions from './pages/Commissions';
 import MyDashboard from './pages/MyDashboard';
 import Profile from './pages/Profile';
+import NameSetup from './components/NameSetup';
 
 const AuthenticatedApp = () => {
-  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
+  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, user, setUser } = useAuth();
 
   // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {
@@ -36,6 +37,11 @@ const AuthenticatedApp = () => {
       navigateToLogin();
       return null;
     }
+  }
+
+  // Non-admin users who haven't picked their name yet
+  if (user && user.role !== "admin" && !user.salesperson_name) {
+    return <NameSetup onComplete={(name) => setUser({ ...user, salesperson_name: name })} />;
   }
 
   // Render the main app

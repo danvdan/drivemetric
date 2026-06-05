@@ -26,7 +26,7 @@ export default function Commissions() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
-  const repName = isAdmin ? null : (user?.full_name?.split(" ")[0] || "");
+  const repName = isAdmin ? null : (user?.salesperson_name || "");
   const [showLogSale, setShowLogSale] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const { start, end, totalDays, daysElapsed } = getMonthRange();

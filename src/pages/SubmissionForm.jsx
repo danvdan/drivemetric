@@ -73,22 +73,8 @@ const SALESPEOPLE = [
   "CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden"
 ];
 
-// Map user full_name/email to salesperson name
-const SALESPEOPLE_MAP = {
-  "CJ": "CJ", "Ryan": "Ryan", "Kamal": "Kamal", "Mike": "Mike",
-  "Ghanim": "Ghanim", "Emily": "Emily", "Arkadii": "Arkadii",
-  "Keara": "Keara", "Braiden": "Braiden",
-};
-
 function getSalespersonFromUser(user) {
-  if (!user) return "";
-  // Try full_name first word match
-  const firstName = (user.full_name || "").split(" ")[0];
-  if (SALESPEOPLE_MAP[firstName]) return firstName;
-  // Try exact email prefix
-  const emailPrefix = (user.email || "").split("@")[0];
-  const found = SALESPEOPLE.find(s => s.toLowerCase() === emailPrefix.toLowerCase());
-  return found || "";
+  return user?.salesperson_name || "";
 }
 
 export default function SubmissionForm() {

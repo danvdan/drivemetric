@@ -32,7 +32,7 @@ function StatCard({ title, value, icon, color = "text-slate-700" }) {
 }
 
 function getSalespersonName(user) {
-  return (user?.full_name || "").split(" ")[0] || "";
+  return user?.salesperson_name || "";
 }
 
 export default function MyDashboard() {
