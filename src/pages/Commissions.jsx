@@ -79,10 +79,12 @@ export default function Commissions() {
             <h1 className="text-2xl font-black">💰 Commission Tracker</h1>
             <p className="text-slate-300 text-sm">{monthLabel} · Day {daysElapsed} of {totalDays}</p>
           </div>
-          <div className="text-right">
-            <div className="text-3xl font-black">${totalPayroll.toLocaleString()}</div>
-            <div className="text-slate-400 text-xs">Total MTD payroll</div>
-          </div>
+          {isAdmin && (
+            <div className="text-right">
+              <div className="text-3xl font-black">${totalPayroll.toLocaleString()}</div>
+              <div className="text-slate-400 text-xs">Total MTD payroll</div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -123,6 +125,7 @@ export default function Commissions() {
             daysElapsed={daysElapsed}
             totalDays={totalDays}
             rank={i + 1}
+            isAdmin={isAdmin}
             onDeleteSale={handleDeleteSale}
           />
         ))}

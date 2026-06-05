@@ -5,7 +5,7 @@ import { calcTotalCommission, calcPaceProjection, getRateForUnits } from "@/lib/
 
 const fmt = (n) => `$${n.toLocaleString()}`;
 
-export default function RepCommissionCard({ rep, sales, payPlan, daysElapsed, totalDays, rank, onDeleteSale }) {
+export default function RepCommissionCard({ rep, sales, payPlan, daysElapsed, totalDays, rank, isAdmin, onDeleteSale }) {
   const [showSales, setShowSales] = useState(false);
 
   const unitsSold = sales.length;
@@ -103,13 +103,15 @@ export default function RepCommissionCard({ rep, sales, payPlan, daysElapsed, to
                   {sale.isBuyIn && <span className="bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded font-semibold">Buy-In</span>}
                   {sale.notes && <span className="text-slate-400 italic truncate max-w-[80px]">{sale.notes}</span>}
                 </div>
-                <button
-                  className="text-slate-300 hover:text-red-500 transition-colors ml-2 flex-shrink-0"
-                  onClick={() => onDeleteSale(sale.id)}
-                  title="Delete sale"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                {isAdmin && (
+                  <button
+                    className="text-slate-300 hover:text-red-500 transition-colors ml-2 flex-shrink-0"
+                    onClick={() => onDeleteSale(sale.id)}
+                    title="Delete sale"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             ))}
           </div>
