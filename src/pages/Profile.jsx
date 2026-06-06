@@ -1,11 +1,35 @@
+import { useState } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import { base44 } from "@/api/base44Client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { User, LogOut, Mail } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { User, LogOut, Mail, Pencil, Check, X } from "lucide-react";
+import { useToast } from "@/components/ui/use-toast";
+
+const SALESPEOPLE = ["CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden", "John"];
 
 export default function Profile() {
-  const { user } = useAuth();
+  const { user, setUser } = useAuth();
+  const { toast } = useToast();
+  const [editing, setEditing] = useState(false);
+  const [salespersonName, setSalespersonName] = useState(user?.salesperson_name || "");
+  const [saving, setSaving] = useState(false);
+
+  const handleSave = async () => {
+    setSaving(true);
+    await base44.auth.updateMe({ salesperson_name: salespersonName });
+    setUser({ ...user, salesperson_name: salespersonName });
+    toast({ title: "Profile updated!" });
+    setEditing(false);
+    setSaving(false);
+  };
+
+  const handleCancel = () => {
+    setSalespersonName(user?.salesperson_name || "");
+    setEditing(false);
+  };
 
   return (
     <div className="space-y-6 pb-16 max-w-md mx-auto">
@@ -22,6 +46,7 @@ export default function Profile() {
       <Card>
         <CardHeader><CardTitle className="text-base">Account Info</CardTitle></CardHeader>
         <CardContent className="space-y-4">
+          {/* Read-only fields */}
           <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
             <User className="w-5 h-5 text-slate-400" />
             <div>
@@ -44,6 +69,40 @@ export default function Profile() {
               <div className="text-xs text-slate-500 font-semibold uppercase tracking-wide">Role</div>
               <div className="font-bold text-slate-800 capitalize">{user?.role === "admin" ? "Manager" : "Salesperson"}</div>
             </div>
+          </div>
+
+          {/* Editable salesperson name */}
+          <div className="p-3 bg-slate-50 rounded-lg">
+            <div className="flex items-center justify-between mb-1">
+              <Label className="text-xs text-slate-500 font-semibold uppercase tracking-wide">Salesperson Name</Label>
+              {!editing && (
+                <button onClick={() => setEditing(true)} className="text-slate-400 hover:text-slate-700 transition-colors">
+                  <Pencil className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+            {editing ? (
+              <div className="space-y-2">
+                <select
+                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-black"
+                  value={salespersonName}
+                  onChange={(e) => setSalespersonName(e.target.value)}
+                >
+                  <option value="">-- Select name --</option>
+                  {SALESPEOPLE.map((p) => <option key={p} value={p}>{p}</option>)}
+                </select>
+                <div className="flex gap-2">
+                  <Button size="sm" onClick={handleSave} disabled={saving || !salespersonName} className="gap-1">
+                    <Check className="w-3 h-3" /> {saving ? "Saving..." : "Save"}
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={handleCancel} className="gap-1">
+                    <X className="w-3 h-3" /> Cancel
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="font-bold text-slate-800">{user?.salesperson_name || <span className="text-slate-400 font-normal italic">Not set</span>}</div>
+            )}
           </div>
         </CardContent>
       </Card>
