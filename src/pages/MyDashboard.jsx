@@ -84,6 +84,16 @@ export default function MyDashboard() {
 
   const monthLabel = new Date().toLocaleString("default", { month: "long", year: "numeric" });
 
+  if (!repName) {
+    return (
+      <div className="max-w-lg mx-auto mt-20 text-center space-y-4">
+        <ClipboardCheck className="w-16 h-16 text-slate-300 mx-auto" />
+        <h2 className="text-2xl font-black">No Profile Set Up</h2>
+        <p className="text-slate-500">Your account doesn't have a salesperson name linked yet. Please contact your manager to get set up.</p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6 pb-16">
       {/* Header */}
