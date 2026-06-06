@@ -11,7 +11,7 @@ import { useToast } from "@/components/ui/use-toast";
 const SALESPEOPLE = ["CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden", "John"];
 
 export default function Profile() {
-  const { user, setUser } = useAuth();
+  const { user, checkUserAuth } = useAuth();
   const { toast } = useToast();
   const [editing, setEditing] = useState(false);
   const [salespersonName, setSalespersonName] = useState(user?.salesperson_name || "");
@@ -19,11 +19,14 @@ export default function Profile() {
 
   const handleSave = async () => {
     setSaving(true);
-    await base44.auth.updateMe({ salesperson_name: salespersonName });
-    setUser({ ...user, salesperson_name: salespersonName });
-    toast({ title: "Profile updated!" });
-    setEditing(false);
-    setSaving(false);
+    try {
+      await base44.auth.updateMe({ salesperson_name: salespersonName });
+      await checkUserAuth();
+      toast({ title: "Profile updated!" });
+      setEditing(false);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleCancel = () => {
