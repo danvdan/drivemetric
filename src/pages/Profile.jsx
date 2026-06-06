@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { User, LogOut, Mail, Pencil, Check, X } from "lucide-react";
+import { User, LogOut, Mail, Pencil, Check, X, Loader2 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 
 const SALESPEOPLE = ["CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden", "John"];
@@ -86,19 +86,28 @@ export default function Profile() {
             </div>
             {editing ? (
               <div className="space-y-2">
-                <select
-                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-black"
-                  value={salespersonName}
-                  onChange={(e) => setSalespersonName(e.target.value)}
-                >
-                  <option value="">-- Select name --</option>
-                  {SALESPEOPLE.map((p) => <option key={p} value={p}>{p}</option>)}
-                </select>
+                <div className="w-full border border-slate-200 rounded-lg bg-white overflow-hidden focus-within:ring-2 focus-within:ring-black">
+                  {["", ...SALESPEOPLE].map((p) => (
+                    <button
+                      key={p || "__none__"}
+                      type="button"
+                      onClick={() => setSalespersonName(p)}
+                      className={`w-full text-left px-3 py-2 text-sm transition-colors ${
+                        salespersonName === p
+                          ? "bg-black text-white font-semibold"
+                          : "hover:bg-slate-50 text-slate-700"
+                      } ${!p ? "text-slate-400 italic border-b border-slate-100" : ""}`}
+                    >
+                      {p || "-- Select name --"}
+                    </button>
+                  ))}
+                </div>
                 <div className="flex gap-2">
                   <Button size="sm" onClick={handleSave} disabled={saving || !salespersonName} className="gap-1">
-                    <Check className="w-3 h-3" /> {saving ? "Saving..." : "Save"}
+                    {saving ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
+                    {saving ? "Saving..." : "Save"}
                   </Button>
-                  <Button size="sm" variant="outline" onClick={handleCancel} className="gap-1">
+                  <Button size="sm" variant="outline" onClick={handleCancel} disabled={saving} className="gap-1">
                     <X className="w-3 h-3" /> Cancel
                   </Button>
                 </div>
