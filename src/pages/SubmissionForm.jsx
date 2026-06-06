@@ -98,17 +98,20 @@ export default function SubmissionForm() {
       setForm(f => ({ ...f, salesperson: repName }));
     }
   }, [repName]);
+
+  // Effective salesperson: prefer form value, fall back to repName for non-admins
+  const effectiveSalesperson = form.salesperson || repName;
   const [editingId, setEditingId] = useState(null);
   const [submitted, setSubmitted] = useState(false);
 
   const { data: existing } = useQuery({
-    queryKey: ["submission", form.salesperson, form.date],
+    queryKey: ["submission", effectiveSalesperson, form.date],
     queryFn: () =>
       base44.entities.EndOfDaySubmission.filter({
-        salesperson: form.salesperson,
+        salesperson: effectiveSalesperson,
         date: form.date,
       }),
-    enabled: !!form.salesperson && !!form.date,
+    enabled: !!effectiveSalesperson && !!form.date,
   });
 
   useEffect(() => {
@@ -138,7 +141,7 @@ export default function SubmissionForm() {
       });
     } else if (existing && existing.length === 0) {
       setEditingId(null);
-      setForm((f) => ({ ...EMPTY_FORM, salesperson: f.salesperson || repName, date: f.date }));
+      setForm((f) => ({ ...EMPTY_FORM, salesperson: f.salesperson || repName || effectiveSalesperson, date: f.date }));
     }
   }, [existing]);
 
@@ -260,7 +263,7 @@ export default function SubmissionForm() {
         </CardContent>
       </Card>
 
-      {(form.salesperson || repName) && (
+      {!!effectiveSalesperson && (
         <>
           <Card>
             <CardHeader><CardTitle>Today's Numbers</CardTitle></CardHeader>
