@@ -70,7 +70,7 @@ function calcStatus(score, form) {
 }
 
 const SALESPEOPLE = [
-  "CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden"
+  "CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden", "John"
 ];
 
 function getSalespersonFromUser(user) {
