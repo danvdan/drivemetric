@@ -409,25 +409,24 @@ export default function Dashboard() {
               </CardContent>
             </Card>
           )}
+          {chartData.length > 0 && (
+            <Card>
+              <CardHeader><CardTitle className="text-base">Last 7 Days - Tasks and Appointments by Salesperson</CardTitle></CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={260}>
+                  <BarChart data={chartData} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
+                    <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                    <Tooltip />
+                    <Legend />
+                    <Bar dataKey="tasks" name="Tasks Completed" fill="#1e293b" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="appointments" name="Appts Booked" fill="#10b981" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          )}
         </>
-      )}
-
-      {chartData.length > 0 && (
-        <Card>
-          <CardHeader><CardTitle className="text-base">Last 7 Days - Tasks and Appointments by Salesperson</CardTitle></CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={260}>
-              <BarChart data={chartData} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
-                <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                <Tooltip />
-                <Legend />
-                <Bar dataKey="tasks" name="Tasks Completed" fill="#1e293b" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="appointments" name="Appts Booked" fill="#10b981" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
       )}
 
       <SubmissionModal submission={selectedSubmission} onClose={() => setSelectedSubmission(null)} onDelete={(id) => deleteSubmission.mutate(id)} />
