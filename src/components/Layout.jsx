@@ -1,62 +1,133 @@
-import { Outlet, Link, useLocation } from "react-router-dom";
-import { ClipboardList, LayoutDashboard, Brain, DollarSign, User } from "lucide-react";
+import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
+import { ClipboardList, LayoutDashboard, Brain, DollarSign, User, ChevronLeft } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
+import { AnimatePresence } from "framer-motion";
+import PageTransition from "@/components/PageTransition";
 
 const adminNav = [
   { path: "/submit", label: "Checkout", icon: ClipboardList },
   { path: "/", label: "Dashboard", icon: LayoutDashboard },
   { path: "/coach", label: "AI Coach", icon: Brain },
   { path: "/commissions", label: "Commissions", icon: DollarSign },
+  { path: "/profile", label: "Profile", icon: User },
 ];
 
 const userNav = [
   { path: "/submit", label: "Checkout", icon: ClipboardList },
   { path: "/my-dashboard", label: "My Stats", icon: LayoutDashboard },
   { path: "/commissions", label: "Commissions", icon: DollarSign },
+  { path: "/profile", label: "Profile", icon: User },
 ];
+
+// Sub-routes that get a back button header instead of being in the bottom nav
+const SUB_ROUTES = ["/submit", "/profile", "/coach"];
 
 export default function Layout() {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
   const navItems = isAdmin ? adminNav : userNav;
 
+  const isSubRoute = SUB_ROUTES.includes(pathname);
+  const subRouteLabel = navItems.find((n) => n.path === pathname)?.label || "Back";
+
+  // Bottom nav items exclude sub-routes on mobile (they're accessible but not shown as primary tabs)
+  const bottomNavItems = navItems;
+
   return (
-    <div className="min-h-screen bg-slate-50">
-      <nav className="bg-white border-b sticky top-0 z-10 shadow-sm">
+    <div
+      className="min-h-screen bg-slate-50 dark:bg-slate-900 flex flex-col"
+      style={{ paddingTop: "env(safe-area-inset-top)" }}
+    >
+      {/* Desktop top nav */}
+      <nav className="hidden sm:block bg-white dark:bg-slate-800 border-b dark:border-slate-700 sticky top-0 z-20 shadow-sm">
         <div className="max-w-3xl mx-auto px-4 flex items-center gap-1 h-14">
-          <span className="font-black text-base mr-4 hidden sm:block">DailyCheckout</span>
-          {navItems.map(({ path, label, icon: Icon }) => (
+          <span className="font-black text-base mr-4 dark:text-white">DailyCheckout</span>
+          {navItems.filter((n) => n.path !== "/profile").map(({ path, label, icon: Icon }) => (
             <Link
               key={path}
               to={path}
               className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold transition-all ${
                 pathname === path
-                  ? "bg-black text-white"
-                  : "text-slate-600 hover:bg-slate-100"
+                  ? "bg-black text-white dark:bg-white dark:text-black"
+                  : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
               }`}
             >
               <Icon className="w-4 h-4" />
-              <span className="hidden sm:inline">{label}</span>
+              <span>{label}</span>
             </Link>
           ))}
-          {/* Profile link — always last */}
           <Link
             to="/profile"
             className={`ml-auto flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold transition-all ${
               pathname === "/profile"
-                ? "bg-black text-white"
-                : "text-slate-600 hover:bg-slate-100"
+                ? "bg-black text-white dark:bg-white dark:text-black"
+                : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
             }`}
           >
             <User className="w-4 h-4" />
-            <span className="hidden sm:inline">{user?.full_name?.split(" ")[0] || "Me"}</span>
+            <span>{user?.full_name?.split(" ")[0] || "Me"}</span>
           </Link>
         </div>
       </nav>
-      <main className="max-w-3xl mx-auto px-4 py-6">
-        <Outlet />
+
+      {/* Mobile top header — shows back button on sub-routes, app name on main tabs */}
+      <header className="sm:hidden bg-white dark:bg-slate-800 border-b dark:border-slate-700 sticky top-0 z-20 shadow-sm flex items-center h-12 px-4"
+        style={{ paddingTop: "env(safe-area-inset-top)" }}>
+        {isSubRoute ? (
+          <>
+            <button
+              onClick={() => navigate(-1)}
+              className="flex items-center gap-1 text-slate-600 dark:text-slate-300 font-semibold text-sm"
+            >
+              <ChevronLeft className="w-5 h-5" />
+              Back
+            </button>
+            <span className="absolute left-1/2 -translate-x-1/2 font-black text-sm dark:text-white">{subRouteLabel}</span>
+          </>
+        ) : (
+          <span className="font-black text-base dark:text-white">DailyCheckout</span>
+        )}
+      </header>
+
+      {/* Main content */}
+      <main
+        className="max-w-3xl mx-auto w-full px-4 py-6 flex-1 pb-24 sm:pb-6"
+        style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 5rem)" }}
+      >
+        <AnimatePresence mode="wait">
+          <PageTransition key={pathname}>
+            <Outlet />
+          </PageTransition>
+        </AnimatePresence>
       </main>
+
+      {/* Mobile bottom tab bar */}
+      <nav
+        className="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-white dark:bg-slate-800 border-t dark:border-slate-700"
+        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      >
+        <div className="flex">
+          {bottomNavItems.map(({ path, label, icon: Icon }) => {
+            const active = pathname === path;
+            return (
+              <Link
+                key={path}
+                to={path}
+                className={`flex-1 flex flex-col items-center justify-center py-2 gap-0.5 text-xs font-semibold transition-colors select-none ${
+                  active
+                    ? "text-black dark:text-white"
+                    : "text-slate-400 dark:text-slate-500"
+                }`}
+              >
+                <Icon className={`w-5 h-5 ${active ? "stroke-[2.5]" : ""}`} />
+                <span className="text-[10px]">{label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }

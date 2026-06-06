@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/use-toast";
-import { CheckCircle2, ClipboardList } from "lucide-react";
+import { CheckCircle2, ClipboardList, ChevronDown } from "lucide-react";
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
 
 
 
@@ -232,14 +233,40 @@ export default function SubmissionForm() {
           <div>
             <Label>Your Name</Label>
             {isAdmin ? (
-              <select
-                className="w-full mt-1 border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-black"
-                value={form.salesperson}
-                onChange={(e) => set("salesperson", e.target.value)}
-              >
-                <option value="">-- Select name --</option>
-                {SALESPEOPLE.map((p) => <option key={p} value={p}>{p}</option>)}
-              </select>
+              <Drawer>
+                <DrawerTrigger asChild>
+                  <button
+                    type="button"
+                    className="w-full mt-1 border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-black flex items-center justify-between text-left"
+                  >
+                    <span className={form.salesperson ? "text-slate-900 font-semibold" : "text-slate-400"}>
+                      {form.salesperson || "-- Select name --"}
+                    </span>
+                    <ChevronDown className="w-4 h-4 text-slate-400" />
+                  </button>
+                </DrawerTrigger>
+                <DrawerContent>
+                  <DrawerHeader>
+                    <DrawerTitle>Select Salesperson</DrawerTitle>
+                  </DrawerHeader>
+                  <div className="px-4 pb-8 space-y-1" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 2rem)" }}>
+                    {SALESPEOPLE.map((p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => set("salesperson", p)}
+                        className={`w-full text-left px-4 py-3 rounded-xl text-sm font-semibold transition-colors ${
+                          form.salesperson === p
+                            ? "bg-black text-white"
+                            : "bg-slate-50 text-slate-700 hover:bg-slate-100"
+                        }`}
+                      >
+                        {p}
+                      </button>
+                    ))}
+                  </div>
+                </DrawerContent>
+              </Drawer>
             ) : (
               <div className="w-full mt-1 border border-slate-200 rounded-lg px-3 py-2 text-sm bg-slate-50 text-slate-700 font-semibold">
                 {form.salesperson || repName || "Loading..."}

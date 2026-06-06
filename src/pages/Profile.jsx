@@ -3,10 +3,20 @@ import { useAuth } from "@/lib/AuthContext";
 import { base44 } from "@/api/base44Client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { User, LogOut, Mail, Pencil, Check, X, Loader2 } from "lucide-react";
+import { User, LogOut, Mail, Pencil, Check, X, Loader2, Trash2 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 const SALESPEOPLE = ["CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden", "John"];
 
@@ -16,6 +26,7 @@ export default function Profile() {
   const [editing, setEditing] = useState(false);
   const [salespersonName, setSalespersonName] = useState(user?.salesperson_name || "");
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const handleSave = async () => {
     setSaving(true);
@@ -34,9 +45,20 @@ export default function Profile() {
     setEditing(false);
   };
 
+  const handleDeleteAccount = async () => {
+    setDeleting(true);
+    try {
+      await base44.entities.User.delete(user.id);
+      base44.auth.logout();
+    } catch {
+      toast({ title: "Could not delete account", description: "Please contact support.", variant: "destructive" });
+      setDeleting(false);
+    }
+  };
+
   return (
-    <div className="space-y-6 pb-16 max-w-md mx-auto">
-      <div className="bg-black text-white rounded-2xl p-6 shadow-lg">
+    <div className="space-y-6 pb-16 max-w-md mx-auto select-none">
+      <div className="bg-black dark:bg-slate-700 text-white rounded-2xl p-6 shadow-lg">
         <div className="flex items-center gap-3">
           <User className="w-8 h-8" />
           <div>
@@ -49,33 +71,32 @@ export default function Profile() {
       <Card>
         <CardHeader><CardTitle className="text-base">Account Info</CardTitle></CardHeader>
         <CardContent className="space-y-4">
-          {/* Read-only fields */}
-          <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
+          <div className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
             <User className="w-5 h-5 text-slate-400" />
             <div>
               <div className="text-xs text-slate-500 font-semibold uppercase tracking-wide">Name</div>
-              <div className="font-bold text-slate-800">{user?.full_name || "—"}</div>
+              <div className="font-bold text-slate-800 dark:text-slate-100">{user?.full_name || "—"}</div>
             </div>
           </div>
-          <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
+          <div className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
             <Mail className="w-5 h-5 text-slate-400" />
             <div>
               <div className="text-xs text-slate-500 font-semibold uppercase tracking-wide">Email</div>
-              <div className="font-bold text-slate-800">{user?.email || "—"}</div>
+              <div className="font-bold text-slate-800 dark:text-slate-100">{user?.email || "—"}</div>
             </div>
           </div>
-          <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
+          <div className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
             <div className="w-5 h-5 flex items-center justify-center">
               <span className="text-slate-400 font-bold text-xs">R</span>
             </div>
             <div>
               <div className="text-xs text-slate-500 font-semibold uppercase tracking-wide">Role</div>
-              <div className="font-bold text-slate-800 capitalize">{user?.role === "admin" ? "Manager" : "Salesperson"}</div>
+              <div className="font-bold text-slate-800 dark:text-slate-100 capitalize">{user?.role === "admin" ? "Manager" : "Salesperson"}</div>
             </div>
           </div>
 
           {/* Editable salesperson name */}
-          <div className="p-3 bg-slate-50 rounded-lg">
+          <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
             <div className="flex items-center justify-between mb-1">
               <Label className="text-xs text-slate-500 font-semibold uppercase tracking-wide">Salesperson Name</Label>
               {!editing && (
@@ -86,7 +107,7 @@ export default function Profile() {
             </div>
             {editing ? (
               <div className="space-y-2">
-                <div className="w-full border border-slate-200 rounded-lg bg-white overflow-hidden focus-within:ring-2 focus-within:ring-black">
+                <div className="w-full border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 overflow-hidden focus-within:ring-2 focus-within:ring-black">
                   {["", ...SALESPEOPLE].map((p) => (
                     <button
                       key={p || "__none__"}
@@ -95,8 +116,8 @@ export default function Profile() {
                       className={`w-full text-left px-3 py-2 text-sm transition-colors ${
                         salespersonName === p
                           ? "bg-black text-white font-semibold"
-                          : "hover:bg-slate-50 text-slate-700"
-                      } ${!p ? "text-slate-400 italic border-b border-slate-100" : ""}`}
+                          : "hover:bg-slate-50 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200"
+                      } ${!p ? "text-slate-400 italic border-b border-slate-100 dark:border-slate-600" : ""}`}
                     >
                       {p || "-- Select name --"}
                     </button>
@@ -113,7 +134,7 @@ export default function Profile() {
                 </div>
               </div>
             ) : (
-              <div className="font-bold text-slate-800">{user?.salesperson_name || <span className="text-slate-400 font-normal italic">Not set</span>}</div>
+              <div className="font-bold text-slate-800 dark:text-slate-100">{user?.salesperson_name || <span className="text-slate-400 font-normal italic">Not set</span>}</div>
             )}
           </div>
         </CardContent>
@@ -127,6 +148,34 @@ export default function Profile() {
         <LogOut className="w-4 h-4" />
         Sign Out
       </Button>
+
+      {/* Delete Account */}
+      <AlertDialog>
+        <AlertDialogTrigger asChild>
+          <Button variant="outline" className="w-full gap-2 text-red-600 border-red-200 hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950">
+            <Trash2 className="w-4 h-4" />
+            Delete Account
+          </Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete your account?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action is permanent and cannot be undone. All your data will be removed.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red-600 hover:bg-red-700 text-white"
+              onClick={handleDeleteAccount}
+              disabled={deleting}
+            >
+              {deleting ? "Deleting..." : "Yes, delete my account"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
