@@ -138,7 +138,7 @@ export default function SubmissionForm() {
       });
     } else if (existing && existing.length === 0) {
       setEditingId(null);
-      setForm((f) => ({ ...EMPTY_FORM, salesperson: f.salesperson, date: f.date }));
+      setForm((f) => ({ ...EMPTY_FORM, salesperson: f.salesperson || repName, date: f.date }));
     }
   }, [existing]);
 
@@ -239,7 +239,7 @@ export default function SubmissionForm() {
               </select>
             ) : (
               <div className="w-full mt-1 border border-slate-200 rounded-lg px-3 py-2 text-sm bg-slate-50 text-slate-700 font-semibold">
-                {form.salesperson || "Loading..."}
+                {form.salesperson || repName || "Loading..."}
               </div>
             )}
           </div>
@@ -260,7 +260,7 @@ export default function SubmissionForm() {
         </CardContent>
       </Card>
 
-      {form.salesperson && (
+      {(form.salesperson || repName) && (
         <>
           <Card>
             <CardHeader><CardTitle>Today's Numbers</CardTitle></CardHeader>
