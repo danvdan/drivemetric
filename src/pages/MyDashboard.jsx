@@ -3,8 +3,9 @@ import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Phone, Car, CalendarCheck, ClipboardCheck } from "lucide-react";
+import { Phone, Car, CalendarCheck, ClipboardCheck, ChevronRight } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+import MySubmissionDetail from "@/components/MySubmissionDetail";
 
 function todayString() {
   return new Date().toISOString().split("T")[0];
@@ -38,6 +39,8 @@ function getSalespersonName(user) {
 export default function MyDashboard() {
   const { user } = useAuth();
   const repName = getSalespersonName(user);
+  const [selectedSub, setSelectedSub] = useState(null);
+  const [showAll, setShowAll] = useState(false);
   const { start, end } = getMonthRange();
   const today = todayString();
 
@@ -149,31 +152,58 @@ export default function MyDashboard() {
         </Card>
       )}
 
-      {/* Recent submissions list */}
-      {monthSubs.length > 0 && (
+      {/* Submissions history */}
+      {allSubs.length > 0 && (
         <Card>
-          <CardHeader><CardTitle className="text-base">This Month's Submissions</CardTitle></CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-base">My Past Reports</CardTitle>
+            {allSubs.length > 10 && (
+              <button onClick={() => setShowAll(v => !v)} className="text-xs text-slate-500 underline">
+                {showAll ? "Show less" : `View all ${allSubs.length}`}
+              </button>
+            )}
+          </CardHeader>
           <CardContent>
             <div className="space-y-2">
-              {[...monthSubs].sort((a, b) => b.date.localeCompare(a.date)).map(s => (
-                <div key={s.id} className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2 text-sm">
+              {[...allSubs]
+                .sort((a, b) => b.date.localeCompare(a.date))
+                .slice(0, showAll ? undefined : 10)
+                .map(s => (
+                <button
+                  key={s.id}
+                  onClick={() => setSelectedSub(s)}
+                  className="w-full flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2 text-sm hover:bg-slate-50 transition-colors text-left"
+                >
                   <span className="font-semibold text-slate-700">{s.date}</span>
                   <div className="flex items-center gap-3 text-slate-500 text-xs">
                     <span>{s.callsMade ?? 0} calls</span>
                     <span>{s.appointmentsBooked ?? 0} appts</span>
                     {s.soldCarToday && <span className="text-green-700 font-bold">🚗 Sold</span>}
                   </div>
-                  <span className={`text-xs font-bold px-2 py-1 rounded-full ${
-                    s.status === "Green" ? "bg-green-100 text-green-800"
-                    : s.status === "Yellow" ? "bg-amber-100 text-amber-800"
-                    : "bg-red-100 text-red-800"
-                  }`}>{s.score} pts</span>
-                </div>
+                  <div className="flex items-center gap-1">
+                    <span className={`text-xs font-bold px-2 py-1 rounded-full ${
+                      s.status === "Green" ? "bg-green-100 text-green-800"
+                      : s.status === "Yellow" ? "bg-amber-100 text-amber-800"
+                      : "bg-red-100 text-red-800"
+                    }`}>{s.score} pts</span>
+                    <ChevronRight className="w-3 h-3 text-slate-400" />
+                  </div>
+                </button>
               ))}
             </div>
           </CardContent>
         </Card>
       )}
+
+      {allSubs.length === 0 && (
+        <Card>
+          <CardContent className="p-6 text-center text-slate-500 text-sm">
+            No past submissions yet. Submit your first daily checkout!
+          </CardContent>
+        </Card>
+      )}
+
+      {selectedSub && <MySubmissionDetail submission={selectedSub} onClose={() => setSelectedSub(null)} />}
     </div>
   );
 }
