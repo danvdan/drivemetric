@@ -10,6 +10,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } fro
 import SubmissionModal from "@/components/SubmissionModal";
 import InsightsTab from "@/components/InsightsTab";
 import DailyRoster from "@/components/DailyRoster";
+import FollowUpList from "@/components/FollowUpList";
 
 
 
@@ -245,6 +246,13 @@ export default function Dashboard() {
             <StatCard title="Calls" value={totals.calls} icon={<Phone className="w-8 h-8" />} />
             <StatCard title="Appts Booked" value={totals.appts} icon={<CalendarCheck className="w-8 h-8" />} />
           </div>
+
+          <FollowUpList
+            salespeople={filteredSalespeople}
+            submissions={filteredDailySubs}
+            daysOff={offToday}
+            selectedDate={selectedDate}
+          />
 
           <DailyRoster
             salespeople={filteredSalespeople}
