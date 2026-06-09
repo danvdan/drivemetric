@@ -5,10 +5,11 @@ import { useAuth } from "@/lib/AuthContext";
 import { Navigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { AlertTriangle, CheckCircle2, XCircle, Phone, Car, CalendarCheck, ClipboardCheck, MessageSquareWarning, UserX } from "lucide-react";
+import { Phone, CalendarCheck, ClipboardCheck, MessageSquareWarning } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import SubmissionModal from "@/components/SubmissionModal";
 import InsightsTab from "@/components/InsightsTab";
+import DailyRoster from "@/components/DailyRoster";
 
 
 
@@ -138,11 +139,6 @@ export default function Dashboard() {
     return SALESPEOPLE;
   }, [staffFilter]);
 
-  const missingSubmissions = useMemo(() => {
-    const submitted = new Set(filteredDailySubs.map((s) => s.salesperson));
-    return filteredSalespeople.filter((p) => !submitted.has(p) && !offToday.has(p));
-  }, [filteredDailySubs, daysOffRecords, filteredSalespeople]);
-
   const totals = useMemo(() => filteredDailySubs.reduce(
     (acc, s) => ({
       calls: acc.calls + (Number(s.callsMade) || 0),
@@ -245,110 +241,19 @@ export default function Dashboard() {
           </Card>
 
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            <StatCard title="Submitted" value={dailySubs.length} icon={<CheckCircle2 className="w-8 h-8" />} color="text-green-700" />
+            <StatCard title="Submitted" value={`${filteredDailySubs.length}/${filteredSalespeople.filter(p => !offToday.has(p)).length}`} icon={<ClipboardCheck className="w-8 h-8" />} color="text-green-700" />
             <StatCard title="Calls" value={totals.calls} icon={<Phone className="w-8 h-8" />} />
             <StatCard title="Appts Booked" value={totals.appts} icon={<CalendarCheck className="w-8 h-8" />} />
           </div>
 
-          {(missingSubmissions.length > 0 || offToday.size > 0) && (
-            <Card className="border-red-200 bg-red-50">
-              <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-red-700 text-base">
-                  <UserX className="w-5 h-5" />
-                  Missing Submissions ({missingSubmissions.length})
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {missingSubmissions.length > 0 && (
-                  <div>
-                    <div className="flex flex-wrap gap-2">
-                      {missingSubmissions.map((name) => (
-                        <button
-                          key={name}
-                          onClick={() => toggleDayOff(selectedDate, name)}
-                          title="Click to mark as Day Off"
-                          className="px-3 py-1.5 rounded-full bg-white border border-red-200 text-red-700 text-sm font-semibold hover:bg-red-100 transition-colors flex items-center gap-1.5"
-                        >
-                          {name}
-                          <span className="text-xs text-red-400 font-normal">→ day off?</span>
-                        </button>
-                      ))}
-                    </div>
-                    <p className="text-xs text-red-400 mt-2">
-                      Click a name to mark them as off today — they'll be removed from this list.
-                    </p>
-                  </div>
-                )}
-
-                {offToday.size > 0 && (
-                  <div>
-                    <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Marked as Day Off</div>
-                    <div className="flex flex-wrap gap-2">
-                      {[...offToday].map((name) => (
-                        <button
-                          key={name}
-                          onClick={() => toggleDayOff(selectedDate, name)}
-                          title="Click to remove day off"
-                          className="px-3 py-1.5 rounded-full bg-slate-200 border border-slate-300 text-slate-600 text-sm font-semibold hover:bg-slate-300 transition-colors flex items-center gap-1.5"
-                        >
-                          🏖️ {name}
-                          <span className="text-xs text-slate-400 font-normal">✕</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          )}
-
-          <Card>
-            <CardHeader><CardTitle>Today's Submissions</CardTitle></CardHeader>
-            <CardContent>
-              {isLoading ? (
-                <div className="text-slate-400 py-4 text-center">Loading...</div>
-              ) : filteredDailySubs.length === 0 ? (
-                <div className="text-slate-400 py-4 text-center">No submissions for this date.</div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b text-left bg-slate-50">
-                        <th className="p-3">Name</th>
-                        <th className="p-3">Score</th>
-                        <th className="p-3">Status</th>
-                        <th className="p-3">Calls</th>
-                        <th className="p-3">Drives</th>
-                        <th className="p-3">Appts</th>
-                        <th className="p-3">Sold</th>
-                        <th className="p-3">Help?</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {[...filteredDailySubs].sort((a, b) => (b.score || 0) - (a.score || 0)).map((s) => (
-                        <tr key={s.id} className="border-b hover:bg-slate-50 cursor-pointer" onClick={() => setSelectedSubmission(s)}>
-                          <td className="p-3 font-bold">{s.salesperson}</td>
-                          <td className="p-3 font-semibold">{s.score ?? "—"}</td>
-                          <td className="p-3">
-                            <span className={`px-2 py-1 rounded-full text-xs font-bold ${
-                              s.status === "Green" ? "bg-green-100 text-green-800"
-                              : s.status === "Yellow" ? "bg-amber-100 text-amber-800"
-                              : "bg-red-100 text-red-800"
-                            }`}>{s.status}</span>
-                          </td>
-                          <td className="p-3">{s.callsMade ?? "—"}</td>
-                          <td className="p-3">{s.testDrives ?? "—"}</td>
-                          <td className="p-3">{s.appointmentsBooked ?? "—"}</td>
-                          <td className="p-3">{s.soldCarToday ? "✅" : "—"}</td>
-                          <td className="p-3">{s.managerHelpNeeded ? "🚨 Yes" : "—"}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          <DailyRoster
+            salespeople={filteredSalespeople}
+            submissions={filteredDailySubs}
+            daysOff={offToday}
+            selectedDate={selectedDate}
+            onToggleDayOff={toggleDayOff}
+            onViewSubmission={setSelectedSubmission}
+          />
 
           {filteredDailySubs.filter((s) => s.objections).length > 0 && (
             <Card>
