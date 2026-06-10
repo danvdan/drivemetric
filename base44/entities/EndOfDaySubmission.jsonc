@@ -84,6 +84,10 @@
       "type": "string",
       "description": "Feedback and notes"
     },
+    "tomorrowAttackPlan": {
+      "type": "string",
+      "description": "First move for tomorrow"
+    },
     "score": {
       "type": "number",
       "description": "Calculated daily score"
@@ -105,16 +109,14 @@
   ],
   "rls": {
     "create": {
-      "$or": [
-        {
-          "data.salesperson": "{{user.salesperson_name}}"
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
+      "user_condition": {
+        "role": {
+          "$in": [
+            "admin",
+            "user"
+          ]
         }
-      ]
+      }
     },
     "read": {
       "$or": [
