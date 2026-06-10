@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { Link } from "react-router-dom";
@@ -10,11 +11,14 @@ import {
 } from "@/components/ui/alert-dialog";
 import StatusBadge from "../components/StatusBadge";
 import ScoreDisplay from "../components/ScoreDisplay";
+import SubmissionsCalendar from "../components/SubmissionsCalendar";
 import { Plus, Pencil, Trash2, Loader2, ClipboardCheck } from "lucide-react";
 import { toast } from "sonner";
 
 export default function SubmissionsList() {
   const queryClient = useQueryClient();
+  const [selectedDate, setSelectedDate] = useState(null);
+
   const { data: submissions = [], isLoading } = useQuery({
     queryKey: ["submissions"],
     queryFn: () => base44.entities.EndOfDaySubmission.list("-date", 200),
@@ -41,7 +45,9 @@ export default function SubmissionsList() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-heading text-2xl font-bold">Submission History</h1>
-          <p className="text-muted-foreground text-sm mt-1">{submissions.length} total checkouts</p>
+          <p className="text-muted-foreground text-sm mt-1">
+            {selectedDate ? `${submissions.filter(s => s.date === selectedDate).length} on ${selectedDate}` : `${submissions.length} total checkouts`}
+          </p>
         </div>
         <Link to="/checkout">
           <Button className="gap-2">
@@ -50,7 +56,15 @@ export default function SubmissionsList() {
         </Link>
       </div>
 
-      {submissions.length === 0 ? (
+      <SubmissionsCalendar
+        submissions={submissions}
+        selectedDate={selectedDate}
+        onSelectDate={setSelectedDate}
+      />
+
+      {(() => {
+        const filtered = selectedDate ? submissions.filter(s => s.date === selectedDate) : submissions;
+        return filtered.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center py-16 text-center">
             <ClipboardCheck className="h-12 w-12 text-muted-foreground/40 mb-4" />
@@ -63,9 +77,9 @@ export default function SubmissionsList() {
             </Link>
           </CardContent>
         </Card>
-      ) : (
-        <div className="space-y-3">
-          {submissions.map(sub => (
+        ) : (
+          <div className="space-y-3">
+            {filtered.map(sub => (
             <Card key={sub.id} className="hover:shadow-md transition-shadow">
               <CardContent className="flex items-center gap-4 py-4 px-5">
                 <ScoreDisplay score={sub.score} size="sm" />
@@ -118,8 +132,9 @@ export default function SubmissionsList() {
               </CardContent>
             </Card>
           ))}
-        </div>
-      )}
+          </div>
+        );
+      })()}
     </div>
   );
 }
