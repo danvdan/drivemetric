@@ -171,6 +171,13 @@ export default function SubmissionForm() {
       setSubmitted(true);
       toast({ title: editingId ? "Updated!" : "Submitted!", description: "Your checkout is saved." });
     },
+    onError: (err) => {
+      toast({
+        title: "Submission failed",
+        description: err?.message || "Could not save your checkout. Make sure your profile name is set correctly.",
+        variant: "destructive",
+      });
+    },
   });
 
   const set = (field, value) => setForm((f) => ({ ...f, [field]: value }));
