@@ -16,6 +16,8 @@ import Commissions from './pages/Commissions';
 import MyDashboard from './pages/MyDashboard';
 import Profile from './pages/Profile';
 import NameSetup from './components/NameSetup';
+import About from './pages/About';
+import Contact from './pages/Contact';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, user, setUser } = useAuth();
@@ -55,6 +57,8 @@ const AuthenticatedApp = () => {
         <Route path="/commissions" element={<Commissions />} />
         <Route path="/my-dashboard" element={<MyDashboard />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/contact" element={<Contact />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>

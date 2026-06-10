@@ -103,6 +103,15 @@ export default function Layout() {
         </AnimatePresence>
       </main>
 
+      {/* Footer links */}
+      <footer className="hidden sm:block border-t bg-white dark:bg-slate-800 py-3">
+        <div className="max-w-3xl mx-auto px-4 flex items-center gap-4 text-xs text-slate-400">
+          <span className="font-black text-slate-600 dark:text-slate-300">DailyCheckout</span>
+          <Link to="/about" className="hover:text-slate-700 dark:hover:text-slate-200 transition-colors">About</Link>
+          <Link to="/contact" className="hover:text-slate-700 dark:hover:text-slate-200 transition-colors">Contact</Link>
+        </div>
+      </footer>
+
       {/* Mobile bottom tab bar */}
       <nav
         className="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-white dark:bg-slate-800 border-t dark:border-slate-700"
