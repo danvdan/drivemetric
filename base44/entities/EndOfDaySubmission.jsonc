@@ -102,5 +102,48 @@
     "salesperson",
     "date",
     "productiveRating"
-  ]
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "data.salesperson": "{{user.salesperson_name}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "data.salesperson": "{{user.salesperson_name}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.salesperson": "{{user.salesperson_name}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
 }
