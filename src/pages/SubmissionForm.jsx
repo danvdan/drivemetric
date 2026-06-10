@@ -463,6 +463,11 @@ export default function SubmissionForm() {
             </div>
           </div>
 
+          {!form.productiveRating && (
+            <div className="text-center text-sm text-amber-600 font-semibold bg-amber-50 border border-amber-200 rounded-xl p-3">
+              Please select whether today was productive (YES / MEH / NO) above before submitting.
+            </div>
+          )}
           <Button
             className="w-full text-lg py-6"
             onClick={() => save.mutate()}
