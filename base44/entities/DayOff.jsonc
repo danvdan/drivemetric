@@ -9,6 +9,11 @@
     "salesperson": {
       "type": "string",
       "description": "Salesperson name"
+    },
+    "description": {
+      "type": "string",
+      "description": "Optional notes about this day off",
+      "maxLength": 1000
     }
   },
   "required": [

@@ -47,6 +47,11 @@
     "daysActiveLastWeek": {
       "type": "number",
       "description": "Days with submissions in last 7 days"
+    },
+    "description": {
+      "type": "string",
+      "description": "Optional additional notes or context for this insight",
+      "maxLength": 1000
     }
   },
   "required": [

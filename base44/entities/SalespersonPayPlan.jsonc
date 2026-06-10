@@ -13,6 +13,11 @@
     "boardBonus": {
       "type": "number",
       "description": "Monthly board bonus amount (set by management)"
+    },
+    "description": {
+      "type": "string",
+      "description": "Optional notes about this pay plan",
+      "maxLength": 1000
     }
   },
   "required": [
