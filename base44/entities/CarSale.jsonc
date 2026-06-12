@@ -38,19 +38,9 @@
   ],
   "rls": {
     "create": {
-      "$or": [
-        {
-          "data.salesperson": "{{user.salesperson_name}}",
-          "user_condition": {
-            "role": "user"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "read": {
       "$or": [
