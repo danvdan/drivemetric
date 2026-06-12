@@ -39,14 +39,12 @@ const AuthenticatedApp = () => {
   if (authError) {
     if (authError.type === 'user_not_registered') {
       return <UserNotRegisteredError />;
-    } else if (authError.type === 'auth_required') {
-      navigateToLogin();
-      return null;
     }
+    // auth_required or any other error → show login routes
   }
 
-  // Not authenticated → send to login
-  if (!isLoadingAuth && !user) {
+  // Not authenticated or auth error → send to login
+  if (!user) {
     return (
       <Routes>
         <Route path="/login" element={<Login />} />
