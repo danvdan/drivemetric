@@ -204,7 +204,7 @@ export default function SubmissionForm() {
 
   const YesNo = ({ field, label }) => (
     <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
-      <div className="text-sm font-medium mb-2">{label}</div>
+      <div className="text-sm font-medium mb-2 text-slate-900">{label}</div>
       <div className="flex gap-2">
         {[true, false].map((val) => (
           <button
