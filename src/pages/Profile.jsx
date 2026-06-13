@@ -23,6 +23,7 @@ const SALESPEOPLE = ["CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii"
 export default function Profile() {
   const { user, checkUserAuth } = useAuth();
   const { toast } = useToast();
+  const isAdmin = user?.role === "admin";
   const [editing, setEditing] = useState(false);
   const [salespersonName, setSalespersonName] = useState(user?.salesperson_name || "");
   const [saving, setSaving] = useState(false);
@@ -95,17 +96,17 @@ export default function Profile() {
             </div>
           </div>
 
-          {/* Editable salesperson name */}
+          {/* Editable salesperson name — only admins can change it */}
           <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
             <div className="flex items-center justify-between mb-1">
               <Label className="text-xs text-slate-500 font-semibold uppercase tracking-wide">Salesperson Name</Label>
-              {!editing && (
+              {!editing && isAdmin && (
                 <button onClick={() => setEditing(true)} className="text-slate-400 hover:text-slate-700 transition-colors">
                   <Pencil className="w-4 h-4" />
                 </button>
               )}
             </div>
-            {editing ? (
+            {editing && isAdmin ? (
               <div className="space-y-2">
                 <div className="w-full border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 overflow-hidden focus-within:ring-2 focus-within:ring-black">
                   {["", ...SALESPEOPLE].map((p) => (
