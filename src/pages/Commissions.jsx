@@ -134,10 +134,10 @@ export default function Commissions() {
       {/* Actions — admin only */}
       {isAdmin && (
         <div className="flex gap-2 flex-wrap">
-          <Button className="bg-black text-white gap-2" onClick={() => setShowLogSale(true)}>
+          <Button className="bg-black text-white gap-2 select-none min-h-[44px]" onClick={() => setShowLogSale(true)}>
             <Plus className="w-4 h-4" /> Log a Sale
           </Button>
-          <Button variant="outline" className="gap-2" onClick={() => setShowSettings(!showSettings)}>
+          <Button variant="outline" className="gap-2 select-none min-h-[44px]" onClick={() => setShowSettings(!showSettings)}>
             <Settings className="w-4 h-4" /> Pay Plan Settings
           </Button>
         </div>

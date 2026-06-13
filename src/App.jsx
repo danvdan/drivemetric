@@ -9,20 +9,33 @@ import { base44 } from '@/api/base44Client';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
 // Add page imports here
+import { lazy, Suspense } from 'react';
+import Layout from './components/Layout';
+import NameSetup from './components/NameSetup';
+
+// Eagerly loaded (needed before auth resolves)
 import Login from './pages/Login';
 import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
-import Dashboard from './pages/Dashboard';
-import SubmissionForm from './pages/SubmissionForm';
-import Layout from './components/Layout';
-import CoachDashboard from './pages/CoachDashboard';
-import Commissions from './pages/Commissions';
-import MyDashboard from './pages/MyDashboard';
-import Profile from './pages/Profile';
-import NameSetup from './components/NameSetup';
-import About from './pages/About';
-import Contact from './pages/Contact';
+
+// Lazily loaded routes (split into separate chunks)
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const SubmissionForm = lazy(() => import('./pages/SubmissionForm'));
+const CoachDashboard = lazy(() => import('./pages/CoachDashboard'));
+const Commissions = lazy(() => import('./pages/Commissions'));
+const MyDashboard = lazy(() => import('./pages/MyDashboard'));
+const Profile = lazy(() => import('./pages/Profile'));
+const About = lazy(() => import('./pages/About'));
+const Contact = lazy(() => import('./pages/Contact'));
+
+function PageLoader() {
+  return (
+    <div className="flex items-center justify-center min-h-[40vh]">
+      <div className="w-7 h-7 border-4 border-slate-200 border-t-slate-800 rounded-full animate-spin" />
+    </div>
+  );
+}
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, user, setUser } = useAuth();
@@ -76,14 +89,14 @@ const AuthenticatedApp = () => {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route element={<Layout />}>
-        <Route path="/" element={user?.role === "admin" ? <Dashboard /> : <Navigate to="/my-dashboard" replace />} />
-        <Route path="/submit" element={<SubmissionForm />} />
-        <Route path="/coach" element={user?.role === "admin" ? <CoachDashboard /> : <Navigate to="/my-dashboard" replace />} />
-        <Route path="/commissions" element={<Commissions />} />
-        <Route path="/my-dashboard" element={<MyDashboard />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/about" element={<About />} />
-        <Route path="/contact" element={<Contact />} />
+        <Route path="/" element={<Suspense fallback={<PageLoader />}>{user?.role === "admin" ? <Dashboard /> : <Navigate to="/my-dashboard" replace />}</Suspense>} />
+        <Route path="/submit" element={<Suspense fallback={<PageLoader />}><SubmissionForm /></Suspense>} />
+        <Route path="/coach" element={<Suspense fallback={<PageLoader />}>{user?.role === "admin" ? <CoachDashboard /> : <Navigate to="/my-dashboard" replace />}</Suspense>} />
+        <Route path="/commissions" element={<Suspense fallback={<PageLoader />}><Commissions /></Suspense>} />
+        <Route path="/my-dashboard" element={<Suspense fallback={<PageLoader />}><MyDashboard /></Suspense>} />
+        <Route path="/profile" element={<Suspense fallback={<PageLoader />}><Profile /></Suspense>} />
+        <Route path="/about" element={<Suspense fallback={<PageLoader />}><About /></Suspense>} />
+        <Route path="/contact" element={<Suspense fallback={<PageLoader />}><Contact /></Suspense>} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>

@@ -3,6 +3,7 @@ import { ClipboardList, LayoutDashboard, Brain, DollarSign, User, ChevronLeft } 
 import { useAuth } from "@/lib/AuthContext";
 import { AnimatePresence } from "framer-motion";
 import PageTransition from "@/components/PageTransition";
+import { useTabHistory } from "@/hooks/useTabHistory";
 
 const adminNav = [
   { path: "/submit", label: "Checkout", icon: ClipboardList },
@@ -29,11 +30,11 @@ export default function Layout() {
   const isAdmin = user?.role === "admin";
   const navItems = isAdmin ? adminNav : userNav;
 
+  const tabRoots = navItems.map((n) => n.path);
+  const { activeTab, handleTabPress } = useTabHistory(tabRoots);
+
   const isSubRoute = SUB_ROUTES.includes(pathname);
   const subRouteLabel = navItems.find((n) => n.path === pathname)?.label || "Back";
-
-  // Bottom nav items exclude sub-routes on mobile (they're accessible but not shown as primary tabs)
-  const bottomNavItems = navItems;
 
   return (
     <div
@@ -48,7 +49,7 @@ export default function Layout() {
             <Link
               key={path}
               to={path}
-              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold transition-all ${
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold transition-all select-none ${
                 pathname === path
                   ? "bg-black text-white dark:bg-white dark:text-black"
                   : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
@@ -60,7 +61,7 @@ export default function Layout() {
           ))}
           <Link
             to="/profile"
-            className={`ml-auto flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold transition-all ${
+            className={`ml-auto flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold transition-all select-none ${
               pathname === "/profile"
                 ? "bg-black text-white dark:bg-white dark:text-black"
                 : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
@@ -72,14 +73,17 @@ export default function Layout() {
         </div>
       </nav>
 
-      {/* Mobile top header — shows back button on sub-routes, app name on main tabs */}
-      <header className="sm:hidden bg-white dark:bg-slate-800 border-b dark:border-slate-700 sticky top-0 z-20 shadow-sm flex items-center h-12 px-4 select-none"
-        style={{ paddingTop: "env(safe-area-inset-top)" }}>
+      {/* Mobile top header */}
+      <header
+        className="sm:hidden bg-white dark:bg-slate-800 border-b dark:border-slate-700 sticky top-0 z-20 shadow-sm flex items-center h-12 px-2 select-none"
+        style={{ paddingTop: "env(safe-area-inset-top)" }}
+      >
         {isSubRoute ? (
           <>
+            {/* 44px touch target for back button */}
             <button
               onClick={() => navigate(-1)}
-              className="flex items-center gap-1 text-slate-600 dark:text-slate-300 font-semibold text-sm"
+              className="flex items-center gap-1 text-slate-600 dark:text-slate-300 font-semibold text-sm min-h-[44px] min-w-[44px] px-2"
             >
               <ChevronLeft className="w-5 h-5" />
               Back
@@ -87,13 +91,13 @@ export default function Layout() {
             <span className="absolute left-1/2 -translate-x-1/2 font-black text-sm dark:text-white">{subRouteLabel}</span>
           </>
         ) : (
-          <span className="font-black text-base dark:text-white">DailyCheckout</span>
+          <span className="font-black text-base dark:text-white px-2">DailyCheckout</span>
         )}
       </header>
 
       {/* Main content */}
       <main
-        className="max-w-3xl mx-auto w-full px-4 py-6 flex-1 pb-24 sm:pb-6"
+        className="max-w-3xl mx-auto w-full px-4 py-6 flex-1"
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 5rem)" }}
       >
         <AnimatePresence mode="wait">
@@ -118,13 +122,14 @@ export default function Layout() {
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="flex">
-          {bottomNavItems.map(({ path, label, icon: Icon }) => {
-            const active = pathname === path;
+          {navItems.map(({ path, label, icon: Icon }) => {
+            const active = activeTab === path;
             return (
               <button
                 key={path}
-                onClick={() => navigate(path, { replace: true })}
-                className={`flex-1 flex flex-col items-center justify-center py-2 gap-0.5 text-xs font-semibold transition-colors ${
+                onClick={() => handleTabPress(path)}
+                // Meets 44px minimum touch target per WCAG / Apple HIG
+                className={`flex-1 flex flex-col items-center justify-center min-h-[44px] gap-0.5 text-xs font-semibold transition-colors ${
                   active
                     ? "text-black dark:text-white"
                     : "text-slate-400 dark:text-slate-500"
