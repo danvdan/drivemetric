@@ -104,6 +104,7 @@ export default function SubmissionForm() {
   const effectiveSalesperson = form.salesperson || repName;
   const [editingId, setEditingId] = useState(null);
   const [submitted, setSubmitted] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const { data: existing } = useQuery({
     queryKey: ["submission", effectiveSalesperson, form.date],
@@ -240,7 +241,7 @@ export default function SubmissionForm() {
           <div>
             <Label>Your Name</Label>
             {isAdmin ? (
-              <Drawer>
+              <Drawer open={drawerOpen} onOpenChange={setDrawerOpen}>
                 <DrawerTrigger asChild>
                   <button
                     type="button"
@@ -261,7 +262,7 @@ export default function SubmissionForm() {
                       <button
                         key={p}
                         type="button"
-                        onClick={() => set("salesperson", p)}
+                        onClick={() => { set("salesperson", p); setDrawerOpen(false); }}
                         className={`w-full text-left px-4 py-3 rounded-xl text-sm font-semibold transition-colors ${
                           form.salesperson === p
                             ? "bg-black text-white"
