@@ -253,9 +253,9 @@ export default function SubmissionForm() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6 pb-16">
+    <div className="max-w-2xl mx-auto space-y-6 pb-16 bg-white min-h-screen">
       {/* Header */}
-      <div className="bg-black text-white rounded-2xl p-6 shadow-lg">
+      <div className="bg-slate-900 text-white rounded-2xl p-6 shadow-lg">
         <div className="flex items-center gap-3">
           <ClipboardList className="w-8 h-8" />
           <div>
