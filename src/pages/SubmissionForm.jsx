@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/use-toast";
-import { CheckCircle2, ClipboardList, ChevronDown } from "lucide-react";
+import { CheckCircle2, ClipboardList, ChevronDown, Car } from "lucide-react";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
 
 
@@ -105,6 +105,7 @@ export default function SubmissionForm() {
   const [editingId, setEditingId] = useState(null);
   const [submitted, setSubmitted] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [saleDetails, setSaleDetails] = useState({ saleType: "New", isServiceDrive: false, isBuyIn: false, notes: "" });
 
   const { data: existing } = useQuery({
     queryKey: ["submission", effectiveSalesperson, form.date],
@@ -161,10 +162,23 @@ export default function SubmissionForm() {
         score,
         status,
       };
-      if (editingId) {
-        return base44.entities.EndOfDaySubmission.update(editingId, payload);
+      const submissionPromise = editingId
+        ? base44.entities.EndOfDaySubmission.update(editingId, payload)
+        : base44.entities.EndOfDaySubmission.create(payload);
+
+      // If sold a car, also log the CarSale record
+      if (form.soldCarToday && effectiveSalesperson) {
+        await base44.entities.CarSale.create({
+          salesperson: effectiveSalesperson,
+          date: form.date,
+          saleType: saleDetails.saleType,
+          isServiceDrive: saleDetails.isServiceDrive,
+          isBuyIn: saleDetails.isBuyIn,
+          notes: saleDetails.notes,
+        });
       }
-      return base44.entities.EndOfDaySubmission.create(payload);
+
+      return submissionPromise;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["submission"] });
@@ -391,6 +405,61 @@ export default function SubmissionForm() {
               <YesNo field="appointmentsBookedInMarket" label="Appointments booked in Market" />
               <YesNo field="vehiclesParked" label="Vehicles parked from today" />
               <YesNo field="soldCarToday" label="Sold a car today" />
+
+              {form.soldCarToday && (
+                <div className="ml-2 p-4 rounded-xl border-2 border-green-200 bg-green-50 space-y-3">
+                  <div className="flex items-center gap-2 text-green-800 font-bold text-sm">
+                    <Car className="w-4 h-4" />
+                    Log this sale for Commissions
+                  </div>
+                  <div>
+                    <div className="text-xs font-semibold text-slate-500 uppercase mb-1">Sale Type</div>
+                    <div className="flex gap-2">
+                      {["New", "Used"].map((t) => (
+                        <button
+                          key={t}
+                          type="button"
+                          onClick={() => setSaleDetails((s) => ({ ...s, saleType: t }))}
+                          className={`flex-1 py-2 rounded-lg text-sm font-bold border-2 transition-all ${
+                            saleDetails.saleType === t
+                              ? "bg-black text-white border-black"
+                              : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
+                          }`}
+                        >
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <div className="text-xs font-semibold text-slate-500 uppercase">Bonuses</div>
+                    {[
+                      { key: "isServiceDrive", label: "Service Drive sale (+$200)" },
+                      { key: "isBuyIn", label: "Prospected Buy-In (+$500)" },
+                    ].map(({ key, label }) => (
+                      <label key={key} className="flex items-center gap-3 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={saleDetails[key]}
+                          onChange={(e) => setSaleDetails((s) => ({ ...s, [key]: e.target.checked }))}
+                          className="w-4 h-4 rounded"
+                        />
+                        <span className="text-sm text-slate-700">{label}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <div>
+                    <div className="text-xs font-semibold text-slate-500 uppercase mb-1">Sale Notes (optional)</div>
+                    <textarea
+                      className="w-full border rounded-lg px-3 py-2 text-sm h-14 resize-none bg-white"
+                      placeholder="e.g. CR-V lease, trade-in involved..."
+                      value={saleDetails.notes}
+                      onChange={(e) => setSaleDetails((s) => ({ ...s, notes: e.target.value }))}
+                    />
+                  </div>
+                </div>
+              )}
+
               <YesNo field="managerHelpNeeded" label="I need manager help" />
             </CardContent>
           </Card>
