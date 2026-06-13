@@ -2,6 +2,10 @@
   "name": "EndOfDaySubmission",
   "type": "object",
   "properties": {
+    "dealership_id": {
+      "type": "string",
+      "description": "Dealership this submission belongs to"
+    },
     "salesperson": {
       "type": "string",
       "description": "Salesperson name"

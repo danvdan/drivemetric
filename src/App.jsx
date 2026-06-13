@@ -12,6 +12,8 @@ import ScrollToTop from './components/ScrollToTop';
 import { lazy, Suspense } from 'react';
 import Layout from './components/Layout';
 import NameSetup from './components/NameSetup';
+import DealershipSetup from './components/DealershipSetup';
+import JoinDealership from './components/JoinDealership';
 
 // Eagerly loaded (needed before auth resolves)
 import Login from './pages/Login';
@@ -76,9 +78,24 @@ const AuthenticatedApp = () => {
     );
   }
 
+  // Admin users who haven't set up their dealership yet
+  if (user && user.role === "admin" && !user.dealership_id) {
+    return (
+      <DealershipSetup
+        user={user}
+        onComplete={(dealership) => setUser({ ...user, dealership_id: dealership.id })}
+      />
+    );
+  }
+
   // Non-admin users who haven't picked their name yet
   if (user && user.role !== "admin" && !user.salesperson_name) {
     return <NameSetup onComplete={(name) => setUser({ ...user, salesperson_name: name })} />;
+  }
+
+  // Non-admin users who haven't been linked to a dealership yet
+  if (user && user.role !== "admin" && !user.dealership_id) {
+    return <JoinDealership />;
   }
 
   // Render the main app

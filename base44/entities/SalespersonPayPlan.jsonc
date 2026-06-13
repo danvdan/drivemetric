@@ -2,6 +2,10 @@
   "name": "SalespersonPayPlan",
   "type": "object",
   "properties": {
+    "dealership_id": {
+      "type": "string",
+      "description": "Dealership this pay plan belongs to"
+    },
     "salesperson": {
       "type": "string",
       "description": "Salesperson name"

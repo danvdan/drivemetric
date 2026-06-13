@@ -12,7 +12,11 @@
     },
     "salesperson_name": {
       "type": "string",
-      "description": "The salesperson name used in submissions (e.g. CJ, Ryan, Kamal)"
+      "description": "Display name used for submissions"
+    },
+    "dealership_id": {
+      "type": "string",
+      "description": "ID of the dealership this user belongs to"
     }
   }
 }

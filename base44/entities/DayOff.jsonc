@@ -2,6 +2,10 @@
   "name": "DayOff",
   "type": "object",
   "properties": {
+    "dealership_id": {
+      "type": "string",
+      "description": "Dealership this day off belongs to"
+    },
     "date": {
       "type": "string",
       "description": "The date of the day off (YYYY-MM-DD)"

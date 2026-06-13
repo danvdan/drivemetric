@@ -2,6 +2,10 @@
   "name": "SalespersonInsight",
   "type": "object",
   "properties": {
+    "dealership_id": {
+      "type": "string",
+      "description": "Dealership this insight belongs to"
+    },
     "salesperson": {
       "type": "string",
       "description": "Salesperson name"
