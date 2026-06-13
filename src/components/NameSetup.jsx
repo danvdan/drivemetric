@@ -33,7 +33,7 @@ export default function NameSetup({ onComplete }) {
               <button
                 key={name}
                 onClick={() => setSelected(name)}
-                className={`py-2.5 rounded-lg text-sm font-bold border-2 transition-all ${
+                className={`py-2.5 rounded-lg text-sm font-bold border-2 transition-all select-none ${
                   selected === name
                     ? "bg-black text-white border-black"
                     : "bg-white text-slate-700 border-slate-200 hover:border-slate-400"
