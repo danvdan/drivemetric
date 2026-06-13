@@ -162,23 +162,28 @@ export default function SubmissionForm() {
         score,
         status,
       };
-      const submissionPromise = editingId
-        ? base44.entities.EndOfDaySubmission.update(editingId, payload)
-        : base44.entities.EndOfDaySubmission.create(payload);
+      // Save the EOD submission first
+      const result = editingId
+        ? await base44.entities.EndOfDaySubmission.update(editingId, payload)
+        : await base44.entities.EndOfDaySubmission.create(payload);
 
-      // If sold a car, also log the CarSale record
+      // If sold a car, also log the CarSale record (best-effort, don't fail submission if this errors)
       if (form.soldCarToday && effectiveSalesperson) {
-        await base44.entities.CarSale.create({
-          salesperson: effectiveSalesperson,
-          date: form.date,
-          saleType: saleDetails.saleType,
-          isServiceDrive: saleDetails.isServiceDrive,
-          isBuyIn: saleDetails.isBuyIn,
-          notes: saleDetails.notes,
-        });
+        try {
+          await base44.entities.CarSale.create({
+            salesperson: effectiveSalesperson,
+            date: form.date,
+            saleType: saleDetails.saleType,
+            isServiceDrive: saleDetails.isServiceDrive,
+            isBuyIn: saleDetails.isBuyIn,
+            notes: saleDetails.notes,
+          });
+        } catch (saleErr) {
+          console.warn("CarSale log failed, but EOD submission was saved:", saleErr);
+        }
       }
 
-      return submissionPromise;
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["submission"] });
