@@ -89,7 +89,8 @@ export default function Commissions() {
 
   const monthLabel = new Date().toLocaleString("default", { month: "long", year: "numeric" });
 
-  if (user && user.role !== "admin") return <Navigate to="/my-dashboard" replace />;
+  // Non-admins without a salesperson name can't see anything useful
+  if (user && user.role !== "admin" && !repName) return <Navigate to="/my-dashboard" replace />;
 
   return (
     <div className="space-y-6 pb-16">
