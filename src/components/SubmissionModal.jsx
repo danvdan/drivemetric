@@ -1,8 +1,10 @@
 import React, { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { X, Phone, Car, CalendarCheck, CheckCircle2, XCircle, Pencil, Trash2 } from "lucide-react";
+import { X, Phone, Car, CalendarCheck, CheckCircle2, XCircle, Pencil, Trash2, MessageSquare } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { base44 } from "@/api/base44Client";
+import { useQueryClient } from "@tanstack/react-query";
 
 function Row({ label, value }) {
   return (
@@ -46,8 +48,22 @@ function scoreBreakdown(s) {
 
 export default function SubmissionModal({ submission, onClose, onDelete }) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [reply, setReply] = useState(submission?.managerReply || "");
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+
   if (!submission) return null;
+
+  const handleSaveReply = async () => {
+    setSaving(true);
+    await base44.entities.EndOfDaySubmission.update(submission.id, { managerReply: reply });
+    queryClient.invalidateQueries({ queryKey: ["endOfDaySubmissions"] });
+    setSaving(false);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
+  };
   const s = submission;
   const { items: breakdownItems, maxScore } = scoreBreakdown(s);
 
@@ -170,6 +186,28 @@ export default function SubmissionModal({ submission, onClose, onDelete }) {
               {s.objections && <Row label="Objections / Roadblocks" value={s.objections} />}
               {s.notes && <Row label="Notes for Manager" value={s.notes} />}
               {s.tomorrowAttackPlan && <Row label="First move tomorrow" value={s.tomorrowAttackPlan} />}
+            </CardContent>
+          </Card>
+          {/* Manager Reply */}
+          <Card className="border-2 border-black">
+            <CardContent className="pt-4">
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-wide mb-2 flex items-center gap-1">
+                <MessageSquare className="w-3 h-3" /> Manager Reply
+              </p>
+              <textarea
+                className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm h-20 resize-none focus:outline-none focus:ring-2 focus:ring-black"
+                placeholder="Leave feedback for this rep... they'll see this on their dashboard."
+                value={reply}
+                onChange={(e) => setReply(e.target.value)}
+              />
+              <Button
+                className="mt-2 w-full"
+                size="sm"
+                onClick={handleSaveReply}
+                disabled={saving}
+              >
+                {saving ? "Saving..." : saved ? "✓ Saved!" : "Save Reply"}
+              </Button>
             </CardContent>
           </Card>
         </div>

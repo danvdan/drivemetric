@@ -94,6 +94,15 @@ export default function MySubmissionDetail({ submission: s, onClose }) {
             </Card>
           )}
 
+          {s.managerReply && (
+            <Card className="border-2 border-black">
+              <CardContent className="px-4 py-4">
+                <div className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">💬 Manager Reply</div>
+                <p className="text-sm text-slate-800 font-medium">{s.managerReply}</p>
+              </CardContent>
+            </Card>
+          )}
+
           <Button variant="outline" className="w-full" onClick={onClose}>Close</Button>
         </div>
       </div>
