@@ -78,6 +78,30 @@ function getSalespersonFromUser(user) {
   return user?.salesperson_name || "";
 }
 
+function YesNo({ field, label, form, set }) {
+  return (
+    <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+      <div className="text-sm font-medium mb-2 text-slate-900">{label}</div>
+      <div className="flex gap-2">
+        {[true, false].map((val) => (
+          <button
+            key={String(val)}
+            type="button"
+            onClick={() => set(field, val)}
+            className={`flex-1 py-1.5 rounded-lg text-sm font-bold border-2 transition-all ${
+              form[field] === val
+                ? val ? "bg-green-600 text-white border-green-600" : "bg-red-500 text-white border-red-500"
+                : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
+            }`}
+          >
+            {val ? "Yes" : "No"}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function SubmissionForm() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -201,28 +225,6 @@ export default function SubmissionForm() {
   });
 
   const set = (field, value) => setForm((f) => ({ ...f, [field]: value }));
-
-  const YesNo = ({ field, label }) => (
-    <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
-      <div className="text-sm font-medium mb-2 text-slate-900">{label}</div>
-      <div className="flex gap-2">
-        {[true, false].map((val) => (
-          <button
-            key={String(val)}
-            type="button"
-            onClick={() => set(field, val)}
-            className={`flex-1 py-1.5 rounded-lg text-sm font-bold border-2 transition-all ${
-              form[field] === val
-                ? val ? "bg-green-600 text-white border-green-600" : "bg-red-500 text-white border-red-500"
-                : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
-            }`}
-          >
-            {val ? "Yes" : "No"}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
 
   const score = calcScore(form);
   const maxScore = calcMaxScore(form);
@@ -383,10 +385,10 @@ export default function SubmissionForm() {
           <Card>
             <CardHeader><CardTitle>End-of-Day Checklist</CardTitle></CardHeader>
             <CardContent className="space-y-2">
-              <YesNo field="tasksCompleted" label="All tasks completed" />
-              <YesNo field="hotCustomersFollowedUp" label="All hot customers followed up with" />
+              <YesNo field="tasksCompleted" label="All tasks completed" form={form} set={set} />
+              <YesNo field="hotCustomersFollowedUp" label="All hot customers followed up with" form={form} set={set} />
               <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
-                <div className="text-sm font-medium mb-2">Internet lead log updated</div>
+                <div className="text-sm font-medium mb-2 text-slate-900">Internet lead log updated</div>
                 <div className="flex gap-2">
                   {["Yes", "No", "N/A"].map((opt) => (
                     <button
@@ -406,10 +408,10 @@ export default function SubmissionForm() {
                   ))}
                 </div>
               </div>
-              <YesNo field="tomorrowsDeliveriesChecked" label="Tomorrow's deliveries checked and inspected" />
-              <YesNo field="appointmentsBookedInMarket" label="Appointments booked in Market" />
-              <YesNo field="vehiclesParked" label="Vehicles parked from today" />
-              <YesNo field="soldCarToday" label="Sold a car today" />
+              <YesNo field="tomorrowsDeliveriesChecked" label="Tomorrow's deliveries checked and inspected" form={form} set={set} />
+              <YesNo field="appointmentsBookedInMarket" label="Appointments booked in Market" form={form} set={set} />
+              <YesNo field="vehiclesParked" label="Vehicles parked from today" form={form} set={set} />
+              <YesNo field="soldCarToday" label="Sold a car today" form={form} set={set} />
 
               {form.soldCarToday && (
                 <div className="ml-2 p-4 rounded-xl border-2 border-green-200 bg-green-50 space-y-3">
@@ -465,7 +467,7 @@ export default function SubmissionForm() {
                 </div>
               )}
 
-              <YesNo field="managerHelpNeeded" label="I need manager help" />
+              <YesNo field="managerHelpNeeded" label="I need manager help" form={form} set={set} />
             </CardContent>
           </Card>
 
