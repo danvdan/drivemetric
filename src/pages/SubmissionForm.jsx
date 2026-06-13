@@ -319,7 +319,7 @@ export default function SubmissionForm() {
         </CardContent>
       </Card>
 
-      {!!effectiveSalesperson && (
+      {(!!effectiveSalesperson || !isAdmin) && (
         <>
           <Card>
             <CardHeader><CardTitle>Today's Numbers</CardTitle></CardHeader>
@@ -548,7 +548,7 @@ export default function SubmissionForm() {
           <Button
             className="w-full text-lg py-6"
             onClick={() => save.mutate()}
-            disabled={save.isPending || !form.productiveRating}
+            disabled={save.isPending || !form.productiveRating || !effectiveSalesperson}
           >
             {save.isPending ? "Saving..." : editingId ? "Update Submission" : "Submit Checkout"}
           </Button>
