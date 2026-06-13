@@ -115,7 +115,7 @@ export default function Dashboard() {
 
 
   const SALESPEOPLE = [
-    "CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden"
+    "CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden", "John"
   ];
 
   const INTERNET_STAFF = new Set(["CJ", "Emily", "Mike", "Ryan"]);
