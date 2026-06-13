@@ -293,7 +293,7 @@ export default function SubmissionForm() {
                         type="button"
                         onClick={() => { set("salesperson", p); setDrawerOpen(false); }}
                         className={`w-full text-left px-4 py-3 rounded-xl text-sm font-semibold transition-colors select-none ${
-                          form.salesperson === p ? "bg-black text-white" : "bg-slate-50 text-slate-700 hover:bg-slate-100"
+                          form.salesperson === p ? "bg-black text-white" : "bg-slate-100 text-slate-900 hover:bg-slate-200"
                         }`}
                       >
                         {p}
