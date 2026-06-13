@@ -253,7 +253,7 @@ export default function SubmissionForm() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6 pb-16 bg-white min-h-screen">
+    <div className="max-w-2xl mx-auto space-y-6 pb-16 bg-white min-h-screen text-slate-900">
       {/* Header */}
       <div className="bg-slate-900 text-white rounded-2xl p-6 shadow-lg">
         <div className="flex items-center gap-3">
@@ -266,8 +266,8 @@ export default function SubmissionForm() {
       </div>
 
       {/* Who Are You */}
-      <Card>
-        <CardHeader><CardTitle>Who Are You?</CardTitle></CardHeader>
+      <Card className="bg-white text-slate-900">
+        <CardHeader><CardTitle className="text-slate-900">Who Are You?</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           <div>
             <Label>Your Name</Label>
@@ -321,8 +321,8 @@ export default function SubmissionForm() {
       </Card>
 
       {/* Numbers */}
-      <Card>
-        <CardHeader><CardTitle>Today's Numbers</CardTitle></CardHeader>
+      <Card className="bg-white text-slate-900">
+        <CardHeader><CardTitle className="text-slate-900">Today's Numbers</CardTitle></CardHeader>
         <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
             { field: "callsMade", label: "Calls Made" },
@@ -347,8 +347,8 @@ export default function SubmissionForm() {
       </Card>
 
       {/* Checklist */}
-      <Card>
-        <CardHeader><CardTitle>End-of-Day Checklist</CardTitle></CardHeader>
+      <Card className="bg-white text-slate-900">
+        <CardHeader><CardTitle className="text-slate-900">End-of-Day Checklist</CardTitle></CardHeader>
         <CardContent className="space-y-2">
           <YesNo field="tasksCompleted" label="All tasks completed" value={form.tasksCompleted} onChange={set} />
           <YesNo field="hotCustomersFollowedUp" label="All hot customers followed up with" value={form.hotCustomersFollowedUp} onChange={set} />
@@ -438,8 +438,8 @@ export default function SubmissionForm() {
       </Card>
 
       {/* Productive Rating */}
-      <Card>
-        <CardHeader><CardTitle>Was today productive?</CardTitle></CardHeader>
+      <Card className="bg-white text-slate-900">
+        <CardHeader><CardTitle className="text-slate-900">Was today productive?</CardTitle></CardHeader>
         <CardContent className="flex gap-3">
           {["YES", "MEH", "NO"].map((opt) => (
             <button
@@ -461,8 +461,8 @@ export default function SubmissionForm() {
       </Card>
 
       {/* Notes */}
-      <Card>
-        <CardHeader><CardTitle>Notes and Plans</CardTitle></CardHeader>
+      <Card className="bg-white text-slate-900">
+        <CardHeader><CardTitle className="text-slate-900">Notes and Plans</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           <div>
             <Label>Objections / Roadblocks</Label>
