@@ -92,9 +92,12 @@
     @apply bg-background text-foreground font-body;
     overscroll-behavior: none;
     -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
   }
 
   input, textarea, select {
     user-select: text;
+    -webkit-user-select: text;
   }
 }
