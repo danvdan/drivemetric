@@ -1,6 +1,8 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
+import PullToRefreshIndicator from "@/components/PullToRefreshIndicator";
 import { useAuth } from "@/lib/AuthContext";
 import { Navigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -47,6 +49,13 @@ function StatCard({ title, value, icon, color = "text-slate-700" }) {
 export default function Dashboard() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+
+  const handleRefresh = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ["endOfDaySubmissions"] });
+    queryClient.invalidateQueries({ queryKey: ["daysOff"] });
+  }, [queryClient]);
+
+  const { pullY, triggered } = usePullToRefresh(handleRefresh);
   const [selectedDate, setSelectedDate] = useState(todayString());
   const [weekAnchor, setWeekAnchor] = useState(todayString());
   const [activeTab, setActiveTab] = useState("daily");
@@ -186,6 +195,7 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6 pb-16">
+      <PullToRefreshIndicator pullY={pullY} triggered={triggered} />
       <div className="bg-black text-white rounded-2xl p-6 shadow-lg">
         <div className="flex items-center gap-3">
           <ClipboardCheck className="w-8 h-8" />

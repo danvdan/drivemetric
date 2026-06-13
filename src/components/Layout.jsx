@@ -41,7 +41,7 @@ export default function Layout() {
       style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
       {/* Desktop top nav */}
-      <nav className="hidden sm:block bg-white dark:bg-slate-800 border-b dark:border-slate-700 sticky top-0 z-20 shadow-sm">
+      <nav className="hidden sm:block bg-white dark:bg-slate-800 border-b dark:border-slate-700 sticky top-0 z-20 shadow-sm select-none">
         <div className="max-w-3xl mx-auto px-4 flex items-center gap-1 h-14">
           <span className="font-black text-base mr-4 dark:text-white">DailyCheckout</span>
           {navItems.filter((n) => n.path !== "/profile").map(({ path, label, icon: Icon }) => (
@@ -73,7 +73,7 @@ export default function Layout() {
       </nav>
 
       {/* Mobile top header — shows back button on sub-routes, app name on main tabs */}
-      <header className="sm:hidden bg-white dark:bg-slate-800 border-b dark:border-slate-700 sticky top-0 z-20 shadow-sm flex items-center h-12 px-4"
+      <header className="sm:hidden bg-white dark:bg-slate-800 border-b dark:border-slate-700 sticky top-0 z-20 shadow-sm flex items-center h-12 px-4 select-none"
         style={{ paddingTop: "env(safe-area-inset-top)" }}>
         {isSubRoute ? (
           <>
@@ -114,17 +114,17 @@ export default function Layout() {
 
       {/* Mobile bottom tab bar */}
       <nav
-        className="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-white dark:bg-slate-800 border-t dark:border-slate-700"
+        className="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-white dark:bg-slate-800 border-t dark:border-slate-700 select-none"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="flex">
           {bottomNavItems.map(({ path, label, icon: Icon }) => {
             const active = pathname === path;
             return (
-              <Link
+              <button
                 key={path}
-                to={path}
-                className={`flex-1 flex flex-col items-center justify-center py-2 gap-0.5 text-xs font-semibold transition-colors select-none ${
+                onClick={() => navigate(path, { replace: true })}
+                className={`flex-1 flex flex-col items-center justify-center py-2 gap-0.5 text-xs font-semibold transition-colors ${
                   active
                     ? "text-black dark:text-white"
                     : "text-slate-400 dark:text-slate-500"
@@ -132,7 +132,7 @@ export default function Layout() {
               >
                 <Icon className={`w-5 h-5 ${active ? "stroke-[2.5]" : ""}`} />
                 <span className="text-[10px]">{label}</span>
-              </Link>
+              </button>
             );
           })}
         </div>

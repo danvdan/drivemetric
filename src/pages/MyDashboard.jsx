@@ -1,6 +1,8 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { base44 } from "@/api/base44Client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
+import PullToRefreshIndicator from "@/components/PullToRefreshIndicator";
 import { useAuth } from "@/lib/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Phone, Car, CalendarCheck, ClipboardCheck, ChevronRight } from "lucide-react";
@@ -38,9 +40,16 @@ function getSalespersonName(user) {
 
 export default function MyDashboard() {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const repName = getSalespersonName(user);
   const [selectedSub, setSelectedSub] = useState(null);
   const [showAll, setShowAll] = useState(false);
+
+  const handleRefresh = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ["mySubmissions"] });
+  }, [queryClient]);
+
+  const { pullY, triggered } = usePullToRefresh(handleRefresh);
   const { start, end } = getMonthRange();
   const today = todayString();
 
@@ -99,6 +108,7 @@ export default function MyDashboard() {
 
   return (
     <div className="space-y-6 pb-16">
+      <PullToRefreshIndicator pullY={pullY} triggered={triggered} />
       {/* Header */}
       <div className="bg-black text-white rounded-2xl p-6 shadow-lg">
         <div className="flex items-center gap-3">

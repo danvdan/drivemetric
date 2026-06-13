@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
-import { X } from "lucide-react";
+import { X, ChevronDown } from "lucide-react";
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
 
 const SALESPEOPLE = ["CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden"];
 
@@ -10,6 +11,7 @@ function todayString() {
 }
 
 export default function LogSaleModal({ onClose, onSaved }) {
+  const [spDrawerOpen, setSpDrawerOpen] = useState(false);
   const [form, setForm] = useState({
     salesperson: "",
     date: todayString(),
@@ -42,10 +44,36 @@ export default function LogSaleModal({ onClose, onSaved }) {
         <div className="space-y-3">
           <div>
             <label className="text-xs font-semibold text-slate-500 uppercase">Salesperson</label>
-            <select className="w-full border rounded-lg px-3 py-2 text-sm mt-1" value={form.salesperson} onChange={(e) => set("salesperson", e.target.value)}>
-              <option value="">Select...</option>
-              {SALESPEOPLE.map((s) => <option key={s}>{s}</option>)}
-            </select>
+            <Drawer open={spDrawerOpen} onOpenChange={setSpDrawerOpen}>
+              <DrawerTrigger asChild>
+                <button
+                  type="button"
+                  className="w-full mt-1 border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-black flex items-center justify-between text-left"
+                >
+                  <span className={form.salesperson ? "text-slate-900 font-semibold" : "text-slate-400"}>
+                    {form.salesperson || "Select salesperson..."}
+                  </span>
+                  <ChevronDown className="w-4 h-4 text-slate-400" />
+                </button>
+              </DrawerTrigger>
+              <DrawerContent>
+                <DrawerHeader><DrawerTitle>Select Salesperson</DrawerTitle></DrawerHeader>
+                <div className="px-4 pb-8 space-y-1" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 2rem)" }}>
+                  {SALESPEOPLE.map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => { set("salesperson", p); setSpDrawerOpen(false); }}
+                      className={`w-full text-left px-4 py-3 rounded-xl text-sm font-semibold transition-colors ${
+                        form.salesperson === p ? "bg-black text-white" : "bg-slate-50 text-slate-700 hover:bg-slate-100"
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                </div>
+              </DrawerContent>
+            </Drawer>
           </div>
 
           <div>

@@ -178,6 +178,10 @@ export default function SubmissionForm() {
   const set = (field, value) => setForm(f => ({ ...f, [field]: value }));
 
   const save = useMutation({
+    onMutate: async () => {
+      // Optimistically show submitted state immediately
+      setSubmitted(true);
+    },
     mutationFn: async () => {
       const effectiveSalesperson = isAdmin ? form.salesperson : repName;
       const score = calcScore(form);
@@ -216,10 +220,11 @@ export default function SubmissionForm() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["submission"] });
       queryClient.invalidateQueries({ queryKey: ["endOfDaySubmissions"] });
-      setSubmitted(true);
       toast({ title: editingId ? "Updated!" : "Submitted!", description: "Your checkout is saved." });
     },
     onError: (err) => {
+      // Roll back the optimistic update
+      setSubmitted(false);
       toast({
         title: "Submission failed",
         description: err?.message || "Could not save. Make sure your profile name is set correctly.",
