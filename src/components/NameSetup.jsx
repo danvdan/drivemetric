@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { User } from "lucide-react";
 
 export default function NameSetup({ onComplete }) {
@@ -45,7 +46,14 @@ export default function NameSetup({ onComplete }) {
           {isLoading ? (
             <div className="text-center text-slate-400 py-6 text-sm">Loading team...</div>
           ) : members.length === 0 ? (
-            <div className="text-center text-slate-400 py-6 text-sm">No team members found. Ask your admin to add you.</div>
+            <div className="space-y-3">
+              <p className="text-center text-slate-500 text-sm">No team members set up yet. Enter your name to continue.</p>
+              <Input
+                placeholder="Your full name"
+                value={selected}
+                onChange={(e) => setSelected(e.target.value)}
+              />
+            </div>
           ) : (
             <div className="grid grid-cols-3 gap-2">
               {members.map((m) => (
