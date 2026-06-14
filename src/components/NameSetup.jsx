@@ -25,11 +25,12 @@ export default function NameSetup({ onComplete }) {
     if (!selected) return;
     setSaving(true);
     const member = members.find((m) => m.full_name === selected);
+    const dealershipId = member?.dealership_id || user?.dealership_id;
     await base44.auth.updateMe({
       salesperson_name: selected,
-      dealership_id: member?.dealership_id || user?.dealership_id,
+      dealership_id: dealershipId,
     });
-    onComplete(selected);
+    onComplete(selected, dealershipId);
   };
 
   return (
