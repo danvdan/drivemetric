@@ -29,7 +29,8 @@ export default function Commissions() {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
   const repName = isAdmin ? null : (user?.salesperson_name || "");
-  const { names: SALESPEOPLE } = useTeamMembers();
+  const { members: allMembers } = useTeamMembers();
+  const SALESPEOPLE = allMembers.filter((m) => m.role === "Sales Rep" || !m.role).map((m) => m.full_name);
   const [showLogSale, setShowLogSale] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [celebratingRep, setCelebratingRep] = useState(null);
@@ -40,7 +41,8 @@ export default function Commissions() {
     queryKey: ["carSales", start, end],
     queryFn: async () => {
       const all = await base44.entities.CarSale.list("-date", 500);
-      return all.filter((s) => s.date >= start && s.date <= end && !s.voided);
+      return all.filter((s) => s.date >= start && s.date <= end && !s.voided &&
+        (s.dealership_id === user?.dealership_id || !s.dealership_id));
     },
   });
 
