@@ -15,6 +15,7 @@ import NameSetup from './components/NameSetup';
 import DealershipSetup from './components/DealershipSetup';
 import JoinDealership from './components/JoinDealership';
 const TeamManagement = lazy(() => import('./pages/TeamManagement'));
+const AttackPlanBoard = lazy(() => import('./pages/AttackPlanBoard'));
 
 // Eagerly loaded (needed before auth resolves)
 import Login from './pages/Login';
@@ -113,6 +114,7 @@ const AuthenticatedApp = () => {
         <Route path="/commissions" element={<Suspense fallback={<PageLoader />}><Commissions /></Suspense>} />
         <Route path="/my-dashboard" element={<Suspense fallback={<PageLoader />}><MyDashboard /></Suspense>} />
         <Route path="/team" element={<Suspense fallback={<PageLoader />}><TeamManagement /></Suspense>} />
+        <Route path="/attack-plans" element={<Suspense fallback={<PageLoader />}>{user?.role === "admin" ? <AttackPlanBoard /> : <Navigate to="/" replace />}</Suspense>} />
         <Route path="/profile" element={<Suspense fallback={<PageLoader />}><Profile /></Suspense>} />
         <Route path="/about" element={<Suspense fallback={<PageLoader />}><About /></Suspense>} />
         <Route path="/contact" element={<Suspense fallback={<PageLoader />}><Contact /></Suspense>} />

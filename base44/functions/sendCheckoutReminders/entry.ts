@@ -1,15 +1,28 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
-const SALESPEOPLE = ["CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden"];
-
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
 
-    // Get today's date in Mountain Time (UTC-6 standard / UTC-7 daylight)
+    // Get today's date in Mountain Time
     const now = new Date();
     const todayMT = new Date(now.toLocaleString("en-US", { timeZone: "America/Edmonton" }));
     const today = todayMT.toISOString().split("T")[0];
+
+    const { time_label, dealership_id } = await req.json().catch(() => ({}));
+
+    // Fetch active team members (optionally filtered by dealership)
+    const allMembers = await base44.asServiceRole.entities.TeamMember.list();
+    const members = allMembers.filter((m) =>
+      m.active !== false &&
+      m.role !== "Manager" &&
+      m.role !== "Admin" &&
+      (!dealership_id || m.dealership_id === dealership_id)
+    );
+
+    if (members.length === 0) {
+      return Response.json({ message: "No active sales reps found.", sent: 0 });
+    }
 
     // Fetch today's submissions and days off
     const [submissions, daysOff] = await Promise.all([
@@ -20,8 +33,13 @@ Deno.serve(async (req) => {
     const submittedNames = new Set(submissions.map((s) => s.salesperson));
     const offNames = new Set(daysOff.map((d) => d.salesperson));
 
-    // Find salespeople who haven't submitted and aren't off
-    const missing = SALESPEOPLE.filter((name) => !submittedNames.has(name) && !offNames.has(name));
+    // Also check day_off_default for today's day of week
+    const dayName = todayMT.toLocaleDateString("en-US", { weekday: "long" });
+
+    const missing = members.filter((m) => {
+      const isOff = offNames.has(m.full_name) || (m.day_off_default || []).includes(dayName);
+      return !submittedNames.has(m.full_name) && !isOff;
+    });
 
     if (missing.length === 0) {
       return Response.json({ message: "Everyone has submitted. No reminders needed.", sent: 0 });
@@ -29,38 +47,46 @@ Deno.serve(async (req) => {
 
     // Fetch all users to get emails for missing salespeople
     const allUsers = await base44.asServiceRole.entities.User.list();
-    const userMap = {};
+    const userEmailMap = {};
     for (const u of allUsers) {
-      if (u.salesperson_name) {
-        userMap[u.salesperson_name] = u;
-      }
+      if (u.salesperson_name) userEmailMap[u.salesperson_name] = u.email;
     }
 
-    const { time_label } = await req.json().catch(() => ({ time_label: "end of day" }));
-
+    const label = time_label || "end of day";
     let sent = 0;
     const noEmail = [];
 
-    for (const name of missing) {
-      const user = userMap[name];
-      if (!user?.email) {
-        noEmail.push(name);
+    for (const member of missing) {
+      const email = member.email || userEmailMap[member.full_name];
+      if (!email) {
+        noEmail.push(member.full_name);
         continue;
       }
 
       await base44.asServiceRole.integrations.Core.SendEmail({
-        to: user.email,
+        to: email,
         from_name: "DailyCheckout",
-        subject: `⏰ Reminder: Complete your Daily Checkout (${time_label})`,
-        body: `Hi ${name},\n\nThis is a friendly reminder that you haven't completed your Daily Checkout for today (${today}).\n\nPlease log in and submit your end-of-day checkout as soon as possible.\n\nThanks,\nYour Manager`,
+        subject: `⏰ Reminder: Complete your Daily Checkout (${label})`,
+        body: `Hi ${member.full_name},\n\nThis is a friendly reminder that you haven't completed your Daily Checkout for today (${today}).\n\nPlease log in and submit your end-of-day checkout as soon as possible.\n\nThanks,\nYour Manager`,
       });
+
+      // Log the reminder
+      await base44.asServiceRole.entities.ReminderLog.create({
+        dealership_id: member.dealership_id,
+        team_member_name: member.full_name,
+        date: today,
+        reminder_type: label.includes("escalat") ? "escalation" : "first_reminder",
+        status: "sent",
+        sent_to: email,
+      });
+
       sent++;
     }
 
     return Response.json({
-      message: `Reminders sent to ${sent} salesperson(s).`,
+      message: `Reminders sent to ${sent} rep(s).`,
       sent,
-      missing,
+      missing: missing.map((m) => m.full_name),
       noEmail,
     });
   } catch (error) {

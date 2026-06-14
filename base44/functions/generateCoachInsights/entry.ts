@@ -8,13 +8,17 @@ Deno.serve(async (req) => {
 
     const body = await req.json().catch(() => ({}));
     const targetSalesperson = body.salesperson || null;
+    const dealershipId = user.dealership_id || body.dealership_id || null;
 
-    // Fetch last 14 days of submissions
+    // Fetch last 14 days of submissions (filter by dealership)
     const all = await base44.asServiceRole.entities.EndOfDaySubmission.list('-date', 500);
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - 13);
     const cutoffStr = cutoff.toISOString().split('T')[0];
-    const recent = all.filter(s => s.date >= cutoffStr);
+    const recent = all.filter(s =>
+      s.date >= cutoffStr &&
+      (!dealershipId || s.dealership_id === dealershipId)
+    );
 
     // Group by salesperson
     const grouped = {};
@@ -28,7 +32,7 @@ Deno.serve(async (req) => {
     const results = [];
 
     for (const [salesperson, subs] of Object.entries(grouped)) {
-      if (subs.length < 1) continue; // need at least one submission
+      if (subs.length < 1) continue;
 
       const last7 = subs.filter(s => {
         const d = new Date(); d.setDate(d.getDate() - 6);
@@ -95,7 +99,7 @@ Be honest. If they're underperforming, say so directly with specific numbers. If
         }
       });
 
-      // Delete old insight for this person before saving new one
+      // Delete old insight for this person + dealership
       const existing = await base44.asServiceRole.entities.SalespersonInsight.filter({ salesperson });
       for (const old of existing) {
         await base44.asServiceRole.entities.SalespersonInsight.delete(old.id);
@@ -103,6 +107,7 @@ Be honest. If they're underperforming, say so directly with specific numbers. If
 
       const saved = await base44.asServiceRole.entities.SalespersonInsight.create({
         salesperson,
+        dealership_id: dealershipId || subs[0]?.dealership_id || null,
         generatedDate: today,
         headline: insight.headline,
         paceStatus: insight.paceStatus,

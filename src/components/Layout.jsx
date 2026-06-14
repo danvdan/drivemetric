@@ -1,5 +1,5 @@
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
-import { ClipboardList, LayoutDashboard, Brain, DollarSign, User, ChevronLeft, Users } from "lucide-react";
+import { ClipboardList, LayoutDashboard, Brain, DollarSign, User, ChevronLeft, Users, Target } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { AnimatePresence } from "framer-motion";
 import PageTransition from "@/components/PageTransition";
@@ -11,6 +11,7 @@ const adminNav = [
   { path: "/coach", label: "AI Coach", icon: Brain },
   { path: "/commissions", label: "Commissions", icon: DollarSign },
   { path: "/team", label: "Team", icon: Users },
+  { path: "/attack-plans", label: "Plans", icon: Target },
   { path: "/profile", label: "Profile", icon: User },
 ];
 
