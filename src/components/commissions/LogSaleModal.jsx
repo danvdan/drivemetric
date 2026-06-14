@@ -1,16 +1,18 @@
 import { useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { useAuth } from "@/lib/AuthContext";
+import { useTeamMembers } from "@/hooks/useTeamMembers";
 import { Button } from "@/components/ui/button";
 import { X, ChevronDown } from "lucide-react";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
-
-const SALESPEOPLE = ["CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden"];
 
 function todayString() {
   return new Date().toISOString().split("T")[0];
 }
 
 export default function LogSaleModal({ onClose, onSaved }) {
+  const { user } = useAuth();
+  const { names } = useTeamMembers();
   const [spDrawerOpen, setSpDrawerOpen] = useState(false);
   const [form, setForm] = useState({
     salesperson: "",
@@ -27,7 +29,10 @@ export default function LogSaleModal({ onClose, onSaved }) {
   const handleSave = async () => {
     if (!form.salesperson) return;
     setSaving(true);
-    await base44.entities.CarSale.create(form);
+    await base44.entities.CarSale.create({
+      ...form,
+      dealership_id: user?.dealership_id,
+    });
     setSaving(false);
     onSaved();
     onClose();
@@ -59,7 +64,7 @@ export default function LogSaleModal({ onClose, onSaved }) {
               <DrawerContent>
                 <DrawerHeader><DrawerTitle>Select Salesperson</DrawerTitle></DrawerHeader>
                 <div className="px-4 pb-8 space-y-1" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 2rem)" }}>
-                  {SALESPEOPLE.map((p) => (
+                  {names.map((p) => (
                     <button
                       key={p}
                       type="button"

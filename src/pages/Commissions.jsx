@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/AuthContext";
+import { useTeamMembers } from "@/hooks/useTeamMembers";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Plus, Settings } from "lucide-react";
@@ -13,8 +14,6 @@ import PaceAlerts from "@/components/commissions/PaceAlerts";
 import GoalCelebration from "@/components/GoalCelebration";
 import { AnimatePresence } from "framer-motion";
 import { Navigate } from "react-router-dom";
-
-const SALESPEOPLE = ["CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden"];
 
 function getMonthRange() {
   const now = new Date();
@@ -30,6 +29,7 @@ export default function Commissions() {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
   const repName = isAdmin ? null : (user?.salesperson_name || "");
+  const { names: SALESPEOPLE } = useTeamMembers();
   const [showLogSale, setShowLogSale] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [celebratingRep, setCelebratingRep] = useState(null);
@@ -40,7 +40,7 @@ export default function Commissions() {
     queryKey: ["carSales", start, end],
     queryFn: async () => {
       const all = await base44.entities.CarSale.list("-date", 500);
-      return all.filter((s) => s.date >= start && s.date <= end);
+      return all.filter((s) => s.date >= start && s.date <= end && !s.voided);
     },
   });
 

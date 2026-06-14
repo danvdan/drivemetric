@@ -1,0 +1,79 @@
+{
+  "name": "DealershipSettings",
+  "type": "object",
+  "properties": {
+    "dealership_id": {
+      "type": "string",
+      "description": "Dealership these settings belong to"
+    },
+    "default_daily_call_goal": {
+      "type": "number",
+      "default": 20
+    },
+    "default_daily_appointment_goal": {
+      "type": "number",
+      "default": 3
+    },
+    "default_daily_test_drive_goal": {
+      "type": "number",
+      "default": 2
+    },
+    "default_minimum_daily_score": {
+      "type": "number",
+      "default": 60
+    },
+    "default_monthly_sales_goal": {
+      "type": "number",
+      "default": 12
+    },
+    "checkout_due_time": {
+      "type": "string",
+      "default": "18:00",
+      "description": "HH:MM - when checkout is due"
+    },
+    "reminder_time": {
+      "type": "string",
+      "default": "17:00",
+      "description": "HH:MM - when first reminder is sent"
+    },
+    "escalation_time": {
+      "type": "string",
+      "default": "18:30",
+      "description": "HH:MM - when manager escalation is sent"
+    }
+  },
+  "required": [
+    "dealership_id"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "name": "ReminderLog",
+  "type": "object",
+  "properties": {
+    "dealership_id": {
+      "type": "string"
+    },
+    "team_member_name": {
+      "type": "string"
+    },
+    "date": {
+      "type": "string",
+      "description": "YYYY-MM-DD"
+    },
+    "reminder_type": {
+      "type": "string",
+      "enum": [
+        "first_reminder",
+        "escalation",
+        "manual"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "sent",
+        "failed",
+        "dismissed"
+      ]
+    },
+    "sent_to": {
+      "type": "string",
+      "description": "Email address reminder was sent to"
+    }
+  },
+  "required": [
+    "dealership_id",
+    "team_member_name",
+    "date",
+    "reminder_type"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

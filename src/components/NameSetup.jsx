@@ -1,19 +1,33 @@
 import { useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/lib/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { User } from "lucide-react";
 
-const SALESPEOPLE = ["CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden", "John"];
-
 export default function NameSetup({ onComplete }) {
+  const { user } = useAuth();
   const [selected, setSelected] = useState("");
   const [saving, setSaving] = useState(false);
+
+  // Fetch team members for any dealership (user may not have dealership_id yet)
+  const { data: members = [], isLoading } = useQuery({
+    queryKey: ["teamMembersForSetup"],
+    queryFn: async () => {
+      const all = await base44.entities.TeamMember.list();
+      return all.filter((m) => m.active !== false);
+    },
+  });
 
   const handleSave = async () => {
     if (!selected) return;
     setSaving(true);
-    await base44.auth.updateMe({ salesperson_name: selected });
+    const member = members.find((m) => m.full_name === selected);
+    await base44.auth.updateMe({
+      salesperson_name: selected,
+      dealership_id: member?.dealership_id || user?.dealership_id,
+    });
     onComplete(selected);
   };
 
@@ -28,21 +42,27 @@ export default function NameSetup({ onComplete }) {
           <p className="text-sm text-slate-500 mt-1">Select your name to set up your account.</p>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="grid grid-cols-3 gap-2">
-            {SALESPEOPLE.map((name) => (
-              <button
-                key={name}
-                onClick={() => setSelected(name)}
-                className={`py-2.5 rounded-lg text-sm font-bold border-2 transition-all select-none ${
-                  selected === name
-                    ? "bg-black text-white border-black"
-                    : "bg-white text-slate-700 border-slate-200 hover:border-slate-400"
-                }`}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
+          {isLoading ? (
+            <div className="text-center text-slate-400 py-6 text-sm">Loading team...</div>
+          ) : members.length === 0 ? (
+            <div className="text-center text-slate-400 py-6 text-sm">No team members found. Ask your admin to add you.</div>
+          ) : (
+            <div className="grid grid-cols-3 gap-2">
+              {members.map((m) => (
+                <button
+                  key={m.id}
+                  onClick={() => setSelected(m.full_name)}
+                  className={`py-2.5 rounded-lg text-sm font-bold border-2 transition-all select-none ${
+                    selected === m.full_name
+                      ? "bg-black text-white border-black"
+                      : "bg-white text-slate-700 border-slate-200 hover:border-slate-400"
+                  }`}
+                >
+                  {m.full_name}
+                </button>
+              ))}
+            </div>
+          )}
           <Button
             className="w-full"
             disabled={!selected || saving}

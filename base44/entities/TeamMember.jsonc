@@ -1,0 +1,101 @@
+{
+  "name": "TeamMember",
+  "type": "object",
+  "properties": {
+    "dealership_id": {
+      "type": "string",
+      "description": "Dealership this member belongs to"
+    },
+    "full_name": {
+      "type": "string",
+      "description": "Full display name"
+    },
+    "email": {
+      "type": "string",
+      "description": "Email address"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "Sales Rep",
+        "Manager",
+        "Admin"
+      ],
+      "default": "Sales Rep"
+    },
+    "active": {
+      "type": "boolean",
+      "default": true
+    },
+    "start_date": {
+      "type": "string",
+      "description": "YYYY-MM-DD"
+    },
+    "daily_call_goal": {
+      "type": "number",
+      "description": "Personal daily call goal"
+    },
+    "daily_appointment_goal": {
+      "type": "number",
+      "description": "Personal daily appointment goal"
+    },
+    "daily_test_drive_goal": {
+      "type": "number",
+      "description": "Personal daily test drive goal"
+    },
+    "monthly_sales_goal": {
+      "type": "number",
+      "description": "Personal monthly unit sales goal"
+    },
+    "minimum_daily_score": {
+      "type": "number",
+      "description": "Minimum acceptable daily score"
+    },
+    "day_off_default": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Default days off e.g. ['Sunday','Monday']"
+    },
+    "avatar_initials": {
+      "type": "string",
+      "description": "2-letter initials for avatar"
+    }
+  },
+  "required": [
+    "full_name",
+    "dealership_id"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

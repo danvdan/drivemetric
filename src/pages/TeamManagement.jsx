@@ -5,30 +5,39 @@ import { useAuth } from "@/lib/AuthContext";
 import { Navigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Users } from "lucide-react";
+import { Users, Plus, Settings } from "lucide-react";
 import TeamMemberRow from "@/components/team/TeamMemberRow";
 import InviteUserModal from "@/components/team/InviteUserModal";
+import TeamMemberModal from "@/components/team/TeamMemberModal";
+import DealershipSettingsModal from "@/components/team/DealershipSettingsModal";
 
 export default function TeamManagement() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [showInvite, setShowInvite] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [editingMember, setEditingMember] = useState(null);
+  const [showAddMember, setShowAddMember] = useState(false);
 
   const dealershipId = user?.dealership_id;
 
-  const { data: users = [], isLoading } = useQuery({
-    queryKey: ["teamUsers"],
-    queryFn: () => base44.entities.User.list(),
+  const { data: members = [], isLoading } = useQuery({
+    queryKey: ["teamMembers", dealershipId],
+    queryFn: async () => {
+      if (!dealershipId) return [];
+      return base44.entities.TeamMember.filter({ dealership_id: dealershipId });
+    },
+    enabled: !!dealershipId,
   });
 
-  // Filter to only users in this dealership (or no dealership yet — pending)
-  const teamMembers = users.filter(
-    (u) => u.dealership_id === dealershipId || (!u.dealership_id && u.role !== "admin")
-  );
-
-  const handleRefresh = () => queryClient.invalidateQueries({ queryKey: ["teamUsers"] });
+  const handleRefresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["teamMembers", dealershipId] });
+  };
 
   if (user?.role !== "admin") return <Navigate to="/" replace />;
+
+  const activeMembers = members.filter((m) => m.active !== false);
+  const inactiveMembers = members.filter((m) => m.active === false);
 
   return (
     <div className="space-y-6 pb-16">
@@ -38,39 +47,101 @@ export default function TeamManagement() {
           <Users className="w-8 h-8" />
           <div>
             <h1 className="text-2xl font-black">Team Management</h1>
-            <p className="text-slate-300 text-sm">{teamMembers.length} member{teamMembers.length !== 1 ? "s" : ""}</p>
+            <p className="text-slate-300 text-sm">{activeMembers.length} active rep{activeMembers.length !== 1 ? "s" : ""}</p>
           </div>
         </div>
-        <Button
-          className="bg-white text-black hover:bg-slate-100 font-bold"
-          onClick={() => setShowInvite(true)}
-        >
-          + Invite Staff
-        </Button>
+        <div className="flex gap-2 flex-wrap">
+          <Button
+            variant="outline"
+            className="border-white/30 text-white hover:bg-white/10 gap-2"
+            onClick={() => setShowSettings(true)}
+          >
+            <Settings className="w-4 h-4" /> Dealership Standards
+          </Button>
+          <Button
+            className="bg-white text-black hover:bg-slate-100 font-bold gap-2"
+            onClick={() => setShowAddMember(true)}
+          >
+            <Plus className="w-4 h-4" /> Add Team Member
+          </Button>
+          <Button
+            variant="outline"
+            className="border-white/30 text-white hover:bg-white/10"
+            onClick={() => setShowInvite(true)}
+          >
+            + Invite App User
+          </Button>
+        </div>
       </div>
 
-      {/* Member list */}
+      {/* Active members */}
       {isLoading ? (
         <div className="text-center py-12 text-slate-400">Loading team...</div>
-      ) : teamMembers.length === 0 ? (
+      ) : activeMembers.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center text-slate-400">
             <Users className="w-10 h-10 mx-auto mb-3 opacity-30" />
-            <p className="font-semibold">No staff yet.</p>
-            <p className="text-sm mt-1">Invite your first team member above.</p>
+            <p className="font-semibold">No team members yet.</p>
+            <p className="text-sm mt-1">Add your first rep to get started.</p>
+            <Button className="mt-4" onClick={() => setShowAddMember(true)}>
+              <Plus className="w-4 h-4 mr-2" /> Add Team Member
+            </Button>
           </CardContent>
         </Card>
       ) : (
         <div className="space-y-2">
-          {teamMembers.map((member) => (
+          <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide px-1">Active Reps</div>
+          {activeMembers.map((member) => (
             <TeamMemberRow
               key={member.id}
               member={member}
               dealershipId={dealershipId}
               onUpdated={handleRefresh}
+              onEdit={() => setEditingMember(member)}
             />
           ))}
         </div>
+      )}
+
+      {/* Inactive members */}
+      {inactiveMembers.length > 0 && (
+        <div className="space-y-2">
+          <div className="text-xs font-semibold text-slate-400 uppercase tracking-wide px-1">Inactive</div>
+          {inactiveMembers.map((member) => (
+            <TeamMemberRow
+              key={member.id}
+              member={member}
+              dealershipId={dealershipId}
+              onUpdated={handleRefresh}
+              onEdit={() => setEditingMember(member)}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Modals */}
+      {showAddMember && (
+        <TeamMemberModal
+          dealershipId={dealershipId}
+          onClose={() => setShowAddMember(false)}
+          onSaved={() => { handleRefresh(); setShowAddMember(false); }}
+        />
+      )}
+
+      {editingMember && (
+        <TeamMemberModal
+          dealershipId={dealershipId}
+          member={editingMember}
+          onClose={() => setEditingMember(null)}
+          onSaved={() => { handleRefresh(); setEditingMember(null); }}
+        />
+      )}
+
+      {showSettings && (
+        <DealershipSettingsModal
+          dealershipId={dealershipId}
+          onClose={() => setShowSettings(false)}
+        />
       )}
 
       {showInvite && (

@@ -1,13 +1,11 @@
 import { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Brain, RefreshCw, Zap, Users } from "lucide-react";
+import { Brain, RefreshCw, Zap } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { Navigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import CoachInsightCard from "@/components/CoachInsightCard";
-
-const SALESPEOPLE = ["CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden"];
 
 export default function CoachDashboard() {
   const { user } = useAuth();

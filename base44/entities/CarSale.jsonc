@@ -33,6 +33,15 @@
     "notes": {
       "type": "string",
       "description": "Optional notes"
+    },
+    "source_checkout_id": {
+      "type": "string",
+      "description": "ID of the checkout that generated this sale (prevents duplication)"
+    },
+    "voided": {
+      "type": "boolean",
+      "description": "Marked void if checkout's sold flag was reverted",
+      "default": false
     }
   },
   "required": [

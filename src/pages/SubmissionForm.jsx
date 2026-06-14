@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/AuthContext";
+import { useTeamMembers } from "@/hooks/useTeamMembers";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,9 +37,7 @@ const EMPTY_FORM = {
   tomorrowAttackPlan: "",
 };
 
-const SALESPEOPLE = [
-  "CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden", "John"
-];
+// Dynamic team members loaded from TeamMember entity (see useTeamMembers hook)
 
 function calcMaxScore(form) {
   return form.internetLeadLogUpdated === "N/A" ? 90 : 100;
@@ -104,6 +103,7 @@ export default function SubmissionForm() {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
   const repName = user?.salesperson_name || "";
+  const { names: teamNames } = useTeamMembers();
 
   const [form, setForm] = useState({ ...EMPTY_FORM, date: TODAY });
   const [editingId, setEditingId] = useState(null);
@@ -201,18 +201,31 @@ export default function SubmissionForm() {
         ? await base44.entities.EndOfDaySubmission.update(editingId, payload)
         : await base44.entities.EndOfDaySubmission.create(payload);
 
-      if (form.soldCarToday && effectiveSalesperson) {
-        try {
-          await base44.entities.CarSale.create({
+      const checkoutId = editingId || result?.id;
+
+      // Fix: prevent duplicate CarSale by using source_checkout_id
+      if (checkoutId) {
+        const existingSales = await base44.entities.CarSale.filter({ source_checkout_id: checkoutId });
+        if (form.soldCarToday && effectiveSalesperson) {
+          const salePayload = {
             salesperson: effectiveSalesperson,
             date: form.date,
             saleType: saleDetails.saleType,
             isServiceDrive: saleDetails.isServiceDrive,
             isBuyIn: saleDetails.isBuyIn,
             notes: saleDetails.notes,
-          });
-        } catch (e) {
-          console.warn("CarSale log failed:", e);
+            source_checkout_id: checkoutId,
+            dealership_id: user?.dealership_id,
+            voided: false,
+          };
+          if (existingSales.length > 0) {
+            await base44.entities.CarSale.update(existingSales[0].id, salePayload);
+          } else {
+            await base44.entities.CarSale.create(salePayload);
+          }
+        } else if (!form.soldCarToday && existingSales.length > 0) {
+          // Rep un-checked "sold car" — void the linked sale
+          await base44.entities.CarSale.update(existingSales[0].id, { voided: true });
         }
       }
       return result;
@@ -287,7 +300,7 @@ export default function SubmissionForm() {
                 <DrawerContent>
                   <DrawerHeader><DrawerTitle>Select Salesperson</DrawerTitle></DrawerHeader>
                   <div className="px-4 pb-8 space-y-1" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 2rem)" }}>
-                    {SALESPEOPLE.map((p) => (
+                    {teamNames.map((p) => (
                       <button
                         key={p}
                         type="button"

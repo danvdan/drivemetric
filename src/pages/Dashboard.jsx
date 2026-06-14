@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import PullToRefreshIndicator from "@/components/PullToRefreshIndicator";
 import { useAuth } from "@/lib/AuthContext";
+import { useTeamMembers } from "@/hooks/useTeamMembers";
 import { Navigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -59,7 +60,7 @@ export default function Dashboard() {
   const [selectedDate, setSelectedDate] = useState(todayString());
   const [weekAnchor, setWeekAnchor] = useState(todayString());
   const [activeTab, setActiveTab] = useState("daily");
-  const [staffFilter, setStaffFilter] = useState("all"); // "all" | "internet" | "floor"
+  
   const [selectedSubmission, setSelectedSubmission] = useState(null);
   const { data: daysOffRecords = [], refetch: refetchDaysOff } = useQuery({
     queryKey: ["daysOff", selectedDate],
@@ -114,24 +115,13 @@ export default function Dashboard() {
 
 
 
-  const SALESPEOPLE = [
-    "CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden", "John"
-  ];
-
-  const INTERNET_STAFF = new Set(["CJ", "Emily", "Mike", "Ryan"]);
-  const FLOOR_STAFF = new Set(["Kamal", "Ghanim", "Arkadii", "Keara", "Braiden"]);
+  const { names: SALESPEOPLE } = useTeamMembers();
 
   const offToday = getDaysOffForDate();
 
-  const filterByStaff = (subs) => {
-    if (staffFilter === "internet") return subs.filter((s) => INTERNET_STAFF.has(s.salesperson));
-    if (staffFilter === "floor") return subs.filter((s) => FLOOR_STAFF.has(s.salesperson));
-    return subs;
-  };
-
-  const filteredDailySubs = useMemo(() => filterByStaff(dailySubs), [dailySubs, staffFilter]);
-  const filteredLast7Subs = useMemo(() => filterByStaff(last7Subs), [last7Subs, staffFilter]);
-  const filteredWeekSubs = useMemo(() => filterByStaff(allWeekSubs), [allWeekSubs, staffFilter]);
+  const filteredDailySubs = useMemo(() => dailySubs, [dailySubs]);
+  const filteredLast7Subs = useMemo(() => last7Subs, [last7Subs]);
+  const filteredWeekSubs = useMemo(() => allWeekSubs, [allWeekSubs]);
 
   const chartData = useMemo(() => {
     const map = {};
@@ -143,11 +133,7 @@ export default function Dashboard() {
     return Object.values(map).sort((a, b) => b.appointments - a.appointments);
   }, [filteredLast7Subs]);
 
-  const filteredSalespeople = useMemo(() => {
-    if (staffFilter === "internet") return SALESPEOPLE.filter((p) => INTERNET_STAFF.has(p));
-    if (staffFilter === "floor") return SALESPEOPLE.filter((p) => FLOOR_STAFF.has(p));
-    return SALESPEOPLE;
-  }, [staffFilter]);
+  const filteredSalespeople = SALESPEOPLE;
 
   const totals = useMemo(() => filteredDailySubs.reduce(
     (acc, s) => ({
@@ -221,21 +207,7 @@ export default function Dashboard() {
         ))}
       </div>
 
-      {/* Staff filter */}
-      <div className="flex items-center gap-2">
-        <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Staff:</span>
-        {[["all", "All"], ["internet", "🌐 Internet"], ["floor", "🏢 Floor"]].map(([val, label]) => (
-          <button
-            key={val}
-            onClick={() => setStaffFilter(val)}
-            className={`px-4 py-1.5 rounded-full text-sm font-bold transition-all ${
-              staffFilter === val ? "bg-black text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {/* Team filter removed — now using dynamic TeamMember data */}
 
       {activeTab === "daily" && (
         <>
@@ -253,6 +225,7 @@ export default function Dashboard() {
 
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
             <StatCard title="Submitted" value={`${filteredDailySubs.length}/${filteredSalespeople.filter(p => !offToday.has(p)).length}`} icon={<ClipboardCheck className="w-8 h-8" />} color="text-green-700" />
+
             <StatCard title="Calls" value={totals.calls} icon={<Phone className="w-8 h-8" />} />
             <StatCard title="Appts Booked" value={totals.appts} icon={<CalendarCheck className="w-8 h-8" />} />
           </div>
@@ -277,7 +250,7 @@ export default function Dashboard() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <MessageSquareWarning className="w-5 h-5" /> Roadblocks / Objections
+                  <MessageSquareWarning className="w-5 h-5" /> 🚫 Deal Killers / Roadblocks
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -293,7 +266,7 @@ export default function Dashboard() {
 
           {filteredDailySubs.filter((s) => s.tomorrowAttackPlan).length > 0 && (
             <Card>
-              <CardHeader><CardTitle className="text-base">Tomorrow's Attack Plans</CardTitle></CardHeader>
+              <CardHeader><CardTitle className="text-base">⚡ Tomorrow's Attack Plans</CardTitle></CardHeader>
               <CardContent className="space-y-3">
                 {filteredDailySubs.filter((s) => s.tomorrowAttackPlan).map((s) => (
                   <div key={s.id} className="border rounded-xl p-4">
@@ -307,7 +280,7 @@ export default function Dashboard() {
 
           {filteredDailySubs.filter((s) => s.dailySalesGoal > 0).length > 0 && (
             <Card>
-              <CardHeader><CardTitle className="text-base">Daily Sales Goal Progress</CardTitle></CardHeader>
+              <CardHeader><CardTitle className="text-base">🎯 Pace to Target</CardTitle></CardHeader>
               <CardContent className="space-y-4">
                 {filteredDailySubs.filter((s) => s.dailySalesGoal > 0).map((s) => {
                   const sold = s.soldCarToday ? 1 : 0;
@@ -334,7 +307,7 @@ export default function Dashboard() {
           )}
           {chartData.length > 0 && (
             <Card>
-              <CardHeader><CardTitle className="text-base">Last 7 Days - Tasks and Appointments by Salesperson</CardTitle></CardHeader>
+              <CardHeader><CardTitle className="text-base">📊 7-Day Activity — Winning the Day</CardTitle></CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={260}>
                   <BarChart data={chartData} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
