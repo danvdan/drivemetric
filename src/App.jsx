@@ -95,8 +95,8 @@ const AuthenticatedApp = () => {
     return <NameSetup onComplete={(name) => setUser({ ...user, salesperson_name: name })} />;
   }
 
-  // Non-admin users who haven't been linked to a dealership yet
-  if (user && user.role !== "admin" && !user.dealership_id) {
+  // Non-admin users who have no name AND no dealership — truly unlinked
+  if (user && user.role !== "admin" && !user.salesperson_name && !user.dealership_id) {
     return <JoinDealership />;
   }
 
