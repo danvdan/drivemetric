@@ -90,14 +90,17 @@ const AuthenticatedApp = () => {
     );
   }
 
-  // Non-admin users who haven't picked their name yet
+  // Non-admin users who haven't picked their name yet — auto-use full_name if available
   if (user && user.role !== "admin" && !user.salesperson_name) {
+    if (user.full_name) {
+      // Auto-assign full_name as salesperson_name so they don't get blocked
+      base44.auth.updateMe({ salesperson_name: user.full_name }).then(() => {
+        setUser({ ...user, salesperson_name: user.full_name });
+      });
+      // Render nothing while saving (avoids flash of setup screen)
+      return null;
+    }
     return <NameSetup onComplete={(name) => setUser({ ...user, salesperson_name: name })} />;
-  }
-
-  // Non-admin users who have no name AND no dealership — truly unlinked
-  if (user && user.role !== "admin" && !user.salesperson_name && !user.dealership_id) {
-    return <JoinDealership />;
   }
 
   // Render the main app
