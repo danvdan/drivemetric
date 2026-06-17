@@ -72,7 +72,7 @@ function calcStatus(score, form) {
 
 function YesNo({ field, label, value, onChange }) {
   return (
-    <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+    <div className="p-3 rounded-lg bg-white border border-slate-200">
       <p className="text-sm font-semibold text-slate-800 mb-2">{label}</p>
       <div className="flex gap-2">
         {[true, false].map((val) => (
@@ -368,7 +368,7 @@ export default function SubmissionForm() {
           <YesNo field="hotCustomersFollowedUp" label="All hot customers followed up with" value={form.hotCustomersFollowedUp} onChange={set} />
 
           {/* Internet lead log — 3 options */}
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+          <div className="p-3 rounded-lg bg-white border border-slate-200">
             <p className="text-sm font-semibold text-slate-800 mb-2">Internet lead log updated</p>
             <div className="flex gap-2">
               {["Yes", "No", "N/A"].map((opt) => (
