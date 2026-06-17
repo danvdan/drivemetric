@@ -141,7 +141,8 @@ export default function SubmissionForm() {
   const { data: existing } = useQuery({
     queryKey: ["submission", salesperson, form.date],
     queryFn: () => base44.entities.EndOfDaySubmission.filter({ salesperson, date: form.date }),
-    enabled: !!salesperson && !!form.date,
+    // For non-admins, don't query until we actually have their name resolved
+    enabled: !!salesperson && !!form.date && (isAdmin ? true : !!repName),
   });
 
   useEffect(() => {

@@ -6,7 +6,9 @@ export default function DailyRoster({ salespeople, submissions, daysOff, selecte
   const navigate = useNavigate();
 
   const subMap = {};
-  submissions.forEach((s) => { subMap[s.salesperson] = s; });
+  submissions.forEach((s) => { subMap[s.salesperson?.trim().toLowerCase()] = s; });
+
+  const findSub = (name) => subMap[name?.trim().toLowerCase()];
 
   return (
     <Card>
@@ -15,7 +17,7 @@ export default function DailyRoster({ salespeople, submissions, daysOff, selecte
       </CardHeader>
       <CardContent className="space-y-2">
         {salespeople.map((name) => {
-          const sub = subMap[name];
+          const sub = findSub(name);
           const isOff = daysOff.has(name);
 
           if (isOff) {
