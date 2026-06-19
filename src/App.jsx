@@ -11,7 +11,7 @@ import ScrollToTop from './components/ScrollToTop';
 // Add page imports here
 import { lazy, Suspense } from 'react';
 import Layout from './components/Layout';
-import NameSetup from './components/NameSetup';
+import AutoLinkMember from './components/AutoLinkMember';
 import DealershipSetup from './components/DealershipSetup';
 import JoinDealership from './components/JoinDealership';
 const TeamManagement = lazy(() => import('./pages/TeamManagement'));
@@ -90,18 +90,10 @@ const AuthenticatedApp = () => {
     );
   }
 
-  // Non-admin users who haven't picked their name yet
-  // Auto-use their account full_name to avoid blocking them; only show manual setup if no name at all
+  // Non-admin users who haven't been linked to a team member yet:
+  // auto-link by matching their login email to a TeamMember record.
   if (user && user.role !== "admin" && !user.salesperson_name) {
-    const fallbackName = user.full_name;
-    if (fallbackName) {
-      // Silently save and unblock — don't render setup screen
-      base44.auth.updateMe({ salesperson_name: fallbackName });
-      setUser({ ...user, salesperson_name: fallbackName });
-      return null;
-    }
-    // Truly no name available — show setup
-    return <NameSetup onComplete={(name) => setUser({ ...user, salesperson_name: name })} />;
+    return <AutoLinkMember user={user} setUser={setUser} />;
   }
 
   // Render the main app
