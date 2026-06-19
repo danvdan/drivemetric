@@ -4,13 +4,29 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Pencil, UserX, UserCheck } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
+import { ToastAction } from "@/components/ui/toast";
 
 export default function TeamMemberRow({ member, dealershipId, onUpdated, onEdit }) {
   const { toast } = useToast();
 
   const handleToggleActive = async () => {
-    await base44.entities.TeamMember.update(member.id, { active: !member.active });
-    toast({ title: member.active ? "Deactivated" : "Reactivated", description: member.full_name });
+    const wasActive = member.active !== false;
+    await base44.entities.TeamMember.update(member.id, { active: !wasActive });
+    toast({
+      title: wasActive ? "Deactivated" : "Reactivated",
+      description: member.full_name,
+      action: (
+        <ToastAction
+          altText="Undo"
+          onClick={async () => {
+            await base44.entities.TeamMember.update(member.id, { active: wasActive });
+            onUpdated();
+          }}
+        >
+          Undo
+        </ToastAction>
+      ),
+    });
     onUpdated();
   };
 
@@ -48,9 +64,9 @@ export default function TeamMemberRow({ member, dealershipId, onUpdated, onEdit 
 
         {/* Actions */}
         <div className="flex items-center gap-2 flex-shrink-0">
-          <button onClick={onEdit} className="text-slate-400 hover:text-slate-700 transition-colors" title="Edit">
-            <Pencil className="w-4 h-4" />
-          </button>
+          <Button variant="outline" size="sm" onClick={onEdit} className="gap-1 h-8">
+            <Pencil className="w-3.5 h-3.5" /> Edit
+          </Button>
           <button
             onClick={handleToggleActive}
             className={`transition-colors ${member.active !== false ? "text-slate-300 hover:text-red-500" : "text-slate-300 hover:text-green-600"}`}

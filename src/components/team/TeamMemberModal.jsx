@@ -34,7 +34,7 @@ export default function TeamMemberModal({ dealershipId, member, onClose, onSaved
   };
 
   const handleSave = async () => {
-    if (!form.full_name) return;
+    if (!form.full_name || !form.email) return;
     setSaving(true);
     const payload = {
       ...form,
@@ -74,8 +74,9 @@ export default function TeamMemberModal({ dealershipId, member, onClose, onSaved
               <Input className="mt-1" value={form.full_name} onChange={(e) => set("full_name", e.target.value)} placeholder="e.g. Ryan Smith" />
             </div>
             <div>
-              <Label>Email</Label>
+              <Label>Email *</Label>
               <Input className="mt-1" type="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="ryan@dealership.com" />
+              <p className="text-xs text-slate-400 mt-1">Used to auto-link their app login — must match their sign-in email.</p>
             </div>
             <div>
               <Label>Initials</Label>
@@ -155,7 +156,7 @@ export default function TeamMemberModal({ dealershipId, member, onClose, onSaved
         </div>
 
         <div className="sticky bottom-0 bg-white border-t px-6 py-4">
-          <Button className="w-full bg-black text-white" disabled={!form.full_name || saving} onClick={handleSave}>
+          <Button className="w-full bg-black text-white" disabled={!form.full_name || !form.email || saving} onClick={handleSave}>
             {saving ? "Saving..." : isEdit ? "Save Changes" : "Add Member"}
           </Button>
         </div>
