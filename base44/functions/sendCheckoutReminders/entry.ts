@@ -63,24 +63,37 @@ Deno.serve(async (req) => {
         continue;
       }
 
-      await base44.asServiceRole.integrations.Core.SendEmail({
-        to: email,
-        from_name: "DailyCheckout",
-        subject: `⏰ Reminder: Complete your Daily Checkout (${label})`,
-        body: `Hi ${member.full_name},\n\nThis is a friendly reminder that you haven't completed your Daily Checkout for today (${today}).\n\nPlease log in and submit your end-of-day checkout as soon as possible.\n\nThanks,\nYour Manager`,
-      });
+      try {
+        await base44.asServiceRole.integrations.Core.SendEmail({
+          to: email,
+          from_name: "DailyCheckout",
+          subject: `⏰ Reminder: Complete your Daily Checkout (${label})`,
+          body: `Hi ${member.full_name},\n\nThis is a friendly reminder that you haven't completed your Daily Checkout for today (${today}).\n\nPlease log in and submit your end-of-day checkout as soon as possible.\n\nThanks,\nYour Manager`,
+        });
 
-      // Log the reminder
-      await base44.asServiceRole.entities.ReminderLog.create({
-        dealership_id: member.dealership_id,
-        team_member_name: member.full_name,
-        date: today,
-        reminder_type: label.includes("escalat") ? "escalation" : "first_reminder",
-        status: "sent",
-        sent_to: email,
-      });
+        // Log the reminder
+        await base44.asServiceRole.entities.ReminderLog.create({
+          dealership_id: member.dealership_id,
+          team_member_name: member.full_name,
+          date: today,
+          reminder_type: label.includes("escalat") ? "escalation" : "first_reminder",
+          status: "sent",
+          sent_to: email,
+        });
 
-      sent++;
+        sent++;
+      } catch (emailErr) {
+        // Email failed (e.g. recipient not registered in app) — log and continue
+        noEmail.push(member.full_name);
+        await base44.asServiceRole.entities.ReminderLog.create({
+          dealership_id: member.dealership_id,
+          team_member_name: member.full_name,
+          date: today,
+          reminder_type: label.includes("escalat") ? "escalation" : "first_reminder",
+          status: "failed",
+          sent_to: email,
+        }).catch(() => {});
+      }
     }
 
     return Response.json({
