@@ -56,7 +56,8 @@ export default function Commissions() {
     if (!isAdmin && !repName) return [];
     const list = isAdmin ? SALESPEOPLE : (repName ? [repName] : []);
     return list.map((rep) => {
-      const repSales = sales.filter((s) => s.salesperson === rep);
+      const firstName = rep.split(" ")[0];
+      const repSales = sales.filter((s) => s.salesperson === rep || s.salesperson === firstName);
       const payPlan = payPlans.find((p) => p.salesperson === rep);
       const unitsSold = repSales.length;
       const breakdown = calcTotalCommission({
