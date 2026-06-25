@@ -8,7 +8,16 @@ export default function DailyRoster({ salespeople, submissions, daysOff, selecte
   const subMap = {};
   submissions.forEach((s) => { subMap[s.salesperson?.trim().toLowerCase()] = s; });
 
-  const findSub = (name) => subMap[name?.trim().toLowerCase()];
+  const findSub = (name) => {
+    const key = name?.trim().toLowerCase();
+    if (subMap[key]) return subMap[key];
+    // Fallback: match by first name
+    const firstName = name?.split(" ")[0]?.trim().toLowerCase();
+    if (firstName && subMap[firstName]) return subMap[firstName];
+    // Also check if any submission's first name matches this person's first name
+    const match = submissions.find((s) => s.salesperson?.split(" ")[0]?.trim().toLowerCase() === firstName);
+    return match || undefined;
+  };
 
   return (
     <Card>
