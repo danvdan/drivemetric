@@ -15,6 +15,8 @@ import InsightsTab from "@/components/InsightsTab";
 import DailyRoster from "@/components/DailyRoster";
 import FollowUpList from "@/components/FollowUpList";
 import HighFiveFeed from "@/components/HighFiveFeed";
+import TeamLeaderboard from "@/components/team/TeamLeaderboard";
+import TeamActivityTrends from "@/components/team/TeamActivityTrends";
 
 
 
@@ -127,9 +129,17 @@ export default function Dashboard() {
     },
   });
 
+  const { data: monthSubs = [] } = useQuery({
+    queryKey: ["endOfDaySubmissions", "month", monthStart],
+    queryFn: async () => {
+      const all = await base44.entities.EndOfDaySubmission.list("-date", 500);
+      return all.filter((s) => s.date >= monthStart && (s.dealership_id === user?.dealership_id || !s.dealership_id));
+    },
+  });
 
 
-  const { names: SALESPEOPLE } = useTeamMembers();
+
+  const { names: SALESPEOPLE, members } = useTeamMembers();
 
   const offToday = getDaysOffForDate();
 
@@ -208,7 +218,7 @@ export default function Dashboard() {
 
       {/* Tabs */}
       <div className="flex gap-2">
-        {["daily", "weekly", "insights"].map((tab) => (
+        {["daily", "leaderboard", "weekly", "insights"].map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -338,6 +348,13 @@ export default function Dashboard() {
               </CardContent>
             </Card>
           )}
+        </>
+      )}
+
+      {activeTab === "leaderboard" && (
+        <>
+          <TeamLeaderboard monthSubs={monthSubs} monthSales={monthSales} members={members} />
+          <TeamActivityTrends monthSubs={monthSubs} monthSales={monthSales} />
         </>
       )}
 
