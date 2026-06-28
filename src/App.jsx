@@ -112,6 +112,9 @@ const AuthenticatedApp = () => {
         <Route path="/team" element={<Suspense fallback={<PageLoader />}><TeamManagement /></Suspense>} />
         <Route path="/attack-plans" element={<Suspense fallback={<PageLoader />}>{user?.role === "admin" ? <AttackPlanBoard /> : <Navigate to="/" replace />}</Suspense>} />
         <Route path="/profile" element={<Suspense fallback={<PageLoader />}><Profile /></Suspense>} />
+        <Route path="/Dashboard" element={<Navigate to="/" replace />} />
+        <Route path="/MyDashboard" element={<Navigate to="/my-dashboard" replace />} />
+        <Route path="/CoachDashboard" element={<Navigate to="/coach" replace />} />
         <Route path="/about" element={<Suspense fallback={<PageLoader />}><About /></Suspense>} />
         <Route path="/contact" element={<Suspense fallback={<PageLoader />}><Contact /></Suspense>} />
       </Route>
