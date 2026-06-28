@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
@@ -8,6 +8,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Phone, Car, CalendarCheck, ClipboardCheck, ChevronRight } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import MySubmissionDetail from "@/components/MySubmissionDetail";
+import { useTeamMembers } from "@/hooks/useTeamMembers";
+import { AnimatePresence } from "framer-motion";
+import SuccessFunnel from "@/components/SuccessFunnel";
+import PaceSpeedometer from "@/components/PaceSpeedometer";
+import SuccessCelebration from "@/components/SuccessCelebration";
+import HighFiveFeed from "@/components/HighFiveFeed";
 
 function todayString() {
   return new Date().toISOString().split("T")[0];
@@ -17,7 +23,9 @@ function getMonthRange() {
   const now = new Date();
   const start = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split("T")[0];
   const end = now.toISOString().split("T")[0];
-  return { start, end };
+  const totalDays = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const daysElapsed = now.getDate();
+  return { start, end, totalDays, daysElapsed };
 }
 
 function StatCard({ title, value, icon, color = "text-slate-700" }) {
@@ -50,20 +58,39 @@ export default function MyDashboard() {
   }, [queryClient]);
 
   const { pullY, triggered } = usePullToRefresh(handleRefresh);
-  const { start, end } = getMonthRange();
+  const { start, end, totalDays, daysElapsed } = getMonthRange();
   const today = todayString();
+
+  const { byName: teamByMember } = useTeamMembers();
+  const teamMember = teamByMember[repName];
+  const monthlyGoal = teamMember?.monthly_sales_goal || 12;
 
   const { data: allSubs = [] } = useQuery({
     queryKey: ["mySubmissions", repName],
     queryFn: async () => {
       const all = await base44.entities.EndOfDaySubmission.list("-date", 200);
-      return all.filter(s => s.salesperson === repName);
+      const firstName = repName.split(" ")[0];
+      return all.filter(s => s.salesperson === repName || s.salesperson === firstName);
+    },
+    enabled: !!repName,
+  });
+
+  const { data: mySales = [] } = useQuery({
+    queryKey: ["myCarSales", repName, start, end],
+    queryFn: async () => {
+      const all = await base44.entities.CarSale.list("-date", 200);
+      const firstName = repName.split(" ")[0];
+      return all.filter(s => !s.voided && (s.salesperson === repName || s.salesperson === firstName) && s.date >= start && s.date <= end);
     },
     enabled: !!repName,
   });
 
   const monthSubs = useMemo(() => allSubs.filter(s => s.date >= start && s.date <= end), [allSubs, start, end]);
   const todaySub = useMemo(() => allSubs.find(s => s.date === today), [allSubs, today]);
+
+  const monthCalls = useMemo(() => monthSubs.reduce((sum, s) => sum + (Number(s.callsMade) || 0), 0), [monthSubs]);
+  const monthTestDrives = useMemo(() => monthSubs.reduce((sum, s) => sum + (Number(s.testDrives) || 0), 0), [monthSubs]);
+  const monthSales = mySales.length;
 
   const totals = useMemo(() => monthSubs.reduce(
     (acc, s) => ({
@@ -78,6 +105,48 @@ export default function MyDashboard() {
   ), [monthSubs]);
 
   const avgScore = totals.days > 0 ? Math.round(totals.totalScore / totals.days) : 0;
+
+  // Milestone celebration detection
+  const celebratedRef = useRef(new Set());
+  const firstDataLoad = useRef(true);
+  const [celebration, setCelebration] = useState(null);
+
+  useEffect(() => {
+    if (!repName) return;
+    const todayCalls = Number(todaySub?.callsMade) || 0;
+    const todayTestDrives = Number(todaySub?.testDrives) || 0;
+    const todayScore = Number(todaySub?.score) || 0;
+
+    const milestones = [
+      { key: "goal_crushed", check: () => monthlyGoal > 0 && monthSales >= monthlyGoal },
+      { key: "double_digits", check: () => monthSales >= 10 },
+      { key: "five_alive", check: () => monthSales >= 5 },
+      { key: "hat_trick", check: () => monthSales >= 3 },
+      { key: "first_one_in", check: () => monthSales >= 1 },
+      { key: "winning_the_day", check: () => todayScore >= 80 },
+      { key: "dialing", check: () => todayCalls >= 10 },
+      { key: "wheel_time", check: () => todayTestDrives >= 3 },
+    ];
+
+    // On first data load, mark all currently-hit milestones as already celebrated
+    if (firstDataLoad.current) {
+      firstDataLoad.current = false;
+      milestones.forEach(m => { if (m.check()) celebratedRef.current.add(m.key); });
+      return;
+    }
+
+    // Celebrate newly hit milestones (one at a time, highest priority first)
+    for (const m of milestones) {
+      if (m.check() && !celebratedRef.current.has(m.key)) {
+        celebratedRef.current.add(m.key);
+        setCelebration({
+          milestoneKey: m.key,
+          stats: { calls: todayCalls, testDrives: todayTestDrives, sales: monthSales, beatingAverage: todayScore > 0 },
+        });
+        break;
+      }
+    }
+  }, [mySales, todaySub, repName, monthSales, monthlyGoal]);
 
   const last7 = useMemo(() => {
     const cutoff = new Date();
@@ -144,6 +213,28 @@ export default function MyDashboard() {
         <StatCard title="Calls MTD" value={totals.calls} icon={<Phone className="w-8 h-8" />} />
         <StatCard title="Appts MTD" value={totals.appts} icon={<CalendarCheck className="w-8 h-8" />} />
       </div>
+
+      {/* Gas Pedal — Pace Speedometer */}
+      <PaceSpeedometer
+        unitsSold={monthSales}
+        monthlyGoal={monthlyGoal}
+        daysElapsed={daysElapsed}
+        totalDays={totalDays}
+      />
+
+      {/* Sales Funnel — Calls → Test Drives → Sales */}
+      <SuccessFunnel
+        calls={monthCalls}
+        testDrives={monthTestDrives}
+        sales={monthSales}
+      />
+
+      {/* High-Five Feed — My Wins */}
+      <HighFiveFeed
+        sales={mySales}
+        title="🔥 My Wins"
+        maxItems={4}
+      />
 
       {/* Last 7 days chart */}
       {last7.length > 0 && (
@@ -214,6 +305,17 @@ export default function MyDashboard() {
       )}
 
       {selectedSub && <MySubmissionDetail submission={selectedSub} onClose={() => setSelectedSub(null)} />}
+
+      <AnimatePresence>
+        {celebration && (
+          <SuccessCelebration
+            rep={repName}
+            milestoneKey={celebration.milestoneKey}
+            stats={celebration.stats}
+            onClose={() => setCelebration(null)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

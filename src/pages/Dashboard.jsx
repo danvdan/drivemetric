@@ -14,6 +14,7 @@ import SubmissionModal from "@/components/SubmissionModal";
 import InsightsTab from "@/components/InsightsTab";
 import DailyRoster from "@/components/DailyRoster";
 import FollowUpList from "@/components/FollowUpList";
+import HighFiveFeed from "@/components/HighFiveFeed";
 
 
 
@@ -110,6 +111,19 @@ export default function Dashboard() {
     queryFn: async () => {
       const all = await base44.entities.EndOfDaySubmission.list("-date", 500);
       return all.filter((s) => s.date >= weekRange.start && s.date <= weekRange.end);
+    },
+  });
+
+  const monthStart = useMemo(() => {
+    const d = new Date();
+    return new Date(d.getFullYear(), d.getMonth(), 1).toISOString().split("T")[0];
+  }, []);
+
+  const { data: monthSales = [] } = useQuery({
+    queryKey: ["carSales", "month", monthStart],
+    queryFn: async () => {
+      const all = await base44.entities.CarSale.list("-date", 500);
+      return all.filter((s) => !s.voided && s.date >= monthStart && (s.dealership_id === user?.dealership_id || !s.dealership_id));
     },
   });
 
@@ -229,6 +243,8 @@ export default function Dashboard() {
             <StatCard title="Calls" value={totals.calls} icon={<Phone className="w-8 h-8" />} />
             <StatCard title="Appts Booked" value={totals.appts} icon={<CalendarCheck className="w-8 h-8" />} />
           </div>
+
+          <HighFiveFeed sales={monthSales} title="🔥 Team High-Fives" maxItems={5} isAdmin={true} />
 
           <FollowUpList
             salespeople={filteredSalespeople}
