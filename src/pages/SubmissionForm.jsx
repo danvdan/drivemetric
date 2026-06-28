@@ -72,8 +72,8 @@ function calcStatus(score, form) {
 
 function YesNo({ field, label, value, onChange }) {
   return (
-    <div className="p-3 rounded-lg bg-white border border-slate-200">
-      <p className="text-sm font-semibold text-slate-800 mb-2">{label}</p>
+    <div className="p-3 rounded-lg bg-background border border-slate-200 dark:border-slate-700">
+      <p className="text-sm font-semibold text-foreground mb-2">{label}</p>
       <div className="flex gap-2">
         {[true, false].map((val) => (
           <button
@@ -85,7 +85,7 @@ function YesNo({ field, label, value, onChange }) {
                 ? val
                   ? "bg-green-600 text-white border-green-600"
                   : "bg-red-500 text-white border-red-500"
-                : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
+                : "bg-background text-muted-foreground border-slate-200 dark:border-slate-700 hover:border-slate-400"
             }`}
           >
             {val ? "Yes" : "No"}
@@ -267,7 +267,7 @@ export default function SubmissionForm() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6 pb-16 bg-white min-h-screen text-slate-900">
+    <div className="max-w-2xl mx-auto space-y-6 pb-16 bg-background min-h-screen text-foreground">
       {/* Header */}
       <div className="bg-slate-900 text-white rounded-2xl p-6 shadow-lg">
         <div className="flex items-center gap-3">
@@ -280,8 +280,8 @@ export default function SubmissionForm() {
       </div>
 
       {/* Who Are You */}
-      <Card className="bg-white text-slate-900">
-        <CardHeader><CardTitle className="text-slate-900">Who Are You?</CardTitle></CardHeader>
+      <Card>
+        <CardHeader><CardTitle>Who Are You?</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           <div>
             <Label>Your Name</Label>
@@ -290,9 +290,9 @@ export default function SubmissionForm() {
                 <DrawerTrigger asChild>
                   <button
                     type="button"
-                    className="w-full mt-1 border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-black flex items-center justify-between text-left"
+                    className="w-full mt-1 border border-slate-200 rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-black flex items-center justify-between text-left"
                   >
-                    <span className={form.salesperson ? "text-slate-900 font-semibold" : "text-slate-400"}>
+                    <span className={form.salesperson ? "text-foreground font-semibold" : "text-slate-400"}>
                       {form.salesperson || "-- Select name --"}
                     </span>
                     <ChevronDown className="w-4 h-4 text-slate-400" />
@@ -307,7 +307,7 @@ export default function SubmissionForm() {
                         type="button"
                         onClick={() => { set("salesperson", p); setDrawerOpen(false); }}
                         className={`w-full text-left px-4 py-3 rounded-xl text-sm font-semibold transition-colors select-none ${
-                          form.salesperson === p ? "bg-black text-white" : "bg-slate-100 text-slate-900 hover:bg-slate-200"
+                          form.salesperson === p ? "bg-black text-white" : "bg-slate-100 dark:bg-slate-800 text-foreground hover:bg-slate-200 dark:hover:bg-slate-700"
                         }`}
                       >
                         {p}
@@ -335,8 +335,8 @@ export default function SubmissionForm() {
       </Card>
 
       {/* Numbers */}
-      <Card className="bg-white text-slate-900">
-        <CardHeader><CardTitle className="text-slate-900">Today's Numbers</CardTitle></CardHeader>
+      <Card>
+        <CardHeader><CardTitle>Today's Numbers</CardTitle></CardHeader>
         <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
             { field: "callsMade", label: "Calls Made" },
@@ -361,15 +361,15 @@ export default function SubmissionForm() {
       </Card>
 
       {/* Checklist */}
-      <Card className="bg-white text-slate-900">
-        <CardHeader><CardTitle className="text-slate-900">End-of-Day Checklist</CardTitle></CardHeader>
+      <Card>
+        <CardHeader><CardTitle>End-of-Day Checklist</CardTitle></CardHeader>
         <CardContent className="space-y-2">
           <YesNo field="tasksCompleted" label="All tasks completed" value={form.tasksCompleted} onChange={set} />
           <YesNo field="hotCustomersFollowedUp" label="All hot customers followed up with" value={form.hotCustomersFollowedUp} onChange={set} />
 
           {/* Internet lead log — 3 options */}
-          <div className="p-3 rounded-lg bg-white border border-slate-200">
-            <p className="text-sm font-semibold text-slate-800 mb-2">Internet lead log updated</p>
+          <div className="p-3 rounded-lg bg-background border border-slate-200 dark:border-slate-700">
+            <p className="text-sm font-semibold text-foreground mb-2">Internet lead log updated</p>
             <div className="flex gap-2">
               {["Yes", "No", "N/A"].map((opt) => (
                 <button
@@ -381,7 +381,7 @@ export default function SubmissionForm() {
                       ? opt === "Yes" ? "bg-green-600 text-white border-green-600"
                         : opt === "No" ? "bg-red-500 text-white border-red-500"
                         : "bg-slate-500 text-white border-slate-500"
-                      : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
+                      : "bg-background text-muted-foreground border-slate-200 dark:border-slate-700 hover:border-slate-400"
                   }`}
                 >
                   {opt}
@@ -410,7 +410,7 @@ export default function SubmissionForm() {
                       type="button"
                       onClick={() => setSaleDetails(s => ({ ...s, saleType: t }))}
                       className={`flex-1 py-2 rounded-lg text-sm font-bold border-2 transition-all ${
-                        saleDetails.saleType === t ? "bg-black text-white border-black" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
+                        saleDetails.saleType === t ? "bg-black text-white border-black" : "bg-background text-muted-foreground border-slate-200 dark:border-slate-700 hover:border-slate-400"
                       }`}
                     >
                       {t}
@@ -438,7 +438,7 @@ export default function SubmissionForm() {
               <div>
                 <p className="text-xs font-semibold text-slate-500 uppercase mb-1">Sale Notes (optional)</p>
                 <textarea
-                  className="w-full border rounded-lg px-3 py-2 text-sm h-14 resize-none bg-white"
+                  className="w-full border rounded-lg px-3 py-2 text-sm h-14 resize-none bg-background"
                   placeholder="e.g. CR-V lease, trade-in involved..."
                   value={saleDetails.notes}
                   onChange={(e) => setSaleDetails(s => ({ ...s, notes: e.target.value }))}
@@ -452,8 +452,8 @@ export default function SubmissionForm() {
       </Card>
 
       {/* Productive Rating */}
-      <Card className="bg-white text-slate-900">
-        <CardHeader><CardTitle className="text-slate-900">Was today productive?</CardTitle></CardHeader>
+      <Card>
+        <CardHeader><CardTitle>Was today productive?</CardTitle></CardHeader>
         <CardContent className="flex gap-3">
           {["YES", "MEH", "NO"].map((opt) => (
             <button
@@ -465,7 +465,7 @@ export default function SubmissionForm() {
                   ? opt === "YES" ? "bg-green-600 text-white border-green-600"
                     : opt === "MEH" ? "bg-amber-500 text-white border-amber-500"
                     : "bg-red-500 text-white border-red-500"
-                  : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
+                  : "bg-background text-muted-foreground border-slate-200 dark:border-slate-700 hover:border-slate-400"
               }`}
             >
               {opt}
@@ -475,8 +475,8 @@ export default function SubmissionForm() {
       </Card>
 
       {/* Notes */}
-      <Card className="bg-white text-slate-900">
-        <CardHeader><CardTitle className="text-slate-900">Notes and Plans</CardTitle></CardHeader>
+      <Card>
+        <CardHeader><CardTitle>Notes and Plans</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           <div>
             <Label>Objections / Roadblocks</Label>

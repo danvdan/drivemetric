@@ -56,7 +56,7 @@ export default function CoachInsightCard({ insight }) {
           <Lightbulb className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5" />
           <div>
             <div className="text-xs font-bold text-yellow-400 uppercase tracking-wide mb-1">Coach's Play This Week</div>
-            <p className="text-sm leading-relaxed">{insight.coachingTip}</p>
+            <p className="text-sm leading-relaxed select-text">{insight.coachingTip}</p>
           </div>
         </div>
       </div>

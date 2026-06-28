@@ -283,7 +283,7 @@ export default function Dashboard() {
                 {filteredDailySubs.filter((s) => s.objections).map((s) => (
                   <div key={s.id} className="border rounded-xl p-4">
                     <div className="font-black text-sm">{s.salesperson}</div>
-                    <div className="text-slate-600 mt-1 text-sm">{s.objections}</div>
+                    <div className="select-text text-slate-600 mt-1 text-sm">{s.objections}</div>
                   </div>
                 ))}
               </CardContent>
@@ -297,7 +297,7 @@ export default function Dashboard() {
                 {filteredDailySubs.filter((s) => s.tomorrowAttackPlan).map((s) => (
                   <div key={s.id} className="border rounded-xl p-4">
                     <div className="font-black text-sm">{s.salesperson}</div>
-                    <div className="text-slate-600 mt-1 text-sm">{s.tomorrowAttackPlan}</div>
+                    <div className="select-text text-slate-600 mt-1 text-sm">{s.tomorrowAttackPlan}</div>
                   </div>
                 ))}
               </CardContent>
@@ -405,7 +405,7 @@ export default function Dashboard() {
                   const goalPct = row.goalSet > 0 ? Math.round((row.goalDays / row.goalSet) * 100) : null;
                   const avgScore = row.days > 0 ? Math.round(row.totalScore / row.days) : 0;
                   return (
-                    <div key={row.name} className={`rounded-xl border p-4 ${i === 0 ? "border-amber-300 bg-amber-50" : "border-slate-200 bg-white"}`}>
+                    <div key={row.name} className={`rounded-xl border p-4 ${i === 0 ? "border-amber-300 bg-amber-50" : "border-border bg-card"}`}>
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-2">
                           {i === 0 && <span className="text-lg">🏆</span>}

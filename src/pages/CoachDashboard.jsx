@@ -118,7 +118,7 @@ export default function CoachDashboard() {
               <button
                 onClick={() => generateOne(insight.salesperson)}
                 disabled={generating}
-                className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity bg-white border border-slate-200 rounded-full px-3 py-1 text-xs font-bold text-slate-600 hover:bg-slate-50 flex items-center gap-1 shadow-sm"
+                className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity bg-card border border-slate-200 dark:border-slate-700 rounded-full px-3 py-1 text-xs font-bold text-slate-600 hover:bg-slate-50 flex items-center gap-1 shadow-sm"
               >
                 {generating && generatingFor === insight.salesperson
                   ? <><RefreshCw className="w-3 h-3 animate-spin" /> Refreshing...</>

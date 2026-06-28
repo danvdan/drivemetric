@@ -38,7 +38,7 @@ export default function About() {
           { icon: TrendingUp, title: "Performance Tracking", desc: "Scores, trends, and weekly leaderboards keep momentum high." },
           { icon: Target, title: "Goal-Driven Culture", desc: "Sales goals, commissions, and bonuses all in one place." },
         ].map(({ icon: Icon, title, desc }) => (
-          <div key={title} className="bg-white border rounded-xl p-5">
+          <div key={title} className="bg-card border rounded-xl p-5">
             <Icon className="w-6 h-6 mb-3 text-slate-700" />
             <div className="font-bold text-sm mb-1">{title}</div>
             <div className="text-slate-500 text-sm">{desc}</div>
