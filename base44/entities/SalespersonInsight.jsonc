@@ -71,7 +71,7 @@
     "read": {
       "$or": [
         {
-          "data.salesperson": "{{user.data.salesperson_name}}"
+          "data.salesperson": "{{user.salesperson_name}}"
         },
         {
           "user_condition": {
