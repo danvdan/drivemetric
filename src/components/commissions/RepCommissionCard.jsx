@@ -5,7 +5,7 @@ import { calcTotalCommission, calcPaceProjection, getRateForUnits } from "@/lib/
 
 const fmt = (n) => `$${n.toLocaleString()}`;
 
-export default function RepCommissionCard({ rep, sales, payPlan, daysElapsed, totalDays, rank, isAdmin, onDeleteSale }) {
+export default function RepCommissionCard({ rep, sales, payPlan, daysElapsed, totalDays, rank, isAdmin, onDeleteSale, config }) {
   const [showSales, setShowSales] = useState(false);
 
   const unitsSold = sales.length;
@@ -13,7 +13,7 @@ export default function RepCommissionCard({ rep, sales, payPlan, daysElapsed, to
   const buyIns = sales.filter((s) => s.isBuyIn).length;
   const boardBonus = payPlan?.boardBonus || 0;
 
-  const breakdown = calcTotalCommission({ unitsSold, serviceDriveSales, buyIns, boardBonus });
+  const breakdown = calcTotalCommission({ unitsSold, serviceDriveSales, buyIns, boardBonus, config });
 
   // Forecast: project units at current pace, then calculate full commission for that projected count
   // But keep per-deal bonuses (service drive, buy-ins) and board bonus as-is (not projected)
@@ -25,6 +25,7 @@ export default function RepCommissionCard({ rep, sales, payPlan, daysElapsed, to
     serviceDriveSales: projectedServiceDrive,
     buyIns: projectedBuyIns,
     boardBonus,
+    config,
   });
 
   const goal = payPlan?.monthlyGoal || 0;
@@ -66,7 +67,7 @@ export default function RepCommissionCard({ rep, sales, payPlan, daysElapsed, to
         {/* Pay breakdown */}
         <div className="grid grid-cols-2 gap-1 text-xs text-slate-600">
           <span>Salary</span><span className="text-right font-semibold">{fmt(breakdown.salary)}</span>
-          {breakdown.unitBonus > 0 && <><span>Unit bonus ({unitsSold} × ${getRateForUnits(unitsSold)}/unit)</span><span className="text-right font-semibold text-green-700">+{fmt(breakdown.unitBonus)}</span></>}
+          {breakdown.unitBonus > 0 && <><span>Unit bonus ({unitsSold} × ${getRateForUnits(unitsSold, config)}/unit)</span><span className="text-right font-semibold text-green-700">+{fmt(breakdown.unitBonus)}</span></>}
           {breakdown.serviceDriveBonus > 0 && <><span>Service drive ({serviceDriveSales}×)</span><span className="text-right font-semibold text-green-700">+{fmt(breakdown.serviceDriveBonus)}</span></>}
           {breakdown.buyInBonus > 0 && <><span>Buy-ins ({buyIns}×)</span><span className="text-right font-semibold text-green-700">+{fmt(breakdown.buyInBonus)}</span></>}
           {breakdown.boardBonus > 0 && <><span>Board bonus</span><span className="text-right font-semibold text-green-700">+{fmt(breakdown.boardBonus)}</span></>}

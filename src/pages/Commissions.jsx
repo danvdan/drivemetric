@@ -51,6 +51,15 @@ export default function Commissions() {
     queryFn: () => base44.entities.SalespersonPayPlan.list(),
   });
 
+  const { data: payPlanConfig = null, refetch: refetchConfig } = useQuery({
+    queryKey: ["payPlanConfig", user?.dealership_id],
+    queryFn: async () => {
+      const rows = await base44.entities.PayPlanConfig.filter({ dealership_id: user?.dealership_id });
+      return rows[0] || null;
+    },
+    enabled: !!user?.dealership_id,
+  });
+
   const repData = useMemo(() => {
     // Non-admins must have a valid repName to see anything
     if (!isAdmin && !repName) return [];
@@ -65,6 +74,7 @@ export default function Commissions() {
         serviceDriveSales: repSales.filter((s) => s.isServiceDrive).length,
         buyIns: repSales.filter((s) => s.isBuyIn).length,
         boardBonus: payPlan?.boardBonus || 0,
+        config: payPlanConfig || undefined,
       });
       return { rep, repSales, payPlan, total: breakdown.total };
     }).sort((a, b) => b.total - a.total);
@@ -151,9 +161,14 @@ export default function Commissions() {
       {showSettings && isAdmin && (
         <PayPlanSettings
           payPlans={payPlans}
+          teamMembers={allMembers}
+          dealershipId={user?.dealership_id}
+          payPlanConfig={payPlanConfig}
           onRefresh={() => {
             refetchPlans();
+            refetchConfig();
             queryClient.invalidateQueries({ queryKey: ["payPlans"] });
+            queryClient.invalidateQueries({ queryKey: ["payPlanConfig"] });
           }}
         />
       )}
@@ -174,6 +189,7 @@ export default function Commissions() {
             rank={i + 1}
             isAdmin={isAdmin}
             onDeleteSale={handleDeleteSale}
+            config={payPlanConfig || undefined}
           />
         ))}
       </div>

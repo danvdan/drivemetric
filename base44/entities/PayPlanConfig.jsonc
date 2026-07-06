@@ -1,0 +1,83 @@
+{
+  "name": "PayPlanConfig",
+  "type": "object",
+  "properties": {
+    "dealership_id": {
+      "type": "string",
+      "description": "Dealership this pay plan config belongs to"
+    },
+    "base_salary": {
+      "type": "number",
+      "description": "Base monthly salary paid regardless of units sold",
+      "default": 3000
+    },
+    "tiers": {
+      "type": "array",
+      "description": "Commission tiers: each defines a unit range and per-unit rate",
+      "items": {
+        "type": "object",
+        "properties": {
+          "min": {
+            "type": "number",
+            "description": "Minimum units to enter this tier"
+          },
+          "max": {
+            "type": "number",
+            "description": "Maximum units in this tier (null = no cap / open-ended)"
+          },
+          "rate": {
+            "type": "number",
+            "description": "Dollar amount paid per unit"
+          }
+        }
+      }
+    },
+    "service_drive_bonus": {
+      "type": "number",
+      "description": "Bonus amount per service drive sale",
+      "default": 200
+    },
+    "buy_in_bonus": {
+      "type": "number",
+      "description": "Bonus amount per buy-in sale",
+      "default": 500
+    },
+    "retroactive": {
+      "type": "boolean",
+      "description": "If true, the tier rate reached applies to ALL units sold. If false, each tier rate applies only to units within that tier band.",
+      "default": true
+    }
+  },
+  "required": [
+    "dealership_id"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "data.dealership_id": "{{user.dealership_id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
