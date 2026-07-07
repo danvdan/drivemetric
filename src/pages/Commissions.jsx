@@ -5,7 +5,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { useTeamMembers } from "@/hooks/useTeamMembers";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus, Settings } from "lucide-react";
+import { Plus, Settings, Sliders } from "lucide-react";
 import RepCommissionCard from "@/components/commissions/RepCommissionCard";
 import LogSaleModal from "@/components/commissions/LogSaleModal";
 import PayPlanSettings from "@/components/commissions/PayPlanSettings";
@@ -13,7 +13,7 @@ import { calcTotalCommission } from "@/lib/commissionCalc";
 import PaceAlerts from "@/components/commissions/PaceAlerts";
 import GoalCelebration from "@/components/GoalCelebration";
 import { AnimatePresence } from "framer-motion";
-import { Navigate } from "react-router-dom";
+import { Navigate, Link } from "react-router-dom";
 
 function getMonthRange() {
   const now = new Date();
@@ -155,6 +155,11 @@ export default function Commissions() {
           <Button variant="outline" className="gap-2 select-none min-h-[44px]" onClick={() => setShowSettings(!showSettings)}>
             <Settings className="w-4 h-4" /> Pay Plan Settings
           </Button>
+          <Link to="/pay-plan">
+            <Button variant="outline" className="gap-2 select-none min-h-[44px] w-full">
+              <Sliders className="w-4 h-4" /> Pay Plan Admin
+            </Button>
+          </Link>
         </div>
       )}
 

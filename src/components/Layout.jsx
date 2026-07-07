@@ -23,7 +23,7 @@ const userNav = [
 ];
 
 // Sub-routes that get a back button header instead of being in the bottom nav
-const SUB_ROUTES = ["/submit", "/profile", "/coach"];
+const SUB_ROUTES = ["/submit", "/profile", "/coach", "/pay-plan"];
 
 export default function Layout() {
   const { pathname } = useLocation();
