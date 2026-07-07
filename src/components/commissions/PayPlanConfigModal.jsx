@@ -2,55 +2,63 @@ import { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Plus, Trash2, X } from "lucide-react";
-import { DEFAULT_PAY_PLAN } from "@/lib/commissionCalc";
+import { DEFAULT_PAY_PLAN, DEFAULT_TIERS } from "@/lib/commissionCalc";
 
 export default function PayPlanConfigModal({ existingConfig, dealershipId, onClose, onSaved }) {
   const [config, setConfig] = useState(() => {
     const base = existingConfig || DEFAULT_PAY_PLAN;
     return {
       base_salary: base.base_salary ?? DEFAULT_PAY_PLAN.base_salary,
-      tiers: (base.tiers || DEFAULT_PAY_PLAN.tiers).map((t) => ({ ...t })),
+      tiers_new: (base.tiers_new || base.tiers || DEFAULT_TIERS).map((t) => ({ ...t })),
+      tiers_used: (base.tiers_used || base.tiers || DEFAULT_TIERS).map((t) => ({ ...t })),
       service_drive_bonus: base.service_drive_bonus ?? DEFAULT_PAY_PLAN.service_drive_bonus,
       buy_in_bonus: base.buy_in_bonus ?? DEFAULT_PAY_PLAN.buy_in_bonus,
       retroactive: base.retroactive !== false,
     };
   });
   const [saving, setSaving] = useState(false);
+  const [tierTab, setTierTab] = useState("new");
   const configId = existingConfig?.id || null;
+
+  const tiersKey = `tiers_${tierTab}`;
+  const currentTiers = config[tiersKey];
 
   const updateTier = (idx, field, value) => {
     setConfig((prev) => ({
       ...prev,
-      tiers: prev.tiers.map((t, i) =>
+      [tiersKey]: prev[tiersKey].map((t, i) =>
         i === idx ? { ...t, [field]: value === "" ? null : Number(value) } : t
       ),
     }));
   };
 
   const addTier = () => {
-    const last = config.tiers[config.tiers.length - 1];
+    const last = currentTiers[currentTiers.length - 1];
     const newMin = last ? (last.max != null ? last.max + 1 : last.min + 1) : 1;
-    setConfig((prev) => ({ ...prev, tiers: [...prev.tiers, { min: newMin, max: null, rate: 0 }] }));
+    setConfig((prev) => ({ ...prev, [tiersKey]: [...prev[tiersKey], { min: newMin, max: null, rate: 0 }] }));
   };
 
   const removeTier = (idx) => {
-    setConfig((prev) => ({ ...prev, tiers: prev.tiers.filter((_, i) => i !== idx) }));
+    setConfig((prev) => ({ ...prev, [tiersKey]: prev[tiersKey].filter((_, i) => i !== idx) }));
   };
 
   const handleSave = async () => {
     setSaving(true);
     try {
+      const normalizeTiers = (tiers) =>
+        tiers.map((t) => ({
+          min: Number(t.min) || 1,
+          max: t.max === null || t.max === "" ? null : Number(t.max),
+          rate: Number(t.rate) || 0,
+        }));
       const data = {
         dealership_id: dealershipId,
         base_salary: Number(config.base_salary) || 0,
         service_drive_bonus: Number(config.service_drive_bonus) || 0,
         buy_in_bonus: Number(config.buy_in_bonus) || 0,
         retroactive: config.retroactive,
-        tiers: config.tiers.map((t) => ({
-          min: Number(t.min) || 1,
-          max: t.max === null || t.max === "" ? null : Number(t.max),
-          rate: Number(t.rate) || 0,
-        })),
+        tiers_new: normalizeTiers(config.tiers_new),
+        tiers_used: normalizeTiers(config.tiers_used),
       };
       if (configId) {
         await base44.entities.PayPlanConfig.update(configId, data);
@@ -143,10 +151,27 @@ export default function PayPlanConfigModal({ existingConfig, dealershipId, onClo
             </button>
           </div>
 
-          {/* Tiers */}
+          {/* Tiers with New/Used tabs */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-bold">Commission Tiers</span>
+              <div className="flex gap-1 bg-slate-100 rounded-lg p-1">
+                <button
+                  className={`px-3 py-1 rounded-md text-xs font-bold transition-colors ${
+                    tierTab === "new" ? "bg-white shadow text-slate-900" : "text-slate-500"
+                  }`}
+                  onClick={() => setTierTab("new")}
+                >
+                  New Vehicles
+                </button>
+                <button
+                  className={`px-3 py-1 rounded-md text-xs font-bold transition-colors ${
+                    tierTab === "used" ? "bg-white shadow text-slate-900" : "text-slate-500"
+                  }`}
+                  onClick={() => setTierTab("used")}
+                >
+                  Used Vehicles
+                </button>
+              </div>
               <Button variant="outline" size="sm" className="gap-1" onClick={addTier}>
                 <Plus className="w-3 h-3" /> Add Tier
               </Button>
@@ -158,7 +183,7 @@ export default function PayPlanConfigModal({ existingConfig, dealershipId, onClo
               <span />
             </div>
             <div className="space-y-2">
-              {config.tiers.map((tier, idx) => (
+              {currentTiers.map((tier, idx) => (
                 <div key={idx} className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 items-center">
                   <input
                     type="number"
@@ -185,7 +210,7 @@ export default function PayPlanConfigModal({ existingConfig, dealershipId, onClo
                   <button
                     className="text-slate-300 hover:text-red-500 p-1 disabled:opacity-30 disabled:cursor-not-allowed"
                     onClick={() => removeTier(idx)}
-                    disabled={config.tiers.length <= 1}
+                    disabled={currentTiers.length <= 1}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

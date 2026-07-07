@@ -70,7 +70,8 @@ export default function Commissions() {
       const payPlan = payPlans.find((p) => p.salesperson === rep);
       const unitsSold = repSales.length;
       const breakdown = calcTotalCommission({
-        unitsSold,
+        newUnits: repSales.filter((s) => s.saleType === "New").length,
+        usedUnits: repSales.filter((s) => s.saleType === "Used").length,
         serviceDriveSales: repSales.filter((s) => s.isServiceDrive).length,
         buyIns: repSales.filter((s) => s.isBuyIn).length,
         boardBonus: payPlan?.boardBonus || 0,

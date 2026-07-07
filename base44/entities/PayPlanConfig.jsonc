@@ -11,9 +11,30 @@
       "description": "Base monthly salary paid regardless of units sold",
       "default": 3000
     },
-    "tiers": {
+    "tiers_new": {
       "type": "array",
-      "description": "Commission tiers: each defines a unit range and per-unit rate",
+      "description": "Commission tiers for NEW vehicle sales",
+      "items": {
+        "type": "object",
+        "properties": {
+          "min": {
+            "type": "number",
+            "description": "Minimum units to enter this tier"
+          },
+          "max": {
+            "type": "number",
+            "description": "Maximum units in this tier (null = no cap / open-ended)"
+          },
+          "rate": {
+            "type": "number",
+            "description": "Dollar amount paid per unit"
+          }
+        }
+      }
+    },
+    "tiers_used": {
+      "type": "array",
+      "description": "Commission tiers for USED vehicle sales",
       "items": {
         "type": "object",
         "properties": {

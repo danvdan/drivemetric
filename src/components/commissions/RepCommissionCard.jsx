@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Trash2, ChevronDown, ChevronUp } from "lucide-react";
-import { calcTotalCommission, calcPaceProjection, getRateForUnits } from "@/lib/commissionCalc";
+import { calcTotalCommission, calcPaceProjection } from "@/lib/commissionCalc";
 
 const fmt = (n) => `$${n.toLocaleString()}`;
 
@@ -9,19 +9,24 @@ export default function RepCommissionCard({ rep, sales, payPlan, daysElapsed, to
   const [showSales, setShowSales] = useState(false);
 
   const unitsSold = sales.length;
+  const newUnits = sales.filter((s) => s.saleType === "New").length;
+  const usedUnits = sales.filter((s) => s.saleType === "Used").length;
   const serviceDriveSales = sales.filter((s) => s.isServiceDrive).length;
   const buyIns = sales.filter((s) => s.isBuyIn).length;
   const boardBonus = payPlan?.boardBonus || 0;
 
-  const breakdown = calcTotalCommission({ unitsSold, serviceDriveSales, buyIns, boardBonus, config });
+  const breakdown = calcTotalCommission({ newUnits, usedUnits, serviceDriveSales, buyIns, boardBonus, config });
 
   // Forecast: project units at current pace, then calculate full commission for that projected count
   // But keep per-deal bonuses (service drive, buy-ins) and board bonus as-is (not projected)
-  const projectedUnits = daysElapsed > 0 ? calcPaceProjection(unitsSold, daysElapsed, totalDays) : unitsSold;
+  const projectedNew = daysElapsed > 0 ? calcPaceProjection(newUnits, daysElapsed, totalDays) : newUnits;
+  const projectedUsed = daysElapsed > 0 ? calcPaceProjection(usedUnits, daysElapsed, totalDays) : usedUnits;
+  const projectedUnits = projectedNew + projectedUsed;
   const projectedServiceDrive = daysElapsed > 0 ? calcPaceProjection(serviceDriveSales, daysElapsed, totalDays) : serviceDriveSales;
   const projectedBuyIns = daysElapsed > 0 ? calcPaceProjection(buyIns, daysElapsed, totalDays) : buyIns;
   const projected = calcTotalCommission({
-    unitsSold: projectedUnits,
+    newUnits: projectedNew,
+    usedUnits: projectedUsed,
     serviceDriveSales: projectedServiceDrive,
     buyIns: projectedBuyIns,
     boardBonus,
@@ -67,7 +72,8 @@ export default function RepCommissionCard({ rep, sales, payPlan, daysElapsed, to
         {/* Pay breakdown */}
         <div className="grid grid-cols-2 gap-1 text-xs text-slate-600">
           <span>Salary</span><span className="text-right font-semibold">{fmt(breakdown.salary)}</span>
-          {breakdown.unitBonus > 0 && <><span>Unit bonus ({unitsSold} × ${getRateForUnits(unitsSold, config)}/unit)</span><span className="text-right font-semibold text-green-700">+{fmt(breakdown.unitBonus)}</span></>}
+          {breakdown.newUnitBonus > 0 && <><span>New units ({newUnits} × ${breakdown.newRate}/unit)</span><span className="text-right font-semibold text-green-700">+{fmt(breakdown.newUnitBonus)}</span></>}
+          {breakdown.usedUnitBonus > 0 && <><span>Used units ({usedUnits} × ${breakdown.usedRate}/unit)</span><span className="text-right font-semibold text-green-700">+{fmt(breakdown.usedUnitBonus)}</span></>}
           {breakdown.serviceDriveBonus > 0 && <><span>Service drive ({serviceDriveSales}×)</span><span className="text-right font-semibold text-green-700">+{fmt(breakdown.serviceDriveBonus)}</span></>}
           {breakdown.buyInBonus > 0 && <><span>Buy-ins ({buyIns}×)</span><span className="text-right font-semibold text-green-700">+{fmt(breakdown.buyInBonus)}</span></>}
           {breakdown.boardBonus > 0 && <><span>Board bonus</span><span className="text-right font-semibold text-green-700">+{fmt(breakdown.boardBonus)}</span></>}
