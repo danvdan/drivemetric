@@ -14,6 +14,7 @@ import SubmissionModal from "@/components/SubmissionModal";
 import InsightsTab from "@/components/InsightsTab";
 import DailyRoster from "@/components/DailyRoster";
 import FollowUpList from "@/components/FollowUpList";
+import SubmissionTracker from "@/components/SubmissionTracker";
 import HighFiveFeed from "@/components/HighFiveFeed";
 import TeamLeaderboard from "@/components/team/TeamLeaderboard";
 import TeamActivityTrends from "@/components/team/TeamActivityTrends";
@@ -218,7 +219,7 @@ export default function Dashboard() {
 
       {/* Tabs */}
       <div className="flex gap-2">
-        {["daily", "leaderboard", "weekly", "insights"].map((tab) => (
+        {["daily", "tracker", "leaderboard", "weekly", "insights"].map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -348,6 +349,33 @@ export default function Dashboard() {
               </CardContent>
             </Card>
           )}
+        </>
+      )}
+
+      {activeTab === "tracker" && (
+        <>
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-3 flex-wrap">
+                <div>
+                  <label className="text-sm font-semibold text-slate-600 block mb-2">Week of</label>
+                  <Input
+                    type="date"
+                    className="max-w-xs"
+                    value={weekAnchor}
+                    onChange={(e) => setWeekAnchor(e.target.value)}
+                  />
+                </div>
+                <div className="text-sm text-slate-400 mt-5">{weekRange.start} → {weekRange.end}</div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <SubmissionTracker
+            salespeople={filteredSalespeople}
+            weekSubs={allWeekSubs}
+            weekRange={weekRange}
+          />
         </>
       )}
 
