@@ -1,36 +1,27 @@
 import { useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { useQuery } from "@tanstack/react-query";
-import { useAuth } from "@/lib/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { User } from "lucide-react";
 
-export default function NameSetup({ onComplete }) {
-  const { user } = useAuth();
+export default function NameSetup({ roster, onComplete }) {
   const [selected, setSelected] = useState("");
   const [saving, setSaving] = useState(false);
-
-  // Fetch team members for any dealership (user may not have dealership_id yet)
-  const { data: members = [], isLoading } = useQuery({
-    queryKey: ["teamMembersForSetup"],
-    queryFn: async () => {
-      const all = await base44.entities.TeamMember.list();
-      return all.filter((m) => m.active !== false);
-    },
-  });
 
   const handleSave = async () => {
     if (!selected) return;
     setSaving(true);
-    const member = members.find((m) => m.full_name === selected);
-    const dealershipId = member?.dealership_id || user?.dealership_id;
-    await base44.auth.updateMe({
-      salesperson_name: selected,
-      dealership_id: dealershipId,
-    });
-    onComplete(selected, dealershipId);
+    try {
+      // Link via backend function (service role) so RLS doesn't block it
+      const res = await base44.functions.invoke("linkTeamMember", { pickName: selected });
+      const result = res.data || res;
+      const dealershipId = result.member?.dealership_id;
+      onComplete(selected, dealershipId);
+    } catch (e) {
+      // Fallback: just set the name locally
+      onComplete(selected, null);
+    }
   };
 
   return (
@@ -44,11 +35,9 @@ export default function NameSetup({ onComplete }) {
           <p className="text-sm text-slate-500 mt-1">Select your name to set up your account.</p>
         </CardHeader>
         <CardContent className="space-y-3">
-          {isLoading ? (
-            <div className="text-center text-slate-400 py-6 text-sm">Loading team...</div>
-          ) : members.length === 0 ? (
+          {roster.length === 0 ? (
             <div className="space-y-3">
-              <p className="text-center text-slate-500 text-sm">No team members set up yet. Enter your name to continue.</p>
+              <p className="text-center text-slate-500 text-sm">No team members found. Enter your name to continue.</p>
               <Input
                 placeholder="Your full name"
                 value={selected}
@@ -56,10 +45,10 @@ export default function NameSetup({ onComplete }) {
               />
             </div>
           ) : (
-            <div className="grid grid-cols-3 gap-2">
-              {members.map((m) => (
+            <div className="grid grid-cols-3 gap-2 max-h-[300px] overflow-y-auto">
+              {roster.map((m) => (
                 <button
-                  key={m.id}
+                  key={m.full_name}
                   onClick={() => setSelected(m.full_name)}
                   className={`py-2.5 rounded-lg text-sm font-bold border-2 transition-all select-none ${
                     selected === m.full_name
