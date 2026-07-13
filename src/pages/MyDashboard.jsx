@@ -13,7 +13,8 @@ import { AnimatePresence } from "framer-motion";
 import SuccessFunnel from "@/components/SuccessFunnel";
 import PaceSpeedometer from "@/components/PaceSpeedometer";
 import SuccessCelebration from "@/components/SuccessCelebration";
-import HighFiveFeed from "@/components/HighFiveFeed";
+import WinFeed from "@/components/WinFeed";
+import CoachingNotifications from "@/components/CoachingNotifications";
 
 function todayString() {
   return new Date().toISOString().split("T")[0];
@@ -229,11 +230,14 @@ export default function MyDashboard() {
         sales={monthSales}
       />
 
-      {/* High-Five Feed — My Wins */}
-      <HighFiveFeed
+      {/* Coaching Notifications — triggered by EOD submissions with objections */}
+      <CoachingNotifications repName={repName} />
+
+      {/* Win Feed — sales + high-scoring checkouts */}
+      <WinFeed
         sales={mySales}
-        title="🔥 My Wins"
-        maxItems={4}
+        submissions={allSubs}
+        maxItems={6}
       />
 
       {/* Last 7 days chart */}
