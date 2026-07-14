@@ -190,7 +190,7 @@ export default function SubmissionModal({ submission, onClose, onDelete }) {
           </Card>
           {/* Manager Reply */}
           <Card className="border-2 border-black">
-            <CardContent className="pt-4">
+            <CardContent className="pt-4" style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}>
               <p className="text-xs font-bold text-slate-400 uppercase tracking-wide mb-2 flex items-center gap-1">
                 <MessageSquare className="w-3 h-3" /> Manager Reply
               </p>

@@ -4,8 +4,15 @@ import { base44 } from "@/api/base44Client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { User, LogOut, Mail, Pencil, Check, X, Loader2, Trash2 } from "lucide-react";
+import { User, LogOut, Mail, Pencil, Check, X, Loader2, Trash2, ChevronDown } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerFooter,
+} from "@/components/ui/drawer";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,6 +33,7 @@ export default function Profile() {
   const isAdmin = user?.role === "admin";
   const [editing, setEditing] = useState(false);
   const [salespersonName, setSalespersonName] = useState(user?.salesperson_name || "");
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -108,22 +116,16 @@ export default function Profile() {
             </div>
             {editing && isAdmin ? (
               <div className="space-y-2">
-                <div className="w-full border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 overflow-hidden focus-within:ring-2 focus-within:ring-black">
-                  {["", ...SALESPEOPLE].map((p) => (
-                    <button
-                      key={p || "__none__"}
-                      type="button"
-                      onClick={() => setSalespersonName(p)}
-                      className={`w-full text-left px-3 py-2 text-sm transition-colors ${
-                        salespersonName === p
-                          ? "bg-black text-white font-semibold"
-                          : "hover:bg-slate-50 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200"
-                      } ${!p ? "text-slate-400 italic border-b border-slate-100 dark:border-slate-600" : ""}`}
-                    >
-                      {p || "-- Select name --"}
-                    </button>
-                  ))}
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setSheetOpen(true)}
+                  className="w-full flex items-center justify-between px-3 py-2.5 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 transition-colors hover:border-slate-400"
+                >
+                  <span className={salespersonName ? "font-semibold text-slate-800 dark:text-slate-100" : "text-slate-400 italic"}>
+                    {salespersonName || "-- Select name --"}
+                  </span>
+                  <ChevronDown className="w-4 h-4 text-slate-400" />
+                </button>
                 <div className="flex gap-2">
                   <Button size="sm" onClick={handleSave} disabled={saving || !salespersonName} className="gap-1">
                     {saving ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
@@ -133,6 +135,35 @@ export default function Profile() {
                     <X className="w-3 h-3" /> Cancel
                   </Button>
                 </div>
+                <Drawer open={sheetOpen} onOpenChange={setSheetOpen}>
+                  <DrawerContent className="max-h-[70vh]">
+                    <DrawerHeader>
+                      <DrawerTitle>Select Salesperson</DrawerTitle>
+                    </DrawerHeader>
+                    <div className="overflow-y-auto px-4 pb-2 flex-1">
+                      {["", ...SALESPEOPLE].map((p) => (
+                        <button
+                          key={p || "__none__"}
+                          type="button"
+                          onClick={() => {
+                            setSalespersonName(p);
+                            setSheetOpen(false);
+                          }}
+                          className={`w-full text-left px-4 py-3 text-sm rounded-lg transition-colors ${
+                            salespersonName === p
+                              ? "bg-black text-white font-semibold"
+                              : "hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
+                          } ${!p ? "text-slate-400 italic" : ""}`}
+                        >
+                          {p || "-- Select name --"}
+                        </button>
+                      ))}
+                    </div>
+                    <DrawerFooter className="pt-2" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+                      <Button variant="outline" onClick={() => setSheetOpen(false)}>Done</Button>
+                    </DrawerFooter>
+                  </DrawerContent>
+                </Drawer>
               </div>
             ) : (
               <div className="font-bold text-slate-800 dark:text-slate-100">{user?.salesperson_name || <span className="text-slate-400 font-normal italic">Not set</span>}</div>

@@ -1,11 +1,26 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useState, useEffect } from "react";
 
 const ThemeContext = createContext({ theme: "light" });
 
 export function ThemeProvider({ children }) {
-  // Always use light theme for a uniform look across all platforms and
-  // device settings. The .dark class is never applied.
-  return <ThemeContext.Provider value={{ theme: "light" }}>{children}</ThemeContext.Provider>;
+  const [theme, setTheme] = useState("light");
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    setTheme(media.matches ? "dark" : "light");
+
+    const handler = (e) => setTheme(e.matches ? "dark" : "light");
+    media.addEventListener("change", handler);
+    return () => media.removeEventListener("change", handler);
+  }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === "dark") root.classList.add("dark");
+    else root.classList.remove("dark");
+  }, [theme]);
+
+  return <ThemeContext.Provider value={{ theme }}>{children}</ThemeContext.Provider>;
 }
 
 export const useTheme = () => useContext(ThemeContext);

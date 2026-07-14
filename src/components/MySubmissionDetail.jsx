@@ -105,6 +105,7 @@ export default function MySubmissionDetail({ submission: s, onClose }) {
 
           <Button variant="outline" className="w-full" onClick={onClose}>Close</Button>
         </div>
+        <div style={{ height: "env(safe-area-inset-bottom)" }} />
       </div>
     </div>
   );
