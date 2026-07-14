@@ -10,6 +10,12 @@ Deno.serve(async (req) => {
     const targetSalesperson = body.salesperson || null;
     const dealershipId = user.dealership_id || body.dealership_id || null;
 
+    // Fetch active team members for this dealership to scope insights
+    const teamMembers = await base44.asServiceRole.entities.TeamMember.filter({ dealership_id: dealershipId });
+    const activeNames = new Set(
+      teamMembers.filter(m => m.active !== false).map(m => m.full_name)
+    );
+
     // Fetch last 14 days of submissions (filter by dealership)
     const all = await base44.asServiceRole.entities.EndOfDaySubmission.list('-date', 500);
     const cutoff = new Date();
@@ -17,7 +23,8 @@ Deno.serve(async (req) => {
     const cutoffStr = cutoff.toISOString().split('T')[0];
     const recent = all.filter(s =>
       s.date >= cutoffStr &&
-      (!dealershipId || s.dealership_id === dealershipId)
+      (!dealershipId || s.dealership_id === dealershipId) &&
+      activeNames.has(s.salesperson)
     );
 
     // Group by salesperson

@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { Navigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import CoachInsightCard from "@/components/CoachInsightCard";
+import { useTeamMembers } from "@/hooks/useTeamMembers";
 
 export default function CoachDashboard() {
   const { user } = useAuth();
@@ -14,10 +15,21 @@ export default function CoachDashboard() {
   const [generatingFor, setGeneratingFor] = useState(null);
   const [filter, setFilter] = useState("all");
 
-  const { data: insights = [], isLoading } = useQuery({
+  const { byName: teamByMember } = useTeamMembers();
+  const activeNames = new Set(
+    Object.values(teamByMember).filter(m => m.active !== false).map(m => m.full_name)
+  );
+
+  const { data: rawInsights = [], isLoading } = useQuery({
     queryKey: ["salespersonInsights"],
-    queryFn: () => base44.entities.SalespersonInsight.list("-generatedDate", 50),
+    queryFn: async () => {
+      const all = await base44.entities.SalespersonInsight.list("-generatedDate", 50);
+      return all.filter(i => !user?.dealership_id || i.dealership_id === user.dealership_id);
+    },
   });
+
+  // Only show insights for currently active team members
+  const insights = rawInsights.filter(i => activeNames.size === 0 || activeNames.has(i.salesperson));
 
   const generateAll = async () => {
     setGenerating(true);
