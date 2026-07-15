@@ -16,8 +16,18 @@ export default function NameSetup({ roster, onComplete }) {
       // Link via backend function (service role) so RLS doesn't block it
       const res = await base44.functions.invoke("linkTeamMember", { pickName: selected });
       const result = res.data || res;
-      const dealershipId = result.member?.dealership_id;
-      onComplete(selected, dealershipId);
+      if (result.linked && result.member) {
+        onComplete(selected, result.member.dealership_id);
+      } else {
+        // No match found — persist name + dealership_id directly so the
+        // user's profile is complete and all pages (Commissions, etc.) work
+        const dealershipId = roster[0]?.dealership_id || null;
+        await base44.auth.updateMe({
+          salesperson_name: selected,
+          dealership_id: dealershipId,
+        });
+        onComplete(selected, dealershipId);
+      }
     } catch (e) {
       // Fallback: just set the name locally
       onComplete(selected, null);

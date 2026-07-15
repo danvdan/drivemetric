@@ -3,12 +3,15 @@ import { createContext, useContext, useState, useEffect } from "react";
 const ThemeContext = createContext({ theme: "light" });
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState("light");
+  const [theme, setTheme] = useState(() => {
+    if (typeof window !== "undefined" && window.matchMedia) {
+      return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+    return "light";
+  });
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
-    setTheme(media.matches ? "dark" : "light");
-
     const handler = (e) => setTheme(e.matches ? "dark" : "light");
     media.addEventListener("change", handler);
     return () => media.removeEventListener("change", handler);
