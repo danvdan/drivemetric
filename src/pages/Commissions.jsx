@@ -38,11 +38,13 @@ export default function Commissions() {
   const { start, end, totalDays, daysElapsed } = getMonthRange();
 
   const { data: sales = [], refetch: refetchSales } = useQuery({
-    queryKey: ["carSales", start, end],
+    queryKey: ["carSales", start, end, isAdmin, user?.dealership_id],
     queryFn: async () => {
       const all = await base44.entities.CarSale.list("-date", 500);
+      // Non-admins: RLS already scopes to their own sales — no dealership filter needed.
+      // Admins: filter to their dealership (including legacy sales with no dealership_id).
       return all.filter((s) => s.date >= start && s.date <= end && !s.voided &&
-        (s.dealership_id === user?.dealership_id || !s.dealership_id));
+        (isAdmin ? (s.dealership_id === user?.dealership_id || !s.dealership_id) : true));
     },
   });
 
