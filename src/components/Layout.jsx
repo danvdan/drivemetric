@@ -1,7 +1,6 @@
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
 import { ClipboardList, LayoutDashboard, Brain, DollarSign, User, ChevronLeft, Users, Target } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
-import { AnimatePresence } from "framer-motion";
 import PageTransition from "@/components/PageTransition";
 import { useTabHistory } from "@/hooks/useTabHistory";
 
@@ -102,11 +101,9 @@ export default function Layout() {
         className="max-w-3xl mx-auto w-full px-4 py-6 flex-1"
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 5rem)" }}
       >
-        <AnimatePresence mode="wait">
-          <PageTransition key={pathname}>
-            <Outlet />
-          </PageTransition>
-        </AnimatePresence>
+        <PageTransition key={pathname}>
+          <Outlet />
+        </PageTransition>
       </main>
 
       {/* Footer links */}

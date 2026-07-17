@@ -5,7 +5,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { useTeamMembers } from "@/hooks/useTeamMembers";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus, Settings, Sliders } from "lucide-react";
+import { Plus, Settings, Sliders, DollarSign } from "lucide-react";
 import RepCommissionCard from "@/components/commissions/RepCommissionCard";
 import LogSaleModal from "@/components/commissions/LogSaleModal";
 import PayPlanSettings from "@/components/commissions/PayPlanSettings";
@@ -13,7 +13,7 @@ import { calcTotalCommission } from "@/lib/commissionCalc";
 import PaceAlerts from "@/components/commissions/PaceAlerts";
 import GoalCelebration from "@/components/GoalCelebration";
 import { AnimatePresence } from "framer-motion";
-import { Navigate, Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 function getMonthRange() {
   const now = new Date();
@@ -68,7 +68,6 @@ export default function Commissions() {
       const firstName = rep.split(" ")[0];
       const repSales = sales.filter((s) => s.salesperson === rep || s.salesperson === firstName);
       const payPlan = payPlans.find((p) => p.salesperson === rep);
-      const unitsSold = repSales.length;
       const breakdown = calcTotalCommission({
         newUnits: repSales.filter((s) => s.saleType === "New").length,
         usedUnits: repSales.filter((s) => s.saleType === "Used").length,
@@ -79,7 +78,7 @@ export default function Commissions() {
       });
       return { rep, repSales, payPlan, total: breakdown.total };
     }).sort((a, b) => b.total - a.total);
-  }, [sales, payPlans, isAdmin, repName]);
+  }, [sales, payPlans, payPlanConfig, isAdmin, repName, SALESPEOPLE]);
 
   const totalPayroll = repData.reduce((sum, r) => sum + r.total, 0);
 
@@ -102,9 +101,6 @@ export default function Commissions() {
   };
 
   const monthLabel = new Date().toLocaleString("default", { month: "long", year: "numeric" });
-
-  // Non-admins without a salesperson name can't see anything useful
-  if (user && user.role !== "admin" && !repName) return <Navigate to="/my-dashboard" replace />;
 
   return (
     <div className="space-y-6 pb-16">
@@ -209,6 +205,22 @@ export default function Commissions() {
             queryClient.invalidateQueries({ queryKey: ["carSales"] });
           }}
         />
+      )}
+
+      {/* Empty state for salespeople without a linked profile */}
+      {!isAdmin && !repName && (
+        <Card>
+          <CardContent className="p-8 text-center space-y-3">
+            <DollarSign className="w-12 h-12 text-slate-300 mx-auto" />
+            <h3 className="text-lg font-black text-slate-700 dark:text-slate-200">Profile not linked yet</h3>
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              Your salesperson name isn't set up. Visit your profile to link it and start tracking commissions.
+            </p>
+            <Link to="/profile">
+              <Button variant="outline" className="mt-2">Go to Profile</Button>
+            </Link>
+          </CardContent>
+        </Card>
       )}
 
       {/* Goal celebration overlay */}
