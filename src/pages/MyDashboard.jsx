@@ -16,14 +16,16 @@ import SuccessCelebration from "@/components/SuccessCelebration";
 import WinFeed from "@/components/WinFeed";
 import CoachingNotifications from "@/components/CoachingNotifications";
 
+import { localDateString } from "@/lib/localDate";
+
 function todayString() {
-  return new Date().toISOString().split("T")[0];
+  return localDateString();
 }
 
 function getMonthRange() {
   const now = new Date();
-  const start = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split("T")[0];
-  const end = now.toISOString().split("T")[0];
+  const start = localDateString(new Date(now.getFullYear(), now.getMonth(), 1));
+  const end = localDateString(now);
   const totalDays = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const daysElapsed = now.getDate();
   return { start, end, totalDays, daysElapsed };

@@ -1,15 +1,16 @@
 import { useMemo } from "react";
 import { CheckCircle2, XCircle, Circle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { localDateString, parseLocalDate } from "@/lib/localDate";
 
 const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 function getWeekDates(startStr) {
-  const start = new Date(startStr + "T00:00:00");
+  const start = parseLocalDate(startStr);
   return Array.from({ length: 7 }, (_, i) => {
     const d = new Date(start);
     d.setDate(start.getDate() + i);
-    return d.toISOString().split("T")[0];
+    return localDateString(d);
   });
 }
 
@@ -19,7 +20,7 @@ function fmtDay(dateStr) {
 
 export default function SubmissionTracker({ salespeople, weekSubs, weekRange }) {
   const weekDates = useMemo(() => getWeekDates(weekRange.start), [weekRange.start]);
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = localDateString();
 
   // Map: { "salesperson|date" → submission }
   const subMap = useMemo(() => {

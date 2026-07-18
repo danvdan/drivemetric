@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { localDateString } from "@/lib/localDate";
 
 function getDaysInMonth(year, month) {
   return new Date(year, month + 1, 0).getDate();
@@ -41,7 +42,7 @@ export default function SubmissionsCalendar({ submissions, selectedDate, onSelec
     else setViewMonth(m => m + 1);
   };
 
-  const todayStr = today.toISOString().split("T")[0];
+  const todayStr = localDateString(today);
 
   // Build calendar grid cells
   const cells = [];

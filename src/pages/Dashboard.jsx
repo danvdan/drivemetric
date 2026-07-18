@@ -21,20 +21,21 @@ import TeamActivityTrends from "@/components/team/TeamActivityTrends";
 
 
 
+import { localDateString, parseLocalDate } from "@/lib/localDate";
+
 function todayString() {
-  return new Date().toISOString().split("T")[0];
+  return localDateString();
 }
 
 function getWeekRange(dateStr) {
-  const d = new Date(dateStr);
+  const d = parseLocalDate(dateStr);
   const day = d.getDay();
   const diffToMon = day === 0 ? -6 : 1 - day;
   const mon = new Date(d);
   mon.setDate(d.getDate() + diffToMon);
   const sun = new Date(mon);
   sun.setDate(mon.getDate() + 6);
-  const fmt = (dt) => dt.toISOString().split("T")[0];
-  return { start: fmt(mon), end: fmt(sun) };
+  return { start: localDateString(mon), end: localDateString(sun) };
 }
 
 function StatCard({ title, value, icon, color = "text-slate-700" }) {
@@ -96,7 +97,7 @@ export default function Dashboard() {
   const last7Start = useMemo(() => {
     const d = new Date();
     d.setDate(d.getDate() - 6);
-    return d.toISOString().split("T")[0];
+    return localDateString(d);
   }, []);
 
   const { data: last7Subs = [] } = useQuery({
@@ -119,7 +120,7 @@ export default function Dashboard() {
 
   const monthStart = useMemo(() => {
     const d = new Date();
-    return new Date(d.getFullYear(), d.getMonth(), 1).toISOString().split("T")[0];
+    return localDateString(new Date(d.getFullYear(), d.getMonth(), 1));
   }, []);
 
   const { data: monthSales = [] } = useQuery({

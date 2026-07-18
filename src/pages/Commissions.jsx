@@ -15,10 +15,12 @@ import GoalCelebration from "@/components/GoalCelebration";
 import { AnimatePresence } from "framer-motion";
 import { Link } from "react-router-dom";
 
+import { localDateString } from "@/lib/localDate";
+
 function getMonthRange() {
   const now = new Date();
-  const start = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split("T")[0];
-  const end = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().split("T")[0];
+  const start = localDateString(new Date(now.getFullYear(), now.getMonth(), 1));
+  const end = localDateString(new Date(now.getFullYear(), now.getMonth() + 1, 0));
   const totalDays = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const daysElapsed = now.getDate();
   return { start, end, totalDays, daysElapsed };

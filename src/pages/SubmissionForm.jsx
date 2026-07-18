@@ -13,7 +13,8 @@ import { useToast } from "@/components/ui/use-toast";
 import { CheckCircle2, ClipboardList, ChevronDown, Car } from "lucide-react";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
 
-const TODAY = new Date().toISOString().split("T")[0];
+import { localDateString } from "@/lib/localDate";
+const TODAY = localDateString();
 
 const EMPTY_FORM = {
   salesperson: "",
