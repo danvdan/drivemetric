@@ -15,6 +15,8 @@ import PaceSpeedometer from "@/components/PaceSpeedometer";
 import SuccessCelebration from "@/components/SuccessCelebration";
 import WinFeed from "@/components/WinFeed";
 import CoachingNotifications from "@/components/CoachingNotifications";
+import CoachInsightCard from "@/components/CoachInsightCard";
+import { Brain } from "lucide-react";
 
 import { localDateString } from "@/lib/localDate";
 
@@ -90,6 +92,19 @@ export default function MyDashboard() {
         const sp = (s.salesperson || "").toLowerCase();
         return !s.voided && (sp === repName.toLowerCase() || sp === firstName) && s.date >= start && s.date <= end;
       });
+    },
+    enabled: !!repName,
+  });
+
+  const { data: myInsight = null } = useQuery({
+    queryKey: ["myInsight", repName],
+    queryFn: async () => {
+      const all = await base44.entities.SalespersonInsight.list("-generatedDate", 30);
+      const firstName = repName.split(" ")[0].toLowerCase();
+      return all.find(i => {
+        const sp = (i.salesperson || "").toLowerCase();
+        return sp === repName.toLowerCase() || sp === firstName;
+      }) || null;
     },
     enabled: !!repName,
   });
@@ -237,6 +252,27 @@ export default function MyDashboard() {
         testDrives={monthTestDrives}
         sales={monthSales}
       />
+
+      {/* AI Coach Insight — personalized coaching for this rep */}
+      {myInsight ? (
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 px-1">
+            <Brain className="w-5 h-5 text-yellow-500" />
+            <h2 className="text-sm font-black text-slate-700 uppercase tracking-wide">Your AI Coach</h2>
+          </div>
+          <CoachInsightCard insight={myInsight} />
+        </div>
+      ) : (
+        <Card>
+          <CardContent className="p-5 flex items-center gap-3">
+            <Brain className="w-8 h-8 text-slate-300 shrink-0" />
+            <div>
+              <div className="text-sm font-bold text-slate-700">AI Coach insights coming soon</div>
+              <div className="text-xs text-slate-400">Your manager can generate personalized coaching tips from your submission data.</div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Coaching Notifications — triggered by EOD submissions with objections */}
       <CoachingNotifications repName={repName} />

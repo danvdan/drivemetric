@@ -1,4 +1,4 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.39';
 
 Deno.serve(async (req) => {
   try {
@@ -10,29 +10,72 @@ Deno.serve(async (req) => {
     const targetSalesperson = body.salesperson || null;
     const dealershipId = user.dealership_id || body.dealership_id || null;
 
-    // Fetch active team members for this dealership to scope insights
+    // Fetch active team members for this dealership
     const teamMembers = await base44.asServiceRole.entities.TeamMember.filter({ dealership_id: dealershipId });
-    const activeNames = new Set(
-      teamMembers.filter(m => m.active !== false).map(m => m.full_name)
-    );
+    const activeMembers = teamMembers.filter(m => m.active !== false);
 
-    // Fetch last 14 days of submissions (filter by dealership)
+    // Build lookups: lowercase first name → full name, lowercase full name → full name
+    const memberByFirstName = {};
+    const memberByFullName = {};
+    for (const m of activeMembers) {
+      const fullName = m.full_name;
+      if (!fullName) continue;
+      const firstName = fullName.split(' ')[0];
+      memberByFullName[fullName.toLowerCase().trim()] = fullName;
+      // Only set first-name mapping if not already taken (avoid collisions)
+      const firstNameKey = firstName.toLowerCase().trim();
+      if (!memberByFirstName[firstNameKey]) memberByFirstName[firstNameKey] = fullName;
+    }
+
+    // Match a submission salesperson to a team member's full name (case-insensitive, first-name aware)
+    function matchMember(subName) {
+      const lower = (subName || '').toLowerCase().trim();
+      if (!lower) return null;
+      if (memberByFullName[lower]) return memberByFullName[lower];
+      if (memberByFirstName[lower]) return memberByFirstName[lower];
+      return null;
+    }
+
+    // Fetch all users to look up user_id by salesperson_name (for RLS)
+    const allUsers = await base44.asServiceRole.entities.User.list('-created_date', 200);
+    const userIdByName = {};
+    const userIdByFirstName = {};
+    for (const u of allUsers) {
+      if (u.salesperson_name) {
+        const lower = u.salesperson_name.toLowerCase().trim();
+        if (!userIdByName[lower]) userIdByName[lower] = u.id;
+        const firstName = u.salesperson_name.split(' ')[0].toLowerCase().trim();
+        if (!userIdByFirstName[firstName]) userIdByFirstName[firstName] = u.id;
+      }
+    }
+
+    function lookupUserId(fullName) {
+      const lower = (fullName || '').toLowerCase().trim();
+      if (userIdByName[lower]) return userIdByName[lower];
+      const firstName = lower.split(' ')[0];
+      if (userIdByFirstName[firstName]) return userIdByFirstName[firstName];
+      return null;
+    }
+
+    // Fetch last 14 days of submissions
     const all = await base44.asServiceRole.entities.EndOfDaySubmission.list('-date', 500);
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - 13);
     const cutoffStr = cutoff.toISOString().split('T')[0];
+
     const recent = all.filter(s =>
       s.date >= cutoffStr &&
-      (!dealershipId || s.dealership_id === dealershipId) &&
-      activeNames.has(s.salesperson)
+      (!dealershipId || s.dealership_id === dealershipId || !s.dealership_id)
     );
 
-    // Group by salesperson
+    // Group by matched team member full name
     const grouped = {};
     for (const s of recent) {
-      if (targetSalesperson && s.salesperson !== targetSalesperson) continue;
-      if (!grouped[s.salesperson]) grouped[s.salesperson] = [];
-      grouped[s.salesperson].push(s);
+      const matchedName = matchMember(s.salesperson);
+      if (!matchedName) continue;
+      if (targetSalesperson && matchedName !== targetSalesperson && s.salesperson !== targetSalesperson) continue;
+      if (!grouped[matchedName]) grouped[matchedName] = [];
+      grouped[matchedName].push(s);
     }
 
     const today = new Date().toISOString().split('T')[0];
@@ -112,8 +155,11 @@ Be honest. If they're underperforming, say so directly with specific numbers. If
         await base44.asServiceRole.entities.SalespersonInsight.delete(old.id);
       }
 
+      const targetUserId = lookupUserId(salesperson);
+
       const saved = await base44.asServiceRole.entities.SalespersonInsight.create({
         salesperson,
+        user_id: targetUserId || null,
         dealership_id: dealershipId || subs[0]?.dealership_id || null,
         generatedDate: today,
         headline: insight.headline,
