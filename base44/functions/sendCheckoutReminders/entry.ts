@@ -4,12 +4,25 @@ Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
 
+    // Authenticate: allow admin users (manual trigger) or scheduled automations
+    // passing a valid secret via function_args.
+    const user = await base44.auth.me().catch(() => null);
+    const body = await req.json().catch(() => ({}));
+    const args = body.args || {};
+    const isAdmin = user && user.role === 'admin';
+    const validSecret = args.secret && Deno.env.get("REMINDER_API_KEY") &&
+      args.secret === Deno.env.get("REMINDER_API_KEY");
+
+    if (!isAdmin && !validSecret) {
+      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     // Get today's date in Mountain Time
     const now = new Date();
     const todayMT = new Date(now.toLocaleString("en-US", { timeZone: "America/Edmonton" }));
     const today = todayMT.toISOString().split("T")[0];
 
-    const { time_label, dealership_id } = await req.json().catch(() => ({}));
+    const { time_label, dealership_id } = body;
 
     // Fetch active team members (optionally filtered by dealership)
     const allMembers = await base44.asServiceRole.entities.TeamMember.list();

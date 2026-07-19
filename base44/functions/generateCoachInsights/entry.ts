@@ -7,8 +7,14 @@ Deno.serve(async (req) => {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await req.json().catch(() => ({}));
-    const targetSalesperson = body.salesperson || null;
-    const dealershipId = user.dealership_id || body.dealership_id || null;
+    const isAdmin = user.role === 'admin';
+
+    // Non-admin users can only generate insights for their own salesperson name
+    // and dealership — body-supplied values are ignored to prevent cross-tenant access.
+    const targetSalesperson = isAdmin ? (body.salesperson || null) : (user.salesperson_name || null);
+    const dealershipId = isAdmin
+      ? (user.dealership_id || body.dealership_id || null)
+      : (user.dealership_id || null);
 
     // Fetch active team members for this dealership
     const teamMembers = await base44.asServiceRole.entities.TeamMember.filter({ dealership_id: dealershipId });
