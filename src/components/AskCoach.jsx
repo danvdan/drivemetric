@@ -1,0 +1,181 @@
+import { useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/lib/AuthContext";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Brain, Send, Sparkles, RefreshCw } from "lucide-react";
+
+const QUICK_PROMPTS = [
+  "How can I close more deals?",
+  "What should I focus on tomorrow?",
+  "How do I handle price objections?",
+  "Am I on pace for my goal?",
+];
+
+export default function AskCoach({ repName }) {
+  const { user } = useAuth();
+  const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [history, setHistory] = useState([]);
+
+  // Fetch the rep's recent stats for AI context
+  const { data: stats } = useQuery({
+    queryKey: ["coachContext", repName, user?.id],
+    queryFn: async () => {
+      const [subs, sales] = await Promise.all([
+        base44.entities.EndOfDaySubmission.list("-date", 30),
+        base44.entities.CarSale.list("-date", 30),
+      ]);
+      const firstName = repName.split(" ")[0].toLowerCase();
+      const mySubs = subs.filter(s => {
+        if (s.user_id && user?.id && s.user_id === user.id) return true;
+        const sp = (s.salesperson || "").toLowerCase();
+        return sp === repName.toLowerCase() || sp === firstName;
+      });
+      const mySales = sales.filter(s => {
+        if (s.user_id && user?.id && s.user_id === user.id) return true;
+        const sp = (s.salesperson || "").toLowerCase();
+        return sp === repName.toLowerCase() || sp === firstName;
+      });
+
+      const now = new Date();
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split("T")[0];
+      const monthSubs = mySubs.filter(s => s.date >= monthStart);
+      const monthSales = mySales.filter(s => !s.voided && s.date >= monthStart);
+
+      return {
+        monthCalls: monthSubs.reduce((a, s) => a + (Number(s.callsMade) || 0), 0),
+        monthAppts: monthSubs.reduce((a, s) => a + (Number(s.appointmentsBooked) || 0), 0),
+        monthDrives: monthSubs.reduce((a, s) => a + (Number(s.testDrives) || 0), 0),
+        monthSales: monthSales.length,
+        avgScore: monthSubs.length > 0 ? Math.round(monthSubs.reduce((a, s) => a + (Number(s.score) || 0), 0) / monthSubs.length) : 0,
+        daysActive: monthSubs.length,
+        lastObjection: mySubs.find(s => s.objections)?.objections || "None",
+        lastPlan: mySubs.find(s => s.tomorrowAttackPlan)?.tomorrowAttackPlan || "None",
+      };
+    },
+    enabled: !!repName,
+  });
+
+  const askCoach = async (promptText) => {
+    const q = (promptText || question).trim();
+    if (!q || loading) return;
+    setLoading(true);
+    setQuestion(q);
+
+    try {
+      const context = stats || {};
+      const result = await base44.integrations.Core.InvokeLLM({
+        prompt: `You are an elite automotive sales coach. A sales rep named ${repName} is asking for your advice.
+
+HERE IS THEIR RECENT PERFORMANCE DATA (this month):
+- Calls made: ${context.monthCalls || 0}
+- Appointments booked: ${context.monthAppts || 0}
+- Test drives: ${context.monthDrives || 0}
+- Cars sold: ${context.monthSales || 0}
+- Average daily score: ${context.avgScore || 0}/100
+- Days active this month: ${context.daysActive || 0}
+- Latest objection reported: ${context.lastObjection}
+- Their latest attack plan: ${context.lastPlan}
+
+REP'S QUESTION: "${q}"
+
+Give a direct, specific, actionable answer. Use their real numbers to make it personal. Be concise (3-5 sentences max). Be encouraging but honest. If they're underperforming, say so and give a specific fix. End with one concrete action they should take TODAY.`,
+      });
+
+      setAnswer(result);
+      setHistory(prev => [...prev, { question: q, answer: result }]);
+    } catch (e) {
+      setAnswer("Sorry, I couldn't process that right now. Please try again.");
+    }
+    setLoading(false);
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2 px-1">
+        <Brain className="w-5 h-5 text-yellow-500" />
+        <h2 className="text-sm font-black text-slate-700 uppercase tracking-wide">Ask Your AI Coach</h2>
+      </div>
+
+      <Card className="border-yellow-200 bg-gradient-to-b from-yellow-50/50 to-white">
+        <CardContent className="p-4 space-y-3">
+          {/* Conversation history */}
+          {history.length > 0 && (
+            <div className="space-y-3 max-h-[300px] overflow-y-auto">
+              {history.map((h, i) => (
+                <div key={i} className="space-y-2">
+                  {/* User question */}
+                  <div className="flex justify-end">
+                    <div className="bg-slate-800 text-white rounded-2xl rounded-br-md px-4 py-2 max-w-[85%]">
+                      <p className="text-sm select-text">{h.question}</p>
+                    </div>
+                  </div>
+                  {/* AI answer */}
+                  <div className="flex items-start gap-2">
+                    <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center shrink-0">
+                      <Sparkles className="w-4 h-4 text-white" />
+                    </div>
+                    <div className="bg-yellow-50 border border-yellow-200 rounded-2xl rounded-tl-md px-4 py-2 max-w-[85%]">
+                      <p className="text-sm text-slate-800 leading-relaxed select-text">{h.answer}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Empty state with quick prompts */}
+          {history.length === 0 && !loading && (
+            <div className="space-y-2">
+              <p className="text-sm text-slate-500 text-center py-2">
+                Ask me anything about your sales performance, techniques, or strategy.
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                {QUICK_PROMPTS.map((p) => (
+                  <button
+                    key={p}
+                    onClick={() => askCoach(p)}
+                    className="text-left text-xs font-semibold text-slate-600 bg-white border border-slate-200 rounded-lg px-3 py-2 hover:border-yellow-300 hover:bg-yellow-50 transition-colors"
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Loading */}
+          {loading && (
+            <div className="flex items-center gap-2 py-3">
+              <RefreshCw className="w-4 h-4 text-yellow-500 animate-spin" />
+              <span className="text-sm text-slate-500">Coach is thinking...</span>
+            </div>
+          )}
+
+          {/* Input */}
+          <div className="flex gap-2 pt-2 border-t border-slate-100">
+            <input
+              type="text"
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && askCoach()}
+              placeholder="Type your question..."
+              className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:border-yellow-400"
+            />
+            <Button
+              size="icon"
+              onClick={() => askCoach()}
+              disabled={loading || !question.trim()}
+              className="bg-yellow-400 text-black hover:bg-yellow-300 shrink-0"
+            >
+              {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

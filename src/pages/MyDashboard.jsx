@@ -16,6 +16,8 @@ import SuccessCelebration from "@/components/SuccessCelebration";
 import WinFeed from "@/components/WinFeed";
 import CoachingNotifications from "@/components/CoachingNotifications";
 import CoachInsightCard from "@/components/CoachInsightCard";
+import AttackPlanFeedback from "@/components/AttackPlanFeedback";
+import AskCoach from "@/components/AskCoach";
 import { Brain } from "lucide-react";
 
 import { localDateString } from "@/lib/localDate";
@@ -275,6 +277,12 @@ export default function MyDashboard() {
           </CardContent>
         </Card>
       )}
+
+      {/* Attack Plan Feedback — manager review + AI upgrade of their plan */}
+      <AttackPlanFeedback repName={repName} />
+
+      {/* Ask Your AI Coach — interactive AI chat for the rep */}
+      <AskCoach repName={repName} />
 
       {/* Coaching Notifications — triggered by EOD submissions with objections */}
       <CoachingNotifications repName={repName} />

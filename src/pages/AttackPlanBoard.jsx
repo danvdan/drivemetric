@@ -172,8 +172,17 @@ export default function AttackPlanBoard() {
 
   const handleReview = async ({ submission, note, status, aiPlan }) => {
     const existing = reviewMap[submission.id];
+    // Look up the salesperson's user_id for reliable RLS access
+    let targetUserId = submission.user_id || null;
+    if (!targetUserId) {
+      try {
+        const matchingUsers = await base44.entities.User.filter({ salesperson_name: submission.salesperson });
+        if (matchingUsers.length > 0) targetUserId = matchingUsers[0].id;
+      } catch (_) { /* fallback to null */ }
+    }
     const payload = {
       dealership_id: dealershipId,
+      user_id: targetUserId,
       team_member_name: submission.salesperson,
       checkout_id: submission.id,
       manager_user_id: user.id,
