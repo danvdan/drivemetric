@@ -6,6 +6,10 @@
       "type": "string",
       "description": "Dealership this submission belongs to"
     },
+    "user_id": {
+      "type": "string",
+      "description": "User ID of the salesperson who submitted (for reliable RLS)"
+    },
     "salesperson": {
       "type": "string",
       "description": "Salesperson name"
@@ -133,6 +137,9 @@
     "read": {
       "$or": [
         {
+          "data.user_id": "{{user.id}}"
+        },
+        {
           "data.salesperson": "{{user.salesperson_name}}"
         },
         {
@@ -144,6 +151,9 @@
     },
     "update": {
       "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
         {
           "data.salesperson": "{{user.salesperson_name}}"
         },
