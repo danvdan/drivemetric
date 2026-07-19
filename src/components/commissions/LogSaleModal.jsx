@@ -5,9 +5,10 @@ import { useTeamMembers } from "@/hooks/useTeamMembers";
 import { Button } from "@/components/ui/button";
 import { X, ChevronDown } from "lucide-react";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
+import { localDateString } from "@/lib/localDate";
 
 function todayString() {
-  return new Date().toISOString().split("T")[0];
+  return localDateString();
 }
 
 export default function LogSaleModal({ onClose, onSaved }) {

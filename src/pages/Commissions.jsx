@@ -32,7 +32,10 @@ export default function Commissions() {
   const isAdmin = user?.role === "admin";
   const repName = isAdmin ? null : (user?.salesperson_name || "");
   const { members: allMembers } = useTeamMembers();
-  const SALESPEOPLE = allMembers.filter((m) => m.role === "Sales Rep" || !m.role).map((m) => m.full_name);
+  const SALESPEOPLE = useMemo(
+    () => allMembers.filter((m) => m.role === "Sales Rep" || !m.role).map((m) => m.full_name),
+    [allMembers]
+  );
   const [showLogSale, setShowLogSale] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [celebratingRep, setCelebratingRep] = useState(null);
@@ -69,9 +72,12 @@ export default function Commissions() {
     if (!isAdmin && !repName) return [];
     const list = isAdmin ? SALESPEOPLE : (repName ? [repName] : []);
     return list.map((rep) => {
-      const firstName = rep.split(" ")[0];
-      const repSales = sales.filter((s) => s.salesperson === rep || s.salesperson === firstName);
-      const payPlan = payPlans.find((p) => p.salesperson === rep);
+      const firstName = rep.split(" ")[0].toLowerCase();
+      const repSales = sales.filter((s) => {
+        const sp = (s.salesperson || "").toLowerCase();
+        return sp === rep.toLowerCase() || sp === firstName;
+      });
+      const payPlan = payPlans.find((p) => (p.salesperson || "").toLowerCase() === rep.toLowerCase());
       const breakdown = calcTotalCommission({
         newUnits: repSales.filter((s) => s.saleType === "New").length,
         usedUnits: repSales.filter((s) => s.saleType === "Used").length,

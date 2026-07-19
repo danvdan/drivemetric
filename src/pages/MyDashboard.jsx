@@ -72,8 +72,11 @@ export default function MyDashboard() {
     queryKey: ["mySubmissions", repName],
     queryFn: async () => {
       const all = await base44.entities.EndOfDaySubmission.list("-date", 200);
-      const firstName = repName.split(" ")[0];
-      return all.filter(s => s.salesperson === repName || s.salesperson === firstName);
+      const firstName = repName.split(" ")[0].toLowerCase();
+      return all.filter(s => {
+        const sp = (s.salesperson || "").toLowerCase();
+        return sp === repName.toLowerCase() || sp === firstName;
+      });
     },
     enabled: !!repName,
   });
@@ -82,8 +85,11 @@ export default function MyDashboard() {
     queryKey: ["myCarSales", repName, start, end],
     queryFn: async () => {
       const all = await base44.entities.CarSale.list("-date", 200);
-      const firstName = repName.split(" ")[0];
-      return all.filter(s => !s.voided && (s.salesperson === repName || s.salesperson === firstName) && s.date >= start && s.date <= end);
+      const firstName = repName.split(" ")[0].toLowerCase();
+      return all.filter(s => {
+        const sp = (s.salesperson || "").toLowerCase();
+        return !s.voided && (sp === repName.toLowerCase() || sp === firstName) && s.date >= start && s.date <= end;
+      });
     },
     enabled: !!repName,
   });
