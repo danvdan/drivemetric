@@ -101,10 +101,27 @@ export default function MyDashboard() {
   const { data: myInsight = null } = useQuery({
     queryKey: ["myInsight", user?.id],
     queryFn: async () => {
-      const res = await base44.functions.invoke("getMyInsight", {});
-      return res.data?.insight || null;
+      try {
+        const res = await base44.functions.invoke("getMyInsight", {});
+        const body = res.data || res;
+        if (body?.insight) return body.insight;
+      } catch (e) {
+        console.error("getMyInsight error:", e);
+      }
+      // Fallback: direct entity query (RLS allows reading own insights)
+      try {
+        const insights = await base44.entities.SalespersonInsight.filter(
+          { user_id: user.id },
+          "-generatedDate",
+          5
+        );
+        if (insights.length > 0) return insights[0];
+      } catch (e) {
+        console.error("Direct insight query error:", e);
+      }
+      return null;
     },
-    enabled: !!repName,
+    enabled: !!repName && !!user?.id,
   });
 
   const monthSubs = useMemo(() => allSubs.filter(s => s.date >= start && s.date <= end), [allSubs, start, end]);
