@@ -1,4 +1,3 @@
-import { motion } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function PaceSpeedometer({ unitsSold = 0, monthlyGoal = 12, daysElapsed = 1, totalDays = 30 }) {
@@ -41,31 +40,24 @@ export default function PaceSpeedometer({ unitsSold = 0, monthlyGoal = 12, daysE
           <svg viewBox="0 0 200 120" className="w-full max-w-[260px]">
             {/* Background arc */}
             <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#e2e8f0" strokeWidth="14" strokeLinecap="round" />
-            {/* Progress arc */}
-            <motion.path
+            {/* Progress arc — static SVG strokeDasharray (no framer-motion) */}
+            <path
               d="M 20 100 A 80 80 0 0 1 180 100"
               fill="none"
               stroke={paceColor}
               strokeWidth="14"
               strokeLinecap="round"
-              initial={{ strokeDasharray: `0 ${circumference}` }}
-              animate={{ strokeDasharray: `${progressLength} ${circumference}` }}
-              transition={{ duration: 0.8, ease: "easeOut" }}
-              style={{ filter: `drop-shadow(0 0 6px ${paceColor}60)` }}
+              strokeDasharray={`${progressLength} ${circumference}`}
+              style={{ filter: `drop-shadow(0 0 6px ${paceColor}60)`, transition: "stroke-dasharray 0.8s ease-out" }}
             />
             {/* Goal tick mark */}
             <g transform={`rotate(${goalAngle} 100 100)`}>
               <line x1="100" y1="22" x2="100" y2="14" stroke="#1e293b" strokeWidth="3" strokeLinecap="round" />
             </g>
-            {/* Needle */}
-            <motion.g
-              initial={{ rotate: -90 }}
-              animate={{ rotate: needleAngle }}
-              transition={{ duration: 0.8, ease: "easeOut" }}
-              style={{ transformOrigin: "100px 100px" }}
-            >
+            {/* Needle — SVG transform attribute (reliable across browsers) */}
+            <g transform={`rotate(${needleAngle} 100 100)`}>
               <line x1="100" y1="100" x2="100" y2="30" stroke="#1e293b" strokeWidth="3" strokeLinecap="round" />
-            </motion.g>
+            </g>
             <circle cx="100" cy="100" r="7" fill="#1e293b" />
             <circle cx="100" cy="100" r="3" fill="#fff" />
             {/* Center projected number */}
