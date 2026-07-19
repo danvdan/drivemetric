@@ -102,7 +102,7 @@ export default function MyDashboard() {
     queryKey: ["myInsight", user?.id],
     queryFn: async () => {
       const res = await base44.functions.invoke("getMyInsight", {});
-      return res.insight || null;
+      return res.data?.insight || null;
     },
     enabled: !!repName,
   });
