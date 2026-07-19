@@ -99,16 +99,10 @@ export default function MyDashboard() {
   });
 
   const { data: myInsight = null } = useQuery({
-    queryKey: ["myInsight", repName, user?.id],
+    queryKey: ["myInsight", user?.id],
     queryFn: async () => {
-      const all = await base44.entities.SalespersonInsight.list("-generatedDate", 30);
-      // Match by user_id first (most reliable), then by name
-      return all.find(i => i.user_id === user?.id)
-        || all.find(i => {
-          const sp = (i.salesperson || "").toLowerCase().trim();
-          return sp === repName.toLowerCase().trim() || sp === repName.split(" ")[0].toLowerCase().trim();
-        })
-        || null;
+      const res = await base44.functions.invoke("getMyInsight", {});
+      return res.insight || null;
     },
     enabled: !!repName,
   });
