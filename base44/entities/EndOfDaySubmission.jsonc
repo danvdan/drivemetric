@@ -8,7 +8,7 @@
     },
     "user_id": {
       "type": "string",
-      "description": "User ID of the salesperson who submitted (for reliable RLS)"
+      "description": "User ID of the salesperson (for reliable RLS)"
     },
     "salesperson": {
       "type": "string",
