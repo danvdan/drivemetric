@@ -30,8 +30,15 @@ export default function LogSaleModal({ onClose, onSaved }) {
   const handleSave = async () => {
     if (!form.salesperson) return;
     setSaving(true);
+    // Look up the selected rep's user_id so RLS grants them access
+    let targetUserId = user?.id;
+    try {
+      const matchingUsers = await base44.entities.User.filter({ salesperson_name: form.salesperson });
+      if (matchingUsers.length > 0) targetUserId = matchingUsers[0].id;
+    } catch (_) { /* fallback to admin's own ID */ }
     await base44.entities.CarSale.create({
       ...form,
+      user_id: targetUserId,
       dealership_id: user?.dealership_id,
     });
     setSaving(false);

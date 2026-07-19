@@ -188,9 +188,20 @@ export default function SubmissionForm() {
       const effectiveSalesperson = isAdmin ? form.salesperson : repName;
       const score = calcScore(form);
       const status = calcStatus(score, form);
+
+      // Determine user_id for RLS: non-admins use their own ID; admins look up the selected rep's user ID
+      let targetUserId = user?.id;
+      if (isAdmin && effectiveSalesperson) {
+        try {
+          const matchingUsers = await base44.entities.User.filter({ salesperson_name: effectiveSalesperson });
+          if (matchingUsers.length > 0) targetUserId = matchingUsers[0].id;
+        } catch (_) { /* fallback to admin's own ID */ }
+      }
+
       const payload = {
         ...form,
         salesperson: effectiveSalesperson,
+        user_id: targetUserId,
         callsMade: Number(form.callsMade) || 0,
         testDrives: Number(form.testDrives) || 0,
         appointmentsBooked: Number(form.appointmentsBooked) || 0,
@@ -211,6 +222,7 @@ export default function SubmissionForm() {
         if (form.soldCarToday && effectiveSalesperson) {
           const salePayload = {
             salesperson: effectiveSalesperson,
+            user_id: targetUserId,
             date: form.date,
             saleType: saleDetails.saleType,
             isServiceDrive: saleDetails.isServiceDrive,
