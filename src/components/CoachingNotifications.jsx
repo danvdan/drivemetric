@@ -1,26 +1,35 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
+import { useAuth } from "@/lib/AuthContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Lightbulb, ChevronRight } from "lucide-react";
 
 export default function CoachingNotifications({ repName }) {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [expanded, setExpanded] = useState(null);
 
   const { data: replies = [] } = useQuery({
-    queryKey: ["coachingReplies", repName],
+    queryKey: ["coachingReplies", repName, user?.id],
     queryFn: async () => {
       const all = await base44.entities.CoachingReply.list("-sent_date", 50);
-      return all.filter(r => r.team_member_name === repName && r.status !== "dismissed");
+      return all.filter(r => {
+        if (r.status === "dismissed") return false;
+        // Match by user_id first (most reliable), then by name
+        if (r.user_id && user?.id && r.user_id === user.id) return true;
+        const sp = (r.team_member_name || "").toLowerCase().trim();
+        const rn = repName.toLowerCase().trim();
+        return sp === rn || sp === rn.split(" ")[0];
+      });
     },
     enabled: !!repName,
   });
 
   const dismiss = async (id) => {
     await base44.entities.CoachingReply.update(id, { status: "dismissed" });
-    queryClient.invalidateQueries({ queryKey: ["coachingReplies", repName] });
+    queryClient.invalidateQueries({ queryKey: ["coachingReplies", repName, user?.id] });
   };
 
   if (replies.length === 0) return null;
@@ -45,15 +54,12 @@ export default function CoachingNotifications({ repName }) {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold text-blue-600 uppercase tracking-wide">Coaching Tip</span>
-                      {reply.checkout_date && (
-                        <span className="text-xs text-slate-400">{reply.checkout_date.slice(5)}</span>
+                      {reply.sent_date && (
+                        <span className="text-xs text-slate-400">{reply.sent_date.slice(5)}</span>
                       )}
                     </div>
-                    <div className="font-bold text-sm text-slate-800 mt-0.5">
-                      {reply.subject || "Tip for tomorrow"}
-                    </div>
                     {expanded === reply.id ? (
-                      <p className="text-sm text-slate-600 mt-1 leading-relaxed">{reply.message}</p>
+                      <p className="text-sm text-slate-600 mt-1 leading-relaxed select-text">{reply.message}</p>
                     ) : (
                       <p className="text-sm text-slate-500 mt-0.5 line-clamp-1">{reply.message}</p>
                     )}
