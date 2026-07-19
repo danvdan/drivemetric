@@ -36,16 +36,18 @@ Deno.serve(async (req) => {
       return null;
     }
 
-    // Fetch all users to look up user_id by salesperson_name (for RLS)
+    // Fetch all users to look up user_id AND salesperson_name by various name forms (for RLS)
     const allUsers = await base44.asServiceRole.entities.User.list('-created_date', 200);
     const userIdByName = {};
     const userIdByFirstName = {};
+    const salespersonNameByUserId = {};  // user_id → exact salesperson_name (for RLS match)
     for (const u of allUsers) {
       if (u.salesperson_name) {
         const lower = u.salesperson_name.toLowerCase().trim();
         if (!userIdByName[lower]) userIdByName[lower] = u.id;
         const firstName = u.salesperson_name.split(' ')[0].toLowerCase().trim();
         if (!userIdByFirstName[firstName]) userIdByFirstName[firstName] = u.id;
+        salespersonNameByUserId[u.id] = u.salesperson_name;
       }
     }
 
@@ -149,16 +151,20 @@ Be honest. If they're underperforming, say so directly with specific numbers. If
         }
       });
 
-      // Delete old insight for this person + dealership
-      const existing = await base44.asServiceRole.entities.SalespersonInsight.filter({ salesperson });
+      // Delete old insight for this person — by user_id (most reliable) or any name variant
+      const existing = targetUserId
+        ? await base44.asServiceRole.entities.SalespersonInsight.filter({ user_id: targetUserId })
+        : await base44.asServiceRole.entities.SalespersonInsight.filter({ salesperson });
       for (const old of existing) {
         await base44.asServiceRole.entities.SalespersonInsight.delete(old.id);
       }
 
       const targetUserId = lookupUserId(salesperson);
+      // Use the user's exact salesperson_name so RLS data.salesperson === user.salesperson_name matches
+      const insightSalesperson = (targetUserId && salespersonNameByUserId[targetUserId]) || salesperson;
 
       const saved = await base44.asServiceRole.entities.SalespersonInsight.create({
-        salesperson,
+        salesperson: insightSalesperson,
         user_id: targetUserId || null,
         dealership_id: dealershipId || subs[0]?.dealership_id || null,
         generatedDate: today,
