@@ -151,6 +151,10 @@ Be honest. If they're underperforming, say so directly with specific numbers. If
         }
       });
 
+      const targetUserId = lookupUserId(salesperson);
+      // Use the user's exact salesperson_name so RLS data.salesperson === user.salesperson_name matches
+      const insightSalesperson = (targetUserId && salespersonNameByUserId[targetUserId]) || salesperson;
+
       // Delete old insight for this person — by user_id (most reliable) or any name variant
       const existing = targetUserId
         ? await base44.asServiceRole.entities.SalespersonInsight.filter({ user_id: targetUserId })
@@ -158,10 +162,6 @@ Be honest. If they're underperforming, say so directly with specific numbers. If
       for (const old of existing) {
         await base44.asServiceRole.entities.SalespersonInsight.delete(old.id);
       }
-
-      const targetUserId = lookupUserId(salesperson);
-      // Use the user's exact salesperson_name so RLS data.salesperson === user.salesperson_name matches
-      const insightSalesperson = (targetUserId && salespersonNameByUserId[targetUserId]) || salesperson;
 
       const saved = await base44.asServiceRole.entities.SalespersonInsight.create({
         salesperson: insightSalesperson,
