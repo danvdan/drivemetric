@@ -12,7 +12,7 @@
     },
     "salesperson": {
       "type": "string",
-      "description": "Salesperson name"
+      "description": "Salesperson name (must match user.salesperson_name exactly for RLS)"
     },
     "generatedDate": {
       "type": "string",
