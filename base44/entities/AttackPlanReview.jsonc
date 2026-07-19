@@ -5,6 +5,10 @@
     "dealership_id": {
       "type": "string"
     },
+    "user_id": {
+      "type": "string",
+      "description": "User ID of the salesperson (for reliable RLS)"
+    },
     "team_member_name": {
       "type": "string"
     },
@@ -43,9 +47,19 @@
       }
     },
     "read": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
+        {
+          "data.team_member_name": "{{user.salesperson_name}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
     },
     "update": {
       "user_condition": {
