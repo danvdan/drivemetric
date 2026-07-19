@@ -5,7 +5,7 @@ import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import PullToRefreshIndicator from "@/components/PullToRefreshIndicator";
 import { useAuth } from "@/lib/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Phone, Car, CalendarCheck, ClipboardCheck, ChevronRight } from "lucide-react";
+import { Phone, Car, CalendarCheck, ClipboardCheck, ChevronRight, RefreshCw, Sparkles } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import MySubmissionDetail from "@/components/MySubmissionDetail";
 import { useTeamMembers } from "@/hooks/useTeamMembers";
@@ -59,9 +59,21 @@ export default function MyDashboard() {
   const repName = getSalespersonName(user);
   const [selectedSub, setSelectedSub] = useState(null);
   const [showAll, setShowAll] = useState(false);
+  const [generatingInsight, setGeneratingInsight] = useState(false);
 
   const handleRefresh = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: ["mySubmissions"] });
+  }, [queryClient]);
+
+  const generateMyInsight = useCallback(async () => {
+    setGeneratingInsight(true);
+    try {
+      await base44.functions.invoke("generateCoachInsights", {});
+      await queryClient.invalidateQueries({ queryKey: ["myInsight"] });
+    } catch (e) {
+      console.error("generateMyInsight error:", e);
+    }
+    setGeneratingInsight(false);
   }, [queryClient]);
 
   const { pullY, triggered } = usePullToRefresh(handleRefresh);
@@ -269,25 +281,35 @@ export default function MyDashboard() {
       />
 
       {/* AI Coach Insight — personalized coaching for this rep */}
-      {myInsight ? (
-        <div className="space-y-2">
-          <div className="flex items-center gap-2 px-1">
+      <div className="space-y-2">
+        <div className="flex items-center justify-between px-1">
+          <div className="flex items-center gap-2">
             <Brain className="w-5 h-5 text-yellow-500" />
             <h2 className="text-sm font-black text-slate-700 uppercase tracking-wide">Your AI Coach</h2>
           </div>
-          <CoachInsightCard insight={myInsight} />
+          <button
+            onClick={generateMyInsight}
+            disabled={generatingInsight}
+            className="flex items-center gap-1.5 text-xs font-bold text-yellow-600 bg-yellow-50 border border-yellow-200 rounded-lg px-3 py-1.5 hover:bg-yellow-100 transition-colors disabled:opacity-50"
+          >
+            {generatingInsight ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+            {generatingInsight ? "Analyzing..." : myInsight ? "Refresh" : "Generate"}
+          </button>
         </div>
-      ) : (
-        <Card>
-          <CardContent className="p-5 flex items-center gap-3">
-            <Brain className="w-8 h-8 text-slate-300 shrink-0" />
-            <div>
-              <div className="text-sm font-bold text-slate-700">AI Coach insights coming soon</div>
-              <div className="text-xs text-slate-400">Your manager can generate personalized coaching tips from your submission data.</div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+        {myInsight ? (
+          <CoachInsightCard insight={myInsight} />
+        ) : (
+          <Card>
+            <CardContent className="p-5 flex items-center gap-3">
+              <Brain className="w-8 h-8 text-slate-300 shrink-0" />
+              <div>
+                <div className="text-sm font-bold text-slate-700">Get your personalized AI coaching</div>
+                <div className="text-xs text-slate-400">Tap "Generate" to analyze your recent performance and get tailored coaching tips.</div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
 
       {/* Attack Plan Feedback — manager review + AI upgrade of their plan */}
       <AttackPlanFeedback repName={repName} />
