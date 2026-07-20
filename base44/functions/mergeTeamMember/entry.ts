@@ -67,14 +67,17 @@ Deno.serve(async (req) => {
       summary.name_merges.push(entry);
     }
 
-    // 2. Re-link user accounts to canonical name (handles duplicate names + casing normalization)
+    // 2. Re-link user accounts whose salesperson_name matches a DUPLICATE name
+    //    (does NOT normalize casing of users already on the canonical name —
+    //    RLS does exact case-sensitive matching, so changing casing without
+    //    updating every record would hide the user's data from them)
     const allUsers = await svc.entities.User.list();
-    const namesToFix = [...duplicateNames.map((n) => n.toLowerCase()), canonicalLower];
+    const dupLowers = duplicateNames.map((n) => n.toLowerCase());
 
     for (const u of allUsers) {
       const spn = (u.salesperson_name || '').trim();
       const spnLower = spn.toLowerCase();
-      if (namesToFix.includes(spnLower) && spn !== canonicalName) {
+      if (dupLowers.includes(spnLower)) {
         await svc.entities.User.update(u.id, { salesperson_name: canonicalName });
         summary.users_canonicalized++;
       }
