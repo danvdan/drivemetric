@@ -110,7 +110,7 @@ export default function SubmissionForm() {
   const [editingId, setEditingId] = useState(null);
   const [submitted, setSubmitted] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [saleDetails, setSaleDetails] = useState({ saleType: "New", isServiceDrive: false, isBuyIn: false, notes: "" });
+  const [salesList, setSalesList] = useState([{ saleType: "New", isServiceDrive: false, isBuyIn: false, notes: "" }]);
 
   // Track whether we've seeded the name from the user object
   const nameSeeded = useRef(false);
@@ -177,6 +177,25 @@ export default function SubmissionForm() {
     }
   }, [existing]);
 
+  // Load existing sales for this checkout (when editing)
+  const { data: existingCheckoutSales = [] } = useQuery({
+    queryKey: ["checkoutSales", editingId],
+    queryFn: () => editingId ? base44.entities.CarSale.filter({ source_checkout_id: editingId }) : [],
+    enabled: !!editingId,
+  });
+
+  useEffect(() => {
+    if (editingId && existingCheckoutSales.length > 0) {
+      setSalesList(existingCheckoutSales.filter(s => !s.voided).map(s => ({
+        id: s.id,
+        saleType: s.saleType || "New",
+        isServiceDrive: s.isServiceDrive || false,
+        isBuyIn: s.isBuyIn || false,
+        notes: s.notes || "",
+      })));
+    }
+  }, [editingId, existingCheckoutSales]);
+
   const set = (field, value) => setForm(f => ({ ...f, [field]: value }));
 
   const save = useMutation({
@@ -216,30 +235,40 @@ export default function SubmissionForm() {
 
       const checkoutId = editingId || result?.id;
 
-      // Fix: prevent duplicate CarSale by using source_checkout_id
+      // Sync multiple CarSale records with the salesList array
       if (checkoutId) {
-        const existingSales = await base44.entities.CarSale.filter({ source_checkout_id: checkoutId });
+        const prevSales = await base44.entities.CarSale.filter({ source_checkout_id: checkoutId });
         if (form.soldCarToday && effectiveSalesperson) {
-          const salePayload = {
-            salesperson: effectiveSalesperson,
-            user_id: targetUserId,
-            date: form.date,
-            saleType: saleDetails.saleType,
-            isServiceDrive: saleDetails.isServiceDrive,
-            isBuyIn: saleDetails.isBuyIn,
-            notes: saleDetails.notes,
-            source_checkout_id: checkoutId,
-            dealership_id: user?.dealership_id,
-            voided: false,
-          };
-          if (existingSales.length > 0) {
-            await base44.entities.CarSale.update(existingSales[0].id, salePayload);
-          } else {
-            await base44.entities.CarSale.create(salePayload);
+          const prevIds = new Set(prevSales.map(s => s.id));
+          for (const sale of salesList) {
+            const salePayload = {
+              salesperson: effectiveSalesperson,
+              user_id: targetUserId,
+              date: form.date,
+              saleType: sale.saleType,
+              isServiceDrive: sale.isServiceDrive,
+              isBuyIn: sale.isBuyIn,
+              notes: sale.notes,
+              source_checkout_id: checkoutId,
+              dealership_id: user?.dealership_id,
+              voided: false,
+            };
+            if (sale.id) {
+              await base44.entities.CarSale.update(sale.id, salePayload);
+              prevIds.delete(sale.id);
+            } else {
+              await base44.entities.CarSale.create(salePayload);
+            }
           }
-        } else if (!form.soldCarToday && existingSales.length > 0) {
-          // Rep un-checked "sold car" — void the linked sale
-          await base44.entities.CarSale.update(existingSales[0].id, { voided: true });
+          // Void any sales that were removed from the list
+          for (const id of prevIds) {
+            await base44.entities.CarSale.update(id, { voided: true });
+          }
+        } else if (!form.soldCarToday && prevSales.length > 0) {
+          // Rep un-checked "sold car" — void all linked sales
+          for (const sale of prevSales) {
+            await base44.entities.CarSale.update(sale.id, { voided: true });
+          }
         }
       }
       return result;
@@ -410,53 +439,81 @@ export default function SubmissionForm() {
 
           {form.soldCarToday && (
             <div className="ml-2 p-4 rounded-xl border-2 border-green-200 bg-green-50 space-y-3">
-              <div className="flex items-center gap-2 text-green-800 font-bold text-sm">
-                <Car className="w-4 h-4" />
-                Log this sale for Commissions
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-slate-500 uppercase mb-1">Sale Type</p>
-                <div className="flex gap-2">
-                  {["New", "Used"].map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => setSaleDetails(s => ({ ...s, saleType: t }))}
-                      className={`flex-1 py-2 rounded-lg text-sm font-bold border-2 transition-all ${
-                        saleDetails.saleType === t ? "bg-black text-white border-black" : "bg-background text-muted-foreground border-slate-200 dark:border-slate-700 hover:border-slate-400"
-                      }`}
-                    >
-                      {t}
-                    </button>
-                  ))}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-green-800 font-bold text-sm">
+                  <Car className="w-4 h-4" />
+                  Log Sales for Commissions
                 </div>
+                <span className="text-xs text-green-600 font-bold">{salesList.length} sale(s)</span>
               </div>
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-slate-500 uppercase">Bonuses</p>
-                {[
-                  { key: "isServiceDrive", label: "Service Drive sale (+$200)" },
-                  { key: "isBuyIn", label: "Prospected Buy-In (+$500)" },
-                ].map(({ key, label }) => (
-                  <label key={key} className="flex items-center gap-3 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={saleDetails[key]}
-                      onChange={(e) => setSaleDetails(s => ({ ...s, [key]: e.target.checked }))}
-                      className="w-4 h-4 rounded"
+
+              {salesList.map((sale, idx) => (
+                <div key={idx} className="p-3 rounded-lg border border-green-200 bg-white space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-500 uppercase">Sale #{idx + 1}</span>
+                    {salesList.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setSalesList(s => s.filter((_, i) => i !== idx))}
+                        className="text-xs text-red-500 font-bold hover:text-red-700"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-slate-500 uppercase mb-1">Sale Type</p>
+                    <div className="flex gap-2">
+                      {["New", "Used"].map((t) => (
+                        <button
+                          key={t}
+                          type="button"
+                          onClick={() => setSalesList(s => s.map((sl, i) => i === idx ? { ...sl, saleType: t } : sl))}
+                          className={`flex-1 py-2 rounded-lg text-sm font-bold border-2 transition-all ${
+                            sale.saleType === t ? "bg-black text-white border-black" : "bg-background text-muted-foreground border-slate-200 dark:border-slate-700 hover:border-slate-400"
+                          }`}
+                        >
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold text-slate-500 uppercase">Bonuses</p>
+                    {[
+                      { key: "isServiceDrive", label: "Service Drive sale (+$200)" },
+                      { key: "isBuyIn", label: "Prospected Buy-In (+$500)" },
+                    ].map(({ key, label }) => (
+                      <label key={key} className="flex items-center gap-3 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={sale[key]}
+                          onChange={(e) => setSalesList(s => s.map((sl, i) => i === idx ? { ...sl, [key]: e.target.checked } : sl))}
+                          className="w-4 h-4 rounded"
+                        />
+                        <span className="text-sm text-slate-700">{label}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-slate-500 uppercase mb-1">Sale Notes (optional)</p>
+                    <textarea
+                      className="w-full border rounded-lg px-3 py-2 text-sm h-14 resize-none bg-background"
+                      placeholder="e.g. CR-V lease, trade-in involved..."
+                      value={sale.notes}
+                      onChange={(e) => setSalesList(s => s.map((sl, i) => i === idx ? { ...sl, notes: e.target.value } : sl))}
                     />
-                    <span className="text-sm text-slate-700">{label}</span>
-                  </label>
-                ))}
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-slate-500 uppercase mb-1">Sale Notes (optional)</p>
-                <textarea
-                  className="w-full border rounded-lg px-3 py-2 text-sm h-14 resize-none bg-background"
-                  placeholder="e.g. CR-V lease, trade-in involved..."
-                  value={saleDetails.notes}
-                  onChange={(e) => setSaleDetails(s => ({ ...s, notes: e.target.value }))}
-                />
-              </div>
+                  </div>
+                </div>
+              ))}
+
+              <button
+                type="button"
+                onClick={() => setSalesList(s => [...s, { saleType: "New", isServiceDrive: false, isBuyIn: false, notes: "" }])}
+                className="w-full py-2 rounded-lg text-sm font-bold border-2 border-dashed border-green-300 text-green-700 hover:bg-green-50 transition-colors"
+              >
+                + Add Another Sale
+              </button>
             </div>
           )}
 

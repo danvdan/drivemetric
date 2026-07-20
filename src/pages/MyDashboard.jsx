@@ -255,12 +255,14 @@ export default function MyDashboard() {
       </Card>
 
       {/* Coaching Notifications — right after status so they're visible */}
-      <CoachingNotifications repName={repName} />
+      <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
+        <div className="text-sm font-bold text-blue-700">📋 Coaching Notifications (placeholder)</div>
+        <div className="text-xs text-blue-500 mt-1">If you see this, the page renders fine here.</div>
+      </div>
 
       {/* AI Coach Insight — personalized coaching for this rep */}
-      <ErrorBoundary fallback={<div className="text-xs text-slate-400 px-1">AI Coach unavailable</div>}>
-      <div className="space-y-2">
-        <div className="flex items-center justify-between px-1">
+      <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4">
+        <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Brain className="w-5 h-5 text-yellow-500" />
             <h2 className="text-sm font-black text-slate-700 uppercase tracking-wide">Your AI Coach</h2>
@@ -277,26 +279,25 @@ export default function MyDashboard() {
         {myInsight ? (
           <CoachInsightCard insight={myInsight} />
         ) : (
-          <Card>
-            <CardContent className="p-5 flex items-center gap-3">
-              <Brain className="w-8 h-8 text-slate-300 shrink-0" />
-              <div>
-                <div className="text-sm font-bold text-slate-700">Get your personalized AI coaching</div>
-                <div className="text-xs text-slate-400">Tap "Generate" to analyze your recent performance and get tailored coaching tips.</div>
-              </div>
-            </CardContent>
-          </Card>
+          <div className="mt-3 flex items-center gap-3">
+            <Brain className="w-8 h-8 text-slate-300 shrink-0" />
+            <div>
+              <div className="text-sm font-bold text-slate-700">Get your personalized AI coaching</div>
+              <div className="text-xs text-slate-400">Tap "Generate" to analyze your recent performance and get tailored coaching tips.</div>
+            </div>
+          </div>
         )}
       </div>
-      </ErrorBoundary>
 
       {/* Attack Plan Feedback — manager review + AI upgrade of their plan */}
-      <AttackPlanFeedback repName={repName} />
+      <div className="bg-green-50 border border-green-200 rounded-xl p-4">
+        <div className="text-sm font-bold text-green-700">🎯 Attack Plan Feedback (placeholder)</div>
+      </div>
 
       {/* Ask Your AI Coach — interactive AI chat for the rep */}
-      <ErrorBoundary fallback={<div className="text-xs text-slate-400 px-1">AI Coach chat unavailable</div>}>
-      <AskCoach repName={repName} />
-      </ErrorBoundary>
+      <div className="bg-purple-50 border border-purple-200 rounded-xl p-4">
+        <div className="text-sm font-bold text-purple-700">🧠 Ask Your AI Coach (placeholder)</div>
+      </div>
 
       {/* MTD Stats */}
       <div className="grid grid-cols-2 gap-3">
