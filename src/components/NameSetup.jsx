@@ -8,16 +8,21 @@ import { User } from "lucide-react";
 export default function NameSetup({ roster, onComplete }) {
   const [selected, setSelected] = useState("");
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
   const handleSave = async () => {
     if (!selected) return;
     setSaving(true);
+    setError("");
     try {
       // Link via backend function (service role) so RLS doesn't block it
       const res = await base44.functions.invoke("linkTeamMember", { pickName: selected });
       const result = res.data || res;
       if (result.linked && result.member) {
         onComplete(selected, result.member.dealership_id);
+      } else if (result.error === "name_already_claimed") {
+        setError(result.message);
+        setSaving(false);
       } else {
         // No match found — persist name + dealership_id directly so the
         // user's profile is complete and all pages (Commissions, etc.) work
@@ -69,6 +74,11 @@ export default function NameSetup({ roster, onComplete }) {
                   {m.full_name}
                 </button>
               ))}
+            </div>
+          )}
+          {error && (
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-700">
+              {error}
             </div>
           )}
           <Button

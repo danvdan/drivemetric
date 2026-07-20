@@ -10,6 +10,7 @@ import TeamMemberRow from "@/components/team/TeamMemberRow";
 import InviteUserModal from "@/components/team/InviteUserModal";
 import TeamMemberModal from "@/components/team/TeamMemberModal";
 import DealershipSettingsModal from "@/components/team/DealershipSettingsModal";
+import DuplicateManager from "@/components/team/DuplicateManager";
 
 export default function TeamManagement() {
   const { user } = useAuth();
@@ -73,6 +74,9 @@ export default function TeamManagement() {
           </Button>
         </div>
       </div>
+
+      {/* AI Duplicate Guard */}
+      <DuplicateManager dealershipId={dealershipId} />
 
       {/* Active members */}
       {isLoading ? (

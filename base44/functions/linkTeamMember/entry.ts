@@ -40,6 +40,20 @@ Deno.serve(async (req) => {
     }
 
     if (linkedMember) {
+      // Prevention: check if another user already claimed this salesperson name
+      const existingUsers = await base44.asServiceRole.entities.User.list('-created_date', 200);
+      const claimedBy = existingUsers.find(
+        (u) => u.id !== user.id &&
+          (u.salesperson_name || '').trim().toLowerCase() === linkedMember.full_name.trim().toLowerCase()
+      );
+      if (claimedBy) {
+        return Response.json({
+          linked: false,
+          error: 'name_already_claimed',
+          message: `"${linkedMember.full_name}" is already linked to another user account (${claimedBy.email}). Please contact your manager to resolve this.`,
+        });
+      }
+
       await base44.auth.updateMe({
         salesperson_name: linkedMember.full_name,
         dealership_id: linkedMember.dealership_id,
