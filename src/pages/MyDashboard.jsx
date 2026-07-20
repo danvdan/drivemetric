@@ -121,7 +121,6 @@ export default function MyDashboard() {
       } catch (e) {
         console.error("getMyInsight error:", e);
       }
-      // Fallback: direct entity query (RLS allows reading own insights)
       try {
         const insights = await base44.entities.SalespersonInsight.filter(
           { user_id: user.id },
@@ -158,7 +157,6 @@ export default function MyDashboard() {
 
   const avgScore = totals.days > 0 ? Math.round(totals.totalScore / totals.days) : 0;
 
-  // Milestone celebration detection
   const celebratedRef = useRef(new Set());
   const firstDataLoad = useRef(true);
   const [celebration, setCelebration] = useState(null);
@@ -180,14 +178,12 @@ export default function MyDashboard() {
       { key: "wheel_time", check: () => todayTestDrives >= 3 },
     ];
 
-    // On first data load, mark all currently-hit milestones as already celebrated
     if (firstDataLoad.current) {
       firstDataLoad.current = false;
       milestones.forEach(m => { if (m.check()) celebratedRef.current.add(m.key); });
       return;
     }
 
-    // Celebrate newly hit milestones (one at a time, highest priority first)
     for (const m of milestones) {
       if (m.check() && !celebratedRef.current.has(m.key)) {
         celebratedRef.current.add(m.key);
@@ -208,7 +204,7 @@ export default function MyDashboard() {
       .filter(s => s.date >= cutoffStr)
       .sort((a, b) => a.date.localeCompare(b.date))
       .map(s => ({
-        date: s.date.slice(5), // MM-DD
+        date: s.date.slice(5),
         score: s.score || 0,
         calls: Number(s.callsMade) || 0,
         appts: Number(s.appointmentsBooked) || 0,
@@ -286,8 +282,7 @@ export default function MyDashboard() {
         sales={monthSales}
       />
 
-      {/* AI Coach Insight — personalized coaching for this rep (v3) */}
-      <div className="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-lg">DEBUG: AI sections should appear below</div>
+      {/* AI Coach Insight — personalized coaching for this rep */}
       <ErrorBoundary fallback={<div className="text-xs text-slate-400 px-1">AI Coach unavailable</div>}>
       <div className="space-y-2">
         <div className="flex items-center justify-between px-1">
