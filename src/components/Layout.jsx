@@ -69,7 +69,7 @@ export default function Layout() {
             }`}
           >
             <User className="w-4 h-4" />
-            <span>{user?.full_name?.split(" ")[0] || "Me"}</span>
+            <span>{(user?.salesperson_name || user?.full_name)?.split(" ")[0] || "Me"}</span>
           </Link>
         </div>
       </nav>
