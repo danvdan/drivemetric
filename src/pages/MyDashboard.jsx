@@ -254,30 +254,9 @@ export default function MyDashboard() {
         </CardContent>
       </Card>
 
-      {/* MTD Stats */}
-      <div className="grid grid-cols-2 gap-3">
-        <StatCard title="Cars Sold MTD" value={totals.sold} icon={<Car className="w-8 h-8" />} color="text-green-700" />
-        <StatCard title="Avg Daily Score" value={avgScore} icon={<ClipboardCheck className="w-8 h-8" />} />
-        <StatCard title="Calls MTD" value={totals.calls} icon={<Phone className="w-8 h-8" />} />
-        <StatCard title="Appts MTD" value={totals.appts} icon={<CalendarCheck className="w-8 h-8" />} />
-      </div>
+      {/* Coaching Notifications — right after status so they're visible */}
+      <CoachingNotifications repName={repName} />
 
-      {/* Gas Pedal — Pace Speedometer */}
-      <PaceSpeedometer
-        unitsSold={monthSales}
-        monthlyGoal={monthlyGoal}
-        daysElapsed={daysElapsed}
-        totalDays={totalDays}
-      />
-
-      {/* Sales Funnel — Calls → Test Drives → Sales */}
-      <SuccessFunnel
-        calls={monthCalls}
-        testDrives={monthTestDrives}
-        sales={monthSales}
-      />
-
-      <div className="bg-purple-100 text-purple-800 text-xs font-bold px-3 py-1 rounded-lg">DEBUG MARKER 1: Before AI Coach</div>
       {/* AI Coach Insight — personalized coaching for this rep */}
       <ErrorBoundary fallback={<div className="text-xs text-slate-400 px-1">AI Coach unavailable</div>}>
       <div className="space-y-2">
@@ -311,25 +290,36 @@ export default function MyDashboard() {
       </div>
       </ErrorBoundary>
 
-      <div className="bg-purple-100 text-purple-800 text-xs font-bold px-3 py-1 rounded-lg">DEBUG MARKER 2: After AI Coach, before AttackPlan</div>
       {/* Attack Plan Feedback — manager review + AI upgrade of their plan */}
-      <ErrorBoundary fallback={null}>
       <AttackPlanFeedback repName={repName} />
-      </ErrorBoundary>
 
-      <div className="bg-purple-100 text-purple-800 text-xs font-bold px-3 py-1 rounded-lg">DEBUG MARKER 3: After AttackPlan, before AskCoach</div>
       {/* Ask Your AI Coach — interactive AI chat for the rep */}
       <ErrorBoundary fallback={<div className="text-xs text-slate-400 px-1">AI Coach chat unavailable</div>}>
       <AskCoach repName={repName} />
       </ErrorBoundary>
 
-      <div className="bg-purple-100 text-purple-800 text-xs font-bold px-3 py-1 rounded-lg">DEBUG MARKER 4: After AskCoach, before Notifications</div>
-      {/* Coaching Notifications — triggered by EOD submissions with objections */}
-      <ErrorBoundary fallback={null}>
-      <CoachingNotifications repName={repName} />
-      </ErrorBoundary>
+      {/* MTD Stats */}
+      <div className="grid grid-cols-2 gap-3">
+        <StatCard title="Cars Sold MTD" value={totals.sold} icon={<Car className="w-8 h-8" />} color="text-green-700" />
+        <StatCard title="Avg Daily Score" value={avgScore} icon={<ClipboardCheck className="w-8 h-8" />} />
+        <StatCard title="Calls MTD" value={totals.calls} icon={<Phone className="w-8 h-8" />} />
+        <StatCard title="Appts MTD" value={totals.appts} icon={<CalendarCheck className="w-8 h-8" />} />
+      </div>
 
-      <div className="bg-purple-100 text-purple-800 text-xs font-bold px-3 py-1 rounded-lg">DEBUG MARKER 5: After Notifications, before WinFeed</div>
+      {/* Gas Pedal — Pace Speedometer */}
+      <PaceSpeedometer
+        unitsSold={monthSales}
+        monthlyGoal={monthlyGoal}
+        daysElapsed={daysElapsed}
+        totalDays={totalDays}
+      />
+
+      {/* Sales Funnel — Calls → Test Drives → Sales */}
+      <SuccessFunnel
+        calls={monthCalls}
+        testDrives={monthTestDrives}
+        sales={monthSales}
+      />
 
       {/* Win Feed — sales + high-scoring checkouts */}
       <WinFeed
