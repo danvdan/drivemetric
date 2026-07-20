@@ -280,7 +280,7 @@ export default function MyDashboard() {
         sales={monthSales}
       />
 
-      {/* AI Coach Insight — personalized coaching for this rep */}
+      {/* AI Coach Insight — personalized coaching for this rep (v2) */}
       <div className="space-y-2">
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2">
