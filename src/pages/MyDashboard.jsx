@@ -5,7 +5,7 @@ import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import PullToRefreshIndicator from "@/components/PullToRefreshIndicator";
 import { useAuth } from "@/lib/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Phone, Car, CalendarCheck, ClipboardCheck, ChevronRight, RefreshCw, Sparkles } from "lucide-react";
+import { Phone, Car, CalendarCheck, ClipboardCheck, ChevronRight, RefreshCw, Sparkles, Brain } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import MySubmissionDetail from "@/components/MySubmissionDetail";
 import { useTeamMembers } from "@/hooks/useTeamMembers";
@@ -14,12 +14,7 @@ import SuccessFunnel from "@/components/SuccessFunnel";
 import PaceSpeedometer from "@/components/PaceSpeedometer";
 import SuccessCelebration from "@/components/SuccessCelebration";
 import WinFeed from "@/components/WinFeed";
-import CoachingNotifications from "@/components/CoachingNotifications";
 import CoachInsightCard from "@/components/CoachInsightCard";
-import AttackPlanFeedback from "@/components/AttackPlanFeedback";
-import AskCoach from "@/components/AskCoach";
-import { Brain } from "lucide-react";
-import ErrorBoundary from "@/components/ErrorBoundary";
 
 import { localDateString } from "@/lib/localDate";
 
@@ -226,6 +221,7 @@ export default function MyDashboard() {
   return (
     <div className="space-y-6 pb-16">
       <PullToRefreshIndicator pullY={pullY} triggered={triggered} />
+
       {/* Header */}
       <div className="bg-black text-white rounded-2xl p-6 shadow-lg">
         <div className="flex items-center gap-3">
@@ -254,13 +250,9 @@ export default function MyDashboard() {
         </CardContent>
       </Card>
 
-      {/* Coaching Notifications — right after status so they're visible */}
-      <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
-        <div className="text-sm font-bold text-blue-700">📋 Coaching Notifications (placeholder)</div>
-        <div className="text-xs text-blue-500 mt-1">If you see this, the page renders fine here.</div>
-      </div>
+      {/* ===== AI COACH SECTIONS — inline, no external components ===== */}
 
-      {/* AI Coach Insight — personalized coaching for this rep */}
+      {/* AI Coach Insight */}
       <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -289,15 +281,19 @@ export default function MyDashboard() {
         )}
       </div>
 
-      {/* Attack Plan Feedback — manager review + AI upgrade of their plan */}
+      {/* Attack Plan placeholder */}
       <div className="bg-green-50 border border-green-200 rounded-xl p-4">
-        <div className="text-sm font-bold text-green-700">🎯 Attack Plan Feedback (placeholder)</div>
+        <div className="text-sm font-bold text-green-700">🎯 Attack Plan Feedback</div>
+        <div className="text-xs text-green-600 mt-1">Your attack plan feedback will appear here.</div>
       </div>
 
-      {/* Ask Your AI Coach — interactive AI chat for the rep */}
+      {/* Ask Coach placeholder */}
       <div className="bg-purple-50 border border-purple-200 rounded-xl p-4">
-        <div className="text-sm font-bold text-purple-700">🧠 Ask Your AI Coach (placeholder)</div>
+        <div className="text-sm font-bold text-purple-700">🧠 Ask Your AI Coach</div>
+        <div className="text-xs text-purple-600 mt-1">Ask questions about your sales performance.</div>
       </div>
+
+      {/* ===== END AI COACH SECTIONS ===== */}
 
       {/* MTD Stats */}
       <div className="grid grid-cols-2 gap-3">
