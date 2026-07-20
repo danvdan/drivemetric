@@ -29,7 +29,7 @@ const SubmissionForm = lazy(() => import('./pages/SubmissionForm'));
 const CoachDashboard = lazy(() => import('./pages/CoachDashboard'));
 const Commissions = lazy(() => import('./pages/Commissions'));
 const PayPlanAdmin = lazy(() => import('./pages/PayPlanAdmin'));
-const MyDashboard = lazy(() => import('./pages/MyDashboard'));
+const MyStats = lazy(() => import('./pages/MyStats'));
 const Profile = lazy(() => import('./pages/Profile'));
 const About = lazy(() => import('./pages/About'));
 const Contact = lazy(() => import('./pages/Contact'));
@@ -110,7 +110,7 @@ const AuthenticatedApp = () => {
         <Route path="/coach" element={<Suspense fallback={<PageLoader />}>{user?.role === "admin" ? <CoachDashboard /> : <Navigate to="/my-dashboard" replace />}</Suspense>} />
         <Route path="/commissions" element={<Suspense fallback={<PageLoader />}><Commissions /></Suspense>} />
         <Route path="/pay-plan" element={<Suspense fallback={<PageLoader />}>{user?.role === "admin" ? <PayPlanAdmin /> : <Navigate to="/" replace />}</Suspense>} />
-        <Route path="/my-dashboard" element={<Suspense fallback={<PageLoader />}><MyDashboard /></Suspense>} />
+        <Route path="/my-dashboard" element={<Suspense fallback={<PageLoader />}><MyStats /></Suspense>} />
         <Route path="/team" element={<Suspense fallback={<PageLoader />}><TeamManagement /></Suspense>} />
         <Route path="/attack-plans" element={<Suspense fallback={<PageLoader />}>{user?.role === "admin" ? <AttackPlanBoard /> : <Navigate to="/" replace />}</Suspense>} />
         <Route path="/profile" element={<Suspense fallback={<PageLoader />}><Profile /></Suspense>} />
