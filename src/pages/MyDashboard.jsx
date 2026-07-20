@@ -241,6 +241,11 @@ export default function MyDashboard() {
         </div>
       </div>
 
+      {/* BUILD TEST — if you see this, the build is working */}
+      <div className="bg-red-500 text-white text-lg font-black px-4 py-3 rounded-xl">
+        ⚠️ BUILD TEST: If you can see this red banner, the code changes are live.
+      </div>
+
       {/* Today's status */}
       <Card className={todaySub ? "border-green-300 bg-green-50" : "border-amber-300 bg-amber-50"}>
         <CardContent className="p-4 flex items-center justify-between">
