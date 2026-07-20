@@ -114,6 +114,7 @@ export default function DuplicateManager({ dealershipId }) {
             const duplicateNames = [...new Set(allNames)].filter(
               (n) => n.toLowerCase() !== group.canonical_name.toLowerCase()
             );
+            const totalRecords = (group.records || []).length;
 
             return (
               <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
@@ -144,7 +145,9 @@ export default function DuplicateManager({ dealershipId }) {
                   <div className="flex items-center gap-2 pt-1">
                     <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
                     <span className="text-xs text-slate-600 flex-1">
-                      Merge {duplicateNames.length} duplicate name{duplicateNames.length !== 1 ? "s" : ""} into "{group.canonical_name}"? All their sales, submissions & insights will be consolidated.
+                      {duplicateNames.length > 0
+                        ? `Merge ${duplicateNames.length} duplicate name${duplicateNames.length !== 1 ? "s" : ""} into "${group.canonical_name}"? All their sales, submissions & insights will be consolidated.`
+                        : `Consolidate ${totalRecords} duplicate record${totalRecords !== 1 ? "s" : ""} under "${group.canonical_name}"? Duplicate team member entries will be deactivated.`}
                     </span>
                     <Button
                       size="sm"

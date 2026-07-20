@@ -2,11 +2,17 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
 
 /**
  * Admin-only: merges duplicate salesperson identities.
- * Reassigns ALL records (sales, submissions, insights, coaching replies,
- * attack plan reviews) from each duplicate name to the canonical name,
- * re-links affected user accounts, and deactivates duplicate TeamMember records.
  *
- * Body: { canonicalName: string, duplicateNames: string[] }
+ * 1. Reassigns ALL records (sales, submissions, insights, coaching replies,
+ *    attack plan reviews) from each duplicate NAME variant to the canonical name.
+ * 2. Re-links user accounts whose salesperson_name matches any duplicate name
+ *    (or the canonical name with different casing) to the canonical name.
+ * 3. Deactivates duplicate TeamMember records that share the same name
+ *    (keeps the most recently created one).
+ *
+ * Body: { canonicalName: string, duplicateNames?: string[] }
+ * duplicateNames may be empty when all records share the same name but
+ * exist as duplicates (e.g., two team-member entries with different emails).
  */
 Deno.serve(async (req) => {
   try {
@@ -21,77 +27,73 @@ Deno.serve(async (req) => {
       ? body.duplicateNames.map((n) => String(n).trim()).filter((n) => n && n.toLowerCase() !== (canonicalName || '').toLowerCase())
       : [];
 
-    if (!canonicalName || duplicateNames.length === 0) {
-      return Response.json({ error: 'canonicalName and at least one duplicateName are required' }, { status: 400 });
+    if (!canonicalName) {
+      return Response.json({ error: 'canonicalName is required' }, { status: 400 });
     }
 
     const svc = base44.asServiceRole;
-    const summary = [];
+    const canonicalLower = canonicalName.toLowerCase();
+    const summary = { name_merges: [], users_canonicalized: 0, team_members_deactivated: 0 };
 
+    // 1. Reassign entity records for each duplicate name variant
     for (const dupName of duplicateNames) {
-      const entry = { duplicate_name: dupName, sales: 0, submissions: 0, insights: 0, replies: 0, reviews: 0, users_relinked: 0, team_members_deactivated: 0 };
+      const entry = { duplicate_name: dupName, sales: 0, submissions: 0, insights: 0, replies: 0, reviews: 0 };
 
-      // 1. CarSale
-      const salesRes = await svc.entities.CarSale.updateMany(
+      entry.sales = (await svc.entities.CarSale.updateMany(
         { salesperson: dupName },
         { $set: { salesperson: canonicalName } }
-      );
-      entry.sales = salesRes.updated || 0;
+      )).updated || 0;
 
-      // 2. EndOfDaySubmission
-      const subRes = await svc.entities.EndOfDaySubmission.updateMany(
+      entry.submissions = (await svc.entities.EndOfDaySubmission.updateMany(
         { salesperson: dupName },
         { $set: { salesperson: canonicalName } }
-      );
-      entry.submissions = subRes.updated || 0;
+      )).updated || 0;
 
-      // 3. SalespersonInsight
-      const insightRes = await svc.entities.SalespersonInsight.updateMany(
+      entry.insights = (await svc.entities.SalespersonInsight.updateMany(
         { salesperson: dupName },
         { $set: { salesperson: canonicalName } }
-      );
-      entry.insights = insightRes.updated || 0;
+      )).updated || 0;
 
-      // 4. CoachingReply
-      const replyRes = await svc.entities.CoachingReply.updateMany(
+      entry.replies = (await svc.entities.CoachingReply.updateMany(
         { team_member_name: dupName },
         { $set: { team_member_name: canonicalName } }
-      );
-      entry.replies = replyRes.updated || 0;
+      )).updated || 0;
 
-      // 5. AttackPlanReview
-      const reviewRes = await svc.entities.AttackPlanReview.updateMany(
+      entry.reviews = (await svc.entities.AttackPlanReview.updateMany(
         { team_member_name: dupName },
         { $set: { team_member_name: canonicalName } }
-      );
-      entry.reviews = reviewRes.updated || 0;
+      )).updated || 0;
 
-      // 6. Re-link user accounts
-      const allUsers = await svc.entities.User.list();
-      const dupUsers = allUsers.filter(
-        (u) => (u.salesperson_name || '').trim().toLowerCase() === dupName.toLowerCase()
-      );
-      for (const u of dupUsers) {
-        await svc.entities.User.update(u.id, { salesperson_name: canonicalName });
-        entry.users_relinked++;
-      }
-
-      // 7. Deactivate duplicate TeamMember records
-      const teamMembers = await svc.entities.TeamMember.list('-created_date', 200);
-      const dupMembers = teamMembers.filter(
-        (m) => (m.full_name || '').trim().toLowerCase() === dupName.toLowerCase()
-      );
-      for (const m of dupMembers) {
-        if ((m.full_name || '').trim() !== canonicalName) {
-          await svc.entities.TeamMember.update(m.id, { active: false });
-          entry.team_members_deactivated++;
-        }
-      }
-
-      summary.push(entry);
+      summary.name_merges.push(entry);
     }
 
-    return Response.json({ success: true, canonicalName, merged: summary });
+    // 2. Re-link user accounts to canonical name (handles duplicate names + casing normalization)
+    const allUsers = await svc.entities.User.list();
+    const namesToFix = [...duplicateNames.map((n) => n.toLowerCase()), canonicalLower];
+
+    for (const u of allUsers) {
+      const spn = (u.salesperson_name || '').trim();
+      const spnLower = spn.toLowerCase();
+      if (namesToFix.includes(spnLower) && spn !== canonicalName) {
+        await svc.entities.User.update(u.id, { salesperson_name: canonicalName });
+        summary.users_canonicalized++;
+      }
+    }
+
+    // 3. Deactivate duplicate TeamMember records (keep most recently created)
+    const teamMembers = await svc.entities.TeamMember.list('-created_date', 200);
+    const matchingMembers = teamMembers.filter((m) => {
+      const mn = (m.full_name || '').trim().toLowerCase();
+      return mn === canonicalLower || duplicateNames.some((dn) => dn.toLowerCase() === mn);
+    });
+
+    // Keep the first (most recent), deactivate the rest
+    for (let i = 1; i < matchingMembers.length; i++) {
+      await svc.entities.TeamMember.update(matchingMembers[i].id, { active: false });
+      summary.team_members_deactivated++;
+    }
+
+    return Response.json({ success: true, canonicalName, summary });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
