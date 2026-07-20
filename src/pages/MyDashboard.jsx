@@ -227,7 +227,7 @@ export default function MyDashboard() {
         <div className="flex items-center gap-3">
           <ClipboardCheck className="w-8 h-8" />
           <div>
-            <h1 className="text-2xl font-black">My Stats — {repName}</h1>
+            <h1 className="text-2xl font-black">My Stats — {repName} 🔴 BUILD TEST</h1>
             <p className="text-slate-300 text-sm">{monthLabel}</p>
           </div>
         </div>
