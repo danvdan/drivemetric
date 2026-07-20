@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import { base44 } from "@/api/base44Client";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -25,7 +26,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
-const SALESPEOPLE = ["CJ", "Ryan", "Kamal", "Mike", "Ghanim", "Emily", "Arkadii", "Keara", "Braiden", "John"];
+// Salesperson names are now fetched from the real TeamMember roster (see below).
 
 export default function Profile() {
   const { user, checkUserAuth } = useAuth();
@@ -36,6 +37,21 @@ export default function Profile() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  // Fetch the real team roster so the dropdown always matches current TeamMember records
+  const dealershipId = user?.dealership_id;
+  const { data: teamMembers = [] } = useQuery({
+    queryKey: ["teamMembers", dealershipId],
+    queryFn: async () => {
+      if (!dealershipId) return [];
+      return base44.entities.TeamMember.filter({ dealership_id: dealershipId });
+    },
+    enabled: !!dealershipId,
+  });
+  const salespeopleOptions = teamMembers
+    .filter((m) => m.active !== false)
+    .map((m) => m.full_name)
+    .sort((a, b) => a.localeCompare(b));
 
   const handleSave = async () => {
     setSaving(true);
@@ -141,7 +157,7 @@ export default function Profile() {
                       <DrawerTitle>Select Salesperson</DrawerTitle>
                     </DrawerHeader>
                     <div className="overflow-y-auto px-4 pb-2 flex-1">
-                      {["", ...SALESPEOPLE].map((p) => (
+                      {["", ...salespeopleOptions].map((p) => (
                         <button
                           key={p || "__none__"}
                           type="button"
