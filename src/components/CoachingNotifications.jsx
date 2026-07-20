@@ -28,7 +28,11 @@ export default function CoachingNotifications({ repName }) {
   });
 
   const dismiss = async (id) => {
-    await base44.entities.CoachingReply.update(id, { status: "dismissed" });
+    try {
+      await base44.entities.CoachingReply.update(id, { status: "dismissed" });
+    } catch (e) {
+      console.error("Failed to dismiss coaching reply:", e);
+    }
     queryClient.invalidateQueries({ queryKey: ["coachingReplies", repName, user?.id] });
   };
 

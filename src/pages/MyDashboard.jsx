@@ -19,6 +19,7 @@ import CoachInsightCard from "@/components/CoachInsightCard";
 import AttackPlanFeedback from "@/components/AttackPlanFeedback";
 import AskCoach from "@/components/AskCoach";
 import { Brain } from "lucide-react";
+import ErrorBoundary from "@/components/ErrorBoundary";
 
 import { localDateString } from "@/lib/localDate";
 
@@ -281,6 +282,7 @@ export default function MyDashboard() {
       />
 
       {/* AI Coach Insight — personalized coaching for this rep (v2) */}
+      <ErrorBoundary fallback={<div className="text-xs text-slate-400 px-1">AI Coach unavailable</div>}>
       <div className="space-y-2">
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2">
@@ -310,15 +312,22 @@ export default function MyDashboard() {
           </Card>
         )}
       </div>
+      </ErrorBoundary>
 
       {/* Attack Plan Feedback — manager review + AI upgrade of their plan */}
+      <ErrorBoundary fallback={null}>
       <AttackPlanFeedback repName={repName} />
+      </ErrorBoundary>
 
       {/* Ask Your AI Coach — interactive AI chat for the rep */}
+      <ErrorBoundary fallback={<div className="text-xs text-slate-400 px-1">AI Coach chat unavailable</div>}>
       <AskCoach repName={repName} />
+      </ErrorBoundary>
 
       {/* Coaching Notifications — triggered by EOD submissions with objections */}
+      <ErrorBoundary fallback={null}>
       <CoachingNotifications repName={repName} />
+      </ErrorBoundary>
 
       {/* Win Feed — sales + high-scoring checkouts */}
       <WinFeed
