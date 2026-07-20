@@ -237,11 +237,6 @@ export default function MyDashboard() {
         </div>
       </div>
 
-      {/* BUILD TEST — if you see this, the build is working */}
-      <div className="bg-red-500 text-white text-lg font-black px-4 py-3 rounded-xl">
-        ⚠️ BUILD TEST: If you can see this red banner, the code changes are live.
-      </div>
-
       {/* Today's status */}
       <Card className={todaySub ? "border-green-300 bg-green-50" : "border-amber-300 bg-amber-50"}>
         <CardContent className="p-4 flex items-center justify-between">
@@ -282,6 +277,7 @@ export default function MyDashboard() {
         sales={monthSales}
       />
 
+      <div className="bg-purple-100 text-purple-800 text-xs font-bold px-3 py-1 rounded-lg">DEBUG MARKER 1: Before AI Coach</div>
       {/* AI Coach Insight — personalized coaching for this rep */}
       <ErrorBoundary fallback={<div className="text-xs text-slate-400 px-1">AI Coach unavailable</div>}>
       <div className="space-y-2">
@@ -315,20 +311,25 @@ export default function MyDashboard() {
       </div>
       </ErrorBoundary>
 
+      <div className="bg-purple-100 text-purple-800 text-xs font-bold px-3 py-1 rounded-lg">DEBUG MARKER 2: After AI Coach, before AttackPlan</div>
       {/* Attack Plan Feedback — manager review + AI upgrade of their plan */}
       <ErrorBoundary fallback={null}>
       <AttackPlanFeedback repName={repName} />
       </ErrorBoundary>
 
+      <div className="bg-purple-100 text-purple-800 text-xs font-bold px-3 py-1 rounded-lg">DEBUG MARKER 3: After AttackPlan, before AskCoach</div>
       {/* Ask Your AI Coach — interactive AI chat for the rep */}
       <ErrorBoundary fallback={<div className="text-xs text-slate-400 px-1">AI Coach chat unavailable</div>}>
       <AskCoach repName={repName} />
       </ErrorBoundary>
 
+      <div className="bg-purple-100 text-purple-800 text-xs font-bold px-3 py-1 rounded-lg">DEBUG MARKER 4: After AskCoach, before Notifications</div>
       {/* Coaching Notifications — triggered by EOD submissions with objections */}
       <ErrorBoundary fallback={null}>
       <CoachingNotifications repName={repName} />
       </ErrorBoundary>
+
+      <div className="bg-purple-100 text-purple-800 text-xs font-bold px-3 py-1 rounded-lg">DEBUG MARKER 5: After Notifications, before WinFeed</div>
 
       {/* Win Feed — sales + high-scoring checkouts */}
       <WinFeed
