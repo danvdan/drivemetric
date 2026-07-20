@@ -281,7 +281,8 @@ export default function MyDashboard() {
         sales={monthSales}
       />
 
-      {/* AI Coach Insight — personalized coaching for this rep (v2) */}
+      {/* AI Coach Insight — personalized coaching for this rep (v3) */}
+      <div className="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-lg">DEBUG: AI sections should appear below</div>
       <ErrorBoundary fallback={<div className="text-xs text-slate-400 px-1">AI Coach unavailable</div>}>
       <div className="space-y-2">
         <div className="flex items-center justify-between px-1">
