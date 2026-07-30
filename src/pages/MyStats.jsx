@@ -188,7 +188,7 @@ export default function MyStats() {
         celebratedRef.current.add(m.key);
         setCelebration({
           milestoneKey: m.key,
-          stats: { calls: todayCalls, testDrives: todayTestDrives, sales: monthSales, beatingAverage: todayScore > 0 },
+          stats: { calls: todayCalls, testDrives: todayTestDrives, sales: monthSales, beatingAverage: todayScore > 0, monthlyGoal },
         });
         break;
       }

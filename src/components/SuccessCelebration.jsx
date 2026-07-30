@@ -1,12 +1,14 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import confetti from "canvas-confetti";
+import { base44 } from "@/api/base44Client";
 
 const MILESTONE_CONFIG = {
   goal_crushed: {
     title: "GOAL CRUSHED!",
     icon: "👑",
     message: "You set the target and you beat it. That's what champions do. Now set a new one.",
+    description: "crushed their monthly sales goal",
     gradient: "linear-gradient(90deg, #fbbf24, #f97316, #ef4444)",
     glow: "#fbbf24",
     glow2: "#f97316",
@@ -15,6 +17,7 @@ const MILESTONE_CONFIG = {
     title: "DOUBLE DIGITS!",
     icon: "🔟",
     message: "Ten units. That's not luck — that's skill and grit. The board bonus is right there.",
+    description: "hit double-digit monthly sales (10+ units)",
     gradient: "linear-gradient(90deg, #a855f7, #6366f1, #3b82f6)",
     glow: "#a855f7",
     glow2: "#6366f1",
@@ -23,6 +26,7 @@ const MILESTONE_CONFIG = {
     title: "FIVE ALIVE!",
     icon: "🚀",
     message: "Halfway to double digits and building momentum. Nobody's catching you today.",
+    description: "hit 5 monthly sales",
     gradient: "linear-gradient(90deg, #06b6d4, #0ea5e9, #3b82f6)",
     glow: "#06b6d4",
     glow2: "#0ea5e9",
@@ -31,6 +35,7 @@ const MILESTONE_CONFIG = {
     title: "HAT TRICK!",
     icon: "🎩",
     message: "Three down and you're just getting warmed up. The whole floor's on notice.",
+    description: "completed a hat trick (3 monthly sales)",
     gradient: "linear-gradient(90deg, #fbbf24, #f59e0b, #f97316)",
     glow: "#fbbf24",
     glow2: "#f59e0b",
@@ -39,6 +44,7 @@ const MILESTONE_CONFIG = {
     title: "FIRST ONE'S IN!",
     icon: "🎯",
     message: "The first one's always the hardest. The floodgates are open now — keep the gas pedal down!",
+    description: "got their first sale of the month",
     gradient: "linear-gradient(90deg, #22c55e, #10b981, #06b6d4)",
     glow: "#22c55e",
     glow2: "#10b981",
@@ -47,6 +53,7 @@ const MILESTONE_CONFIG = {
     title: "WINNING THE DAY!",
     icon: "🏆",
     message: "80+ score today. You checked every box and then some. This is what excellence looks like.",
+    description: "scored 80+ on their daily checkout",
     gradient: "linear-gradient(90deg, #fbbf24, #eab308, #f59e0b)",
     glow: "#fbbf24",
     glow2: "#eab308",
@@ -55,6 +62,7 @@ const MILESTONE_CONFIG = {
     title: "DIALING FOR DOLLARS!",
     icon: "📞",
     message: "10+ calls today. That's how pipelines get built. The sales are coming — keep dialing.",
+    description: "made 10+ calls in a single day",
     gradient: "linear-gradient(90deg, #3b82f6, #6366f1, #8b5cf6)",
     glow: "#3b82f6",
     glow2: "#6366f1",
@@ -63,6 +71,7 @@ const MILESTONE_CONFIG = {
     title: "BUTTS IN SEATS!",
     icon: "🚗",
     message: "3+ test drives today. Every drive is a deal waiting to close. You're doing it right.",
+    description: "did 3+ test drives in a single day",
     gradient: "linear-gradient(90deg, #06b6d4, #14b8a6, #22c55e)",
     glow: "#06b6d4",
     glow2: "#14b8a6",
@@ -110,11 +119,51 @@ function launchCelebrationConfetti(colors) {
 
 export default function SuccessCelebration({ rep, milestoneKey, stats = {}, onClose }) {
   const config = MILESTONE_CONFIG[milestoneKey] || MILESTONE_CONFIG.first_one_in;
+  const [aiMessage, setAiMessage] = useState(null);
+  const [messageLoading, setMessageLoading] = useState(true);
 
   useEffect(() => {
     launchCelebrationConfetti([config.glow, config.glow2, "#ffffff", "#fbbf24"]);
     const timer = setTimeout(onClose, 9000);
     return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    const milestoneDesc = config.description || "hit a sales milestone";
+    const monthlyGoal = stats.monthlyGoal;
+    const prompt = `You are a high-energy, no-nonsense car dealership sales coach. Salesperson "${rep}" just ${milestoneDesc}.
+
+Their actual stats:
+- Calls today: ${stats.calls ?? 0}
+- Test drives today: ${stats.testDrives ?? 0}
+- Sales this month: ${stats.sales ?? 0}
+${monthlyGoal ? `- Monthly goal: ${monthlyGoal} units\n- Progress: ${stats.sales ?? 0}/${monthlyGoal}` : ""}
+
+Write ONE short, punchy, motivational message (1-2 sentences, max 25 words) that:
+- Celebrates THIS specific win in a fresh, creative way
+- Addresses ${rep} by first name
+- References their actual numbers where it lands naturally
+- Feels like a coach hyping up their player — energetic, confident, a little swagger
+- Varies tone/style each time (don't always use the same structure)
+- No emojis, no quotation marks, no hashtags
+
+Just the raw message text. Nothing else.`;
+
+    let cancelled = false;
+    base44.integrations.Core.InvokeLLM({ prompt })
+      .then((res) => {
+        if (cancelled) return;
+        const text = typeof res === "string" ? res.trim() : (res?.message?.trim?.() || "");
+        setAiMessage(text || config.message);
+        setMessageLoading(false);
+      })
+      .catch((e) => {
+        console.error("AI celebration message error:", e);
+        if (cancelled) return;
+        setAiMessage(config.message);
+        setMessageLoading(false);
+      });
+    return () => { cancelled = true; };
   }, []);
 
   const statCards = [
@@ -226,15 +275,33 @@ export default function SuccessCelebration({ rep, milestoneKey, stats = {}, onCl
             ))}
           </motion.div>
 
-          {/* Motivational message */}
+          {/* AI Motivational message */}
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.65 }}
-            className="text-slate-300 text-sm font-medium mb-6 leading-relaxed"
+            className="text-slate-300 text-sm font-medium mb-2 leading-relaxed min-h-[2.5rem] flex items-center justify-center"
           >
-            {config.message}
+            {messageLoading ? (
+              <span className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 bg-slate-500 rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
+                <span className="w-1.5 h-1.5 bg-slate-500 rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
+                <span className="w-1.5 h-1.5 bg-slate-500 rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
+              </span>
+            ) : (
+              aiMessage
+            )}
           </motion.p>
+
+          {/* AI badge */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: messageLoading ? 0 : 0.6 }}
+            transition={{ delay: 0.65 }}
+            className="flex items-center justify-center gap-1 mb-6"
+          >
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">✨ AI Personalized</span>
+          </motion.div>
 
           {/* Personal best badge */}
           {stats.beatingAverage && (
