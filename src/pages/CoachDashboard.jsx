@@ -16,9 +16,14 @@ export default function CoachDashboard() {
   const [filter, setFilter] = useState("all");
 
   const { byName: teamByMember } = useTeamMembers();
-  const activeNames = new Set(
-    Object.values(teamByMember).filter(m => m.active !== false).map(m => m.full_name)
-  );
+  const activeFullNames = new Set();
+  const activeFirstNames = new Set();
+  Object.values(teamByMember).filter(m => m.active !== false).forEach(m => {
+    if (m.full_name) {
+      activeFullNames.add(m.full_name.toLowerCase().trim());
+      activeFirstNames.add(m.full_name.split(" ")[0].toLowerCase().trim());
+    }
+  });
 
   const { data: rawInsights = [], isLoading } = useQuery({
     queryKey: ["salespersonInsights"],
@@ -28,8 +33,13 @@ export default function CoachDashboard() {
     },
   });
 
-  // Only show insights for currently active team members
-  const insights = rawInsights.filter(i => activeNames.size === 0 || activeNames.has(i.salesperson));
+  // Only show insights for currently active team members (case-insensitive, first-name aware)
+  const insights = rawInsights.filter(i => {
+    if (activeFullNames.size === 0) return true;
+    const sp = (i.salesperson || "").toLowerCase().trim();
+    if (!sp) return false;
+    return activeFullNames.has(sp) || activeFirstNames.has(sp) || activeFirstNames.has(sp.split(" ")[0]);
+  });
 
   const generateAll = async () => {
     setGenerating(true);
