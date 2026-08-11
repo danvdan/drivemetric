@@ -12,9 +12,12 @@ Deno.serve(async (req) => {
     // Non-admin users can only generate insights for their own salesperson name
     // and dealership — body-supplied values are ignored to prevent cross-tenant access.
     const targetSalesperson = isAdmin ? (body.salesperson || null) : (user.salesperson_name || null);
-    const dealershipId = isAdmin
-      ? (user.dealership_id || body.dealership_id || null)
-      : (user.dealership_id || null);
+    // Always scope to the caller's own dealership — never trust body.dealership_id,
+    // which would allow cross-tenant access to another dealership's data.
+    const dealershipId = user.dealership_id || null;
+    if (!dealershipId) {
+      return Response.json({ error: 'No dealership associated with this account' }, { status: 403 });
+    }
 
     // Fetch active team members for this dealership
     const teamMembers = await base44.asServiceRole.entities.TeamMember.filter({ dealership_id: dealershipId });

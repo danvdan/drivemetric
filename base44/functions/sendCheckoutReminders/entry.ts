@@ -22,7 +22,20 @@ Deno.serve(async (req) => {
     const todayMT = new Date(now.toLocaleString("en-US", { timeZone: "America/Edmonton" }));
     const today = todayMT.toISOString().split("T")[0];
 
-    const { time_label, dealership_id } = body;
+    const { time_label } = body;
+
+    // Scope to a single dealership to prevent cross-tenant roster enumeration.
+    // Admins are restricted to their own dealership; only the scheduled
+    // automation (valid secret) may supply a target dealership_id.
+    let dealership_id;
+    if (validSecret) {
+      dealership_id = body.dealership_id || null;
+    } else {
+      dealership_id = user.dealership_id || null;
+      if (!dealership_id) {
+        return Response.json({ error: 'No dealership associated with this account' }, { status: 403 });
+      }
+    }
 
     // Fetch active team members (optionally filtered by dealership)
     const allMembers = await base44.asServiceRole.entities.TeamMember.list();
