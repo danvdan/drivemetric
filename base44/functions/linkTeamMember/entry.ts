@@ -25,18 +25,32 @@ Deno.serve(async (req) => {
     const allMembers = await base44.asServiceRole.entities.TeamMember.list('-created_date', 200);
     const activeMembers = allMembers.filter((m) => m.active !== false);
 
+    // Security: only allow a user to adopt a TeamMember identity when the member's
+    // email matches the caller's verified login email. This prevents cross-tenant
+    // roster exposure and identity adoption of unclaimed salespeople.
+    const memberByEmail = activeMembers.find(
+      (m) => (m.email || '').trim().toLowerCase() === email
+    ) || null;
+
     let linkedMember = null;
 
     if (pickName) {
-      // Manual selection: match by full_name (case-insensitive)
-      linkedMember = activeMembers.find(
+      // Manual selection: only allowed if the picked member's email matches the caller's email
+      const candidate = activeMembers.find(
         (m) => (m.full_name || '').trim().toLowerCase() === pickName.toLowerCase()
       ) || null;
+      if (candidate && memberByEmail && candidate.id === memberByEmail.id) {
+        linkedMember = candidate;
+      } else {
+        return Response.json({
+          linked: false,
+          error: 'unverified_pick',
+          message: 'For security, you can only link to the team member whose email matches your login email. Please ask your manager to add your email to your team member record, or to invite you.',
+        });
+      }
     } else {
-      // Auto-link by email
-      linkedMember = activeMembers.find(
-        (m) => (m.email || '').trim().toLowerCase() === email
-      ) || null;
+      // Auto-link by verified email
+      linkedMember = memberByEmail;
     }
 
     if (linkedMember) {
@@ -68,15 +82,11 @@ Deno.serve(async (req) => {
       });
     }
 
-    // No match — return the roster for manual selection
+    // No verified email match — do NOT expose the cross-tenant roster.
     return Response.json({
       linked: false,
-      roster: activeMembers.map((m) => ({
-        full_name: m.full_name,
-        dealership_id: m.dealership_id,
-        role: m.role,
-        avatar_initials: m.avatar_initials,
-      })),
+      roster: [],
+      message: 'We could not auto-link your account. Please ask your manager to add your email to your team member record, or to invite you.',
     });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });

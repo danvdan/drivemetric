@@ -14,6 +14,23 @@ Deno.serve(async (req) => {
       return Response.json({ skipped: true, reason: 'No submission data' });
     }
 
+    // Authorization: verify the caller is allowed to submit for this salesperson.
+    // Non-admins may only submit for their own salesperson_name; admins may
+    // submit for any salesperson within their own dealership. This prevents
+    // cross-tenant coaching-reply injection.
+    const isAdmin = user.role === 'admin';
+    const callerName = (user.salesperson_name || '').trim().toLowerCase();
+    const subName = (submission.salesperson || '').trim().toLowerCase();
+    const callerDealership = user.dealership_id || null;
+    const subDealership = submission.dealership_id || callerDealership;
+
+    if (!isAdmin && (!callerName || callerName !== subName)) {
+      return Response.json({ error: 'Not authorized to submit for this salesperson' }, { status: 403 });
+    }
+    if (callerDealership && subDealership && subDealership !== callerDealership) {
+      return Response.json({ error: 'Not authorized to submit for this dealership' }, { status: 403 });
+    }
+
     // Only trigger when the rep flagged a roadblock or needs manager help
     const hasObjections = submission.objections && submission.objections.trim().length > 0;
     const needsHelp = submission.managerHelpNeeded === true;
@@ -60,7 +77,7 @@ Generate:
     // Save as an in-app CoachingReply so it shows as a notification on their dashboard
     const today = new Date().toISOString().split('T')[0];
     await base44.asServiceRole.entities.CoachingReply.create({
-      dealership_id: submission.dealership_id || user.dealership_id || null,
+      dealership_id: callerDealership || subDealership || null,
       team_member_name: submission.salesperson,
       checkout_id: submission.id || null,
       checkout_date: submission.date || today,

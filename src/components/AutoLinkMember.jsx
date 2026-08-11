@@ -29,12 +29,13 @@ export default function AutoLinkMember({ user, setUser }) {
             salesperson_name: result.member.full_name,
             dealership_id: result.member.dealership_id,
           });
-        } else if (result.error === "name_already_claimed") {
+        } else if (result.error === "name_already_claimed" || result.error === "unverified_pick") {
           setErrorMsg(result.message);
           setStatus("blocked");
         } else {
-          setRoster(result.roster || []);
-          setStatus("manual");
+          // No verified email match — require manager action; do not allow self-assignment
+          setErrorMsg(result.message || "We could not verify your account. Please ask your manager to add your email to your team member record, or to invite you.");
+          setStatus("blocked");
         }
       } catch (e) {
         setStatus("manual");
@@ -49,7 +50,7 @@ export default function AutoLinkMember({ user, setUser }) {
           <div className="w-14 h-14 bg-amber-100 rounded-full flex items-center justify-center mx-auto">
             <AlertTriangle className="w-7 h-7 text-amber-500" />
           </div>
-          <h2 className="text-xl font-black text-slate-800">Name Already Linked</h2>
+          <h2 className="text-xl font-black text-slate-800">Account Verification Required</h2>
           <p className="text-sm text-slate-500">{errorMsg}</p>
           <button
             onClick={() => base44.auth.logout()}
