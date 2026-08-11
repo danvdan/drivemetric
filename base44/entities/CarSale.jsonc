@@ -74,7 +74,7 @@
           "data.user_id": "{{user.id}}"
         },
         {
-          "data.salesperson": "{{user.salesperson_name}}"
+          "data.salesperson": "{{user.data.salesperson_name}}"
         },
         {
           "user_condition": {
@@ -89,7 +89,7 @@
           "data.user_id": "{{user.id}}"
         },
         {
-          "data.salesperson": "{{user.salesperson_name}}"
+          "data.salesperson": "{{user.data.salesperson_name}}"
         },
         {
           "user_condition": {

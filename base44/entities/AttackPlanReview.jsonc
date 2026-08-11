@@ -52,7 +52,7 @@
           "data.user_id": "{{user.id}}"
         },
         {
-          "data.team_member_name": "{{user.salesperson_name}}"
+          "data.team_member_name": "{{user.data.salesperson_name}}"
         },
         {
           "user_condition": {
