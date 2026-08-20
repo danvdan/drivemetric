@@ -140,12 +140,19 @@
           "data.user_id": "{{user.id}}"
         },
         {
-          "data.salesperson": "{{user.data.salesperson_name}}"
+          "data.salesperson": "{{user.salesperson_name}}"
         },
         {
-          "user_condition": {
-            "role": "admin"
-          }
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.dealership_id": "{{user.dealership_id}}"
+            }
+          ]
         }
       ]
     },
@@ -155,19 +162,33 @@
           "data.user_id": "{{user.id}}"
         },
         {
-          "data.salesperson": "{{user.data.salesperson_name}}"
+          "data.salesperson": "{{user.salesperson_name}}"
         },
         {
-          "user_condition": {
-            "role": "admin"
-          }
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.dealership_id": "{{user.dealership_id}}"
+            }
+          ]
         }
       ]
     },
     "delete": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.dealership_id": "{{user.dealership_id}}"
+        }
+      ]
     }
   }
 }
