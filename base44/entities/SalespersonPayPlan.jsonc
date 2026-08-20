@@ -29,31 +29,59 @@
   ],
   "rls": {
     "create": {
-      "user_condition": {
-        "role": "admin"
-      }
-    },
-    "read": {
-      "$or": [
-        {
-          "data.salesperson": "{{user.data.salesperson_name}}"
-        },
+      "$and": [
         {
           "user_condition": {
             "role": "admin"
           }
+        },
+        {
+          "data.dealership_id": "{{user.dealership_id}}"
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "data.salesperson": "{{user.salesperson_name}}"
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.dealership_id": "{{user.dealership_id}}"
+            }
+          ]
         }
       ]
     },
     "update": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.dealership_id": "{{user.dealership_id}}"
+        }
+      ]
     },
     "delete": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.dealership_id": "{{user.dealership_id}}"
+        }
+      ]
     }
   }
 }
