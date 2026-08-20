@@ -74,31 +74,43 @@
   ],
   "rls": {
     "create": {
-      "user_condition": {
-        "role": "admin"
-      }
-    },
-    "read": {
-      "$or": [
-        {
-          "data.dealership_id": "{{user.data.dealership_id}}"
-        },
+      "$and": [
         {
           "user_condition": {
             "role": "admin"
           }
+        },
+        {
+          "data.dealership_id": "{{user.dealership_id}}"
         }
       ]
     },
+    "read": {
+      "data.dealership_id": "{{user.dealership_id}}"
+    },
     "update": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.dealership_id": "{{user.dealership_id}}"
+        }
+      ]
     },
     "delete": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.dealership_id": "{{user.dealership_id}}"
+        }
+      ]
     }
   }
 }
