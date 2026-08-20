@@ -33,26 +33,31 @@
       }
     },
     "read": {
-      "$or": [
-        {
-          "data.ownerUserId": "{{user.id}}"
-        },
+      "id": "{{user.dealership_id}}"
+    },
+    "update": {
+      "$and": [
         {
           "user_condition": {
             "role": "admin"
           }
+        },
+        {
+          "id": "{{user.dealership_id}}"
         }
       ]
     },
-    "update": {
-      "user_condition": {
-        "role": "admin"
-      }
-    },
     "delete": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "id": "{{user.dealership_id}}"
+        }
+      ]
     }
   }
 }
