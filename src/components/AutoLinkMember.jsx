@@ -1,17 +1,17 @@
 import { useEffect, useState, useRef } from "react";
 import { base44 } from "@/api/base44Client";
-import NameSetup from "@/components/NameSetup";
-import { AlertTriangle } from "lucide-react";
+import OnboardingChoice from "@/components/OnboardingChoice";
+import DealershipSignup from "@/components/DealershipSignup";
 
 /**
  * Seamless onboarding: when a non-admin logs in for the first time, call the
  * linkTeamMember backend function (service role) to auto-match their login
- * email to a TeamMember record. Falls back to manual name selection if no
- * email match is found.
+ * email to a TeamMember record. If no verified match is found, present the
+ * onboarding choice screen — letting the user either start a new dealership
+ * (code-gated, promotes them to admin) or wait for their manager to add them.
  */
 export default function AutoLinkMember({ user, setUser }) {
-  const [status, setStatus] = useState("checking"); // "checking" | "manual" | "blocked"
-  const [roster, setRoster] = useState([]);
+  const [status, setStatus] = useState("checking"); // "checking" | "choice" | "create"
   const [errorMsg, setErrorMsg] = useState("");
   const ran = useRef(false);
 
@@ -29,49 +29,38 @@ export default function AutoLinkMember({ user, setUser }) {
             salesperson_name: result.member.full_name,
             dealership_id: result.member.dealership_id,
           });
-        } else if (result.error === "name_already_claimed" || result.error === "unverified_pick") {
-          setErrorMsg(result.message);
-          setStatus("blocked");
         } else {
-          // No verified email match — require manager action; do not allow self-assignment
-          setErrorMsg(result.message || "We could not verify your account. Please ask your manager to add your email to your team member record, or to invite you.");
-          setStatus("blocked");
+          // Not linked — offer the onboarding choice (start a dealership or wait).
+          setErrorMsg(result.message || "");
+          setStatus("choice");
         }
       } catch (e) {
-        setStatus("manual");
+        setErrorMsg(e?.message || "Something went wrong while verifying your account.");
+        setStatus("choice");
       }
     })();
   }, []);
 
-  if (status === "blocked") {
+  if (status === "choice") {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4">
-        <div className="max-w-sm text-center space-y-4">
-          <div className="w-14 h-14 bg-amber-100 rounded-full flex items-center justify-center mx-auto">
-            <AlertTriangle className="w-7 h-7 text-amber-500" />
-          </div>
-          <h2 className="text-xl font-black text-slate-800">Account Verification Required</h2>
-          <p className="text-sm text-slate-500">{errorMsg}</p>
-          <button
-            onClick={() => base44.auth.logout()}
-            className="text-sm text-slate-400 underline hover:text-slate-600"
-          >
-            Sign out
-          </button>
-        </div>
-      </div>
+      <OnboardingChoice
+        message={errorMsg}
+        onStartDealership={() => setStatus("create")}
+      />
     );
   }
 
-  if (status === "manual") {
+  if (status === "create") {
     return (
-      <NameSetup
-        roster={roster}
-        onComplete={(name, dealershipId) =>
+      <DealershipSignup
+        user={user}
+        onBack={() => setStatus("choice")}
+        onComplete={(dealership, updatedUser) =>
           setUser({
             ...user,
-            salesperson_name: name,
-            dealership_id: dealershipId || user.dealership_id,
+            dealership_id: updatedUser?.dealership_id || dealership.id,
+            role: updatedUser?.role || user.role,
+            salesperson_name: updatedUser?.salesperson_name || user.salesperson_name,
           })
         }
       />
