@@ -1,18 +1,15 @@
 import { useEffect, useState, useRef } from "react";
 import { base44 } from "@/api/base44Client";
-import OnboardingChoice from "@/components/OnboardingChoice";
-import DealershipSignup from "@/components/DealershipSignup";
+import Pricing from "@/components/Pricing";
 
 /**
- * Seamless onboarding: when a non-admin logs in for the first time, call the
- * linkTeamMember backend function (service role) to auto-match their login
- * email to a TeamMember record. If no verified match is found, present the
- * onboarding choice screen — letting the user either start a new dealership
- * (code-gated, promotes them to admin) or wait for their manager to add them.
+ * Seamless onboarding: when a logged-in user with no dealership affiliation
+ * arrives, try to auto-link them to a TeamMember by verified email (joining an
+ * existing dealership for free). If no match is found, show the paid Pricing
+ * page so they can start their own dealership or subscribe as an individual.
  */
 export default function AutoLinkMember({ user, setUser }) {
-  const [status, setStatus] = useState("checking"); // "checking" | "choice" | "create"
-  const [errorMsg, setErrorMsg] = useState("");
+  const [status, setStatus] = useState("checking");
   const ran = useRef(false);
 
   useEffect(() => {
@@ -30,41 +27,16 @@ export default function AutoLinkMember({ user, setUser }) {
             dealership_id: result.member.dealership_id,
           });
         } else {
-          // Not linked — offer the onboarding choice (start a dealership or wait).
-          setErrorMsg(result.message || "");
-          setStatus("choice");
+          setStatus("pricing");
         }
       } catch (e) {
-        setErrorMsg(e?.message || "Something went wrong while verifying your account.");
-        setStatus("choice");
+        setStatus("pricing");
       }
     })();
   }, []);
 
-  if (status === "choice") {
-    return (
-      <OnboardingChoice
-        message={errorMsg}
-        onStartDealership={() => setStatus("create")}
-      />
-    );
-  }
-
-  if (status === "create") {
-    return (
-      <DealershipSignup
-        user={user}
-        onBack={() => setStatus("choice")}
-        onComplete={(dealership, updatedUser) =>
-          setUser({
-            ...user,
-            dealership_id: updatedUser?.dealership_id || dealership.id,
-            role: updatedUser?.role || user.role,
-            salesperson_name: updatedUser?.salesperson_name || user.salesperson_name,
-          })
-        }
-      />
-    );
+  if (status === "pricing") {
+    return <Pricing user={user} />;
   }
 
   return (

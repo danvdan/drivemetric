@@ -1,0 +1,90 @@
+{
+  "name": "Subscription",
+  "type": "object",
+  "properties": {
+    "dealership_id": {
+      "type": "string",
+      "description": "Dealership this subscription covers"
+    },
+    "user_id": {
+      "type": "string",
+      "description": "User who pays for this subscription"
+    },
+    "plan": {
+      "type": "string",
+      "enum": [
+        "dealer",
+        "individual"
+      ],
+      "description": "Subscription plan: dealer (team) or individual (solo)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "past_due",
+        "canceled",
+        "trialing",
+        "incomplete"
+      ],
+      "description": "Stripe subscription status"
+    },
+    "stripe_customer_id": {
+      "type": "string",
+      "description": "Stripe customer ID"
+    },
+    "stripe_subscription_id": {
+      "type": "string",
+      "description": "Stripe subscription ID"
+    },
+    "price_id": {
+      "type": "string",
+      "description": "Stripe price ID subscribed to"
+    },
+    "current_period_end": {
+      "type": "string",
+      "description": "ISO date when the current billing period ends"
+    }
+  },
+  "required": [
+    "user_id",
+    "plan",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.dealership_id": "{{user.dealership_id}}"
+            }
+          ]
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

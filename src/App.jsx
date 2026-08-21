@@ -12,7 +12,8 @@ import ScrollToTop from './components/ScrollToTop';
 import { lazy, Suspense } from 'react';
 import Layout from './components/Layout';
 import AutoLinkMember from './components/AutoLinkMember';
-import DealershipSetup from './components/DealershipSetup';
+import CheckoutSuccess from './pages/CheckoutSuccess';
+import CheckoutCancel from './pages/CheckoutCancel';
 import JoinDealership from './components/JoinDealership';
 const TeamManagement = lazy(() => import('./pages/TeamManagement'));
 const AttackPlanBoard = lazy(() => import('./pages/AttackPlanBoard'));
@@ -83,19 +84,16 @@ const AuthenticatedApp = () => {
     );
   }
 
-  // Admin users who haven't set up their dealership yet
-  if (user && user.role === "admin" && !user.dealership_id) {
-    return (
-      <DealershipSetup
-        user={user}
-        onComplete={(dealership) => setUser({ ...user, dealership_id: dealership.id })}
-      />
-    );
+  // Stripe checkout return routes (rendered before onboarding gating)
+  if (typeof window !== 'undefined') {
+    const p = window.location.pathname;
+    if (p === '/checkout/success') return <CheckoutSuccess />;
+    if (p === '/checkout/cancel') return <CheckoutCancel />;
   }
 
-  // Non-admin users who haven't been linked to a team member yet:
-  // auto-link by matching their login email to a TeamMember record.
-  if (user && user.role !== "admin" && !user.salesperson_name) {
+  // Anyone not yet on a dealership/team → auto-link by verified email,
+  // otherwise choose a paid plan (dealer or individual).
+  if (!user.dealership_id && !user.salesperson_name) {
     return <AutoLinkMember user={user} setUser={setUser} />;
   }
 
