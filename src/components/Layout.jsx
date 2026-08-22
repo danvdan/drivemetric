@@ -1,5 +1,5 @@
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
-import { ClipboardList, LayoutDashboard, Brain, DollarSign, User, ChevronLeft, Users, Target } from "lucide-react";
+import { ClipboardList, LayoutDashboard, Brain, DollarSign, User, ChevronLeft, Users, Target, Building2 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import PageTransition from "@/components/PageTransition";
 import { useTabHistory } from "@/hooks/useTabHistory";
@@ -29,7 +29,9 @@ export default function Layout() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
-  const navItems = isAdmin ? adminNav : userNav;
+  const navItems = isAdmin
+    ? (user?.is_platform_owner ? [{ path: "/admin", label: "Platform", icon: Building2 }, ...adminNav] : adminNav)
+    : userNav;
 
   const tabRoots = navItems.map((n) => n.path);
   const { activeTab, handleTabPress } = useTabHistory(tabRoots);

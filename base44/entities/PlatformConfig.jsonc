@@ -1,0 +1,56 @@
+{
+  "name": "PlatformConfig",
+  "type": "object",
+  "properties": {
+    "dealer_price_id": {
+      "type": "string",
+      "description": "Active Stripe price ID for the Dealer plan"
+    },
+    "individual_price_id": {
+      "type": "string",
+      "description": "Active Stripe price ID for the Individual plan"
+    },
+    "dealer_product_id": {
+      "type": "string",
+      "description": "Stripe product ID for the Dealer plan"
+    },
+    "individual_product_id": {
+      "type": "string",
+      "description": "Stripe product ID for the Individual plan"
+    },
+    "dealer_amount": {
+      "type": "number",
+      "description": "Current Dealer monthly price in whole dollars"
+    },
+    "individual_amount": {
+      "type": "number",
+      "description": "Current Individual monthly price in whole dollars"
+    }
+  },
+  "required": [
+    "dealer_price_id",
+    "individual_price_id"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "is_platform_owner": true
+      }
+    },
+    "read": {
+      "user_condition": {
+        "is_platform_owner": true
+      }
+    },
+    "update": {
+      "user_condition": {
+        "is_platform_owner": true
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "is_platform_owner": true
+      }
+    }
+  }
+}

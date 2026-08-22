@@ -23,7 +23,13 @@ export default async function(req) {
     if (plan === 'dealer' && !name) return Response.json({ error: 'Dealership name is required' }, { status: 400 });
     if (plan === 'individual' && !managerName) return Response.json({ error: 'Your name is required' }, { status: 400 });
 
-    const priceId = secrets.get(plan === 'dealer' ? 'STRIPE_PRICE_DEALER' : 'STRIPE_PRICE_INDIVIDUAL');
+    let priceId = '';
+    try {
+      const cfgList = await base44.asServiceRole.entities.PlatformConfig.list('-created_date', 1);
+      const cfg = cfgList && cfgList[0];
+      if (cfg) priceId = plan === 'dealer' ? cfg.dealer_price_id : cfg.individual_price_id;
+    } catch (_) { /* fall back to secret */ }
+    if (!priceId) priceId = secrets.get(plan === 'dealer' ? 'STRIPE_PRICE_DEALER' : 'STRIPE_PRICE_INDIVIDUAL');
     if (!priceId) return Response.json({ error: 'Pricing is not configured' }, { status: 500 });
 
     const sk = secrets.get('STRIPE_SECRET_KEY') || Deno.env.get('STRIPE_SECRET_KEY');

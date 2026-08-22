@@ -17,6 +17,7 @@ import CheckoutCancel from './pages/CheckoutCancel';
 import JoinDealership from './components/JoinDealership';
 const TeamManagement = lazy(() => import('./pages/TeamManagement'));
 const AttackPlanBoard = lazy(() => import('./pages/AttackPlanBoard'));
+const PlatformDashboard = lazy(() => import('./pages/PlatformDashboard'));
 
 // Eagerly loaded (needed before auth resolves)
 import Login from './pages/Login';
@@ -105,6 +106,7 @@ const AuthenticatedApp = () => {
       <Route path="/register" element={<Navigate to="/" replace />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/admin" element={user?.is_platform_owner ? <Suspense fallback={<PageLoader />}><PlatformDashboard /></Suspense> : <Navigate to="/" replace />} />
       <Route element={<Layout />}>
         <Route path="/" element={<Suspense fallback={<PageLoader />}>{user?.role === "admin" ? <Dashboard /> : <Navigate to="/my-dashboard" replace />}</Suspense>} />
         <Route path="/submit" element={<Suspense fallback={<PageLoader />}><SubmissionForm /></Suspense>} />

@@ -17,6 +17,11 @@
     "dealership_id": {
       "type": "string",
       "description": "ID of the dealership this user belongs to"
+    },
+    "is_platform_owner": {
+      "type": "boolean",
+      "default": false,
+      "description": "Grants access to the private platform owner console (company metrics, user management, billing)"
     }
   }
 }
