@@ -33,7 +33,7 @@
       }
     },
     "read": {
-      "id": "{{user.dealership_id}}"
+      "id": "{{user.data.dealership_id}}"
     },
     "update": {
       "$and": [
@@ -43,7 +43,7 @@
           }
         },
         {
-          "id": "{{user.dealership_id}}"
+          "id": "{{user.data.dealership_id}}"
         }
       ]
     },
@@ -55,7 +55,7 @@
           }
         },
         {
-          "id": "{{user.dealership_id}}"
+          "id": "{{user.data.dealership_id}}"
         }
       ]
     }
