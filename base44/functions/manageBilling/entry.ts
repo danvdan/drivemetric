@@ -6,8 +6,8 @@ import { secrets } from 'base44:runtime';
  * Actions: list_subscriptions (default), list_prices, update_price, cancel, refund.
  */
 const STRIPE_VERSION = '2025-10-29.clover';
-const DEALER_PRODUCT = 'prod_V796ebXsVXPHYH';
-const INDIVIDUAL_PRODUCT = 'prod_V796IPg5di2AqB';
+const DEALER_PRODUCT = 'prod_V7wM5D8aB4mNPz';
+const INDIVIDUAL_PRODUCT = 'prod_V7wMLxnA53MF79';
 
 function sk(headers) {
   return { Authorization: `Bearer ${secrets.get('STRIPE_SECRET_KEY') || Deno.env.get('STRIPE_SECRET_KEY')}`, 'Stripe-Version': STRIPE_VERSION, ...headers };
