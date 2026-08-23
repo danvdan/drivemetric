@@ -70,7 +70,7 @@
               }
             },
             {
-              "data.dealership_id": "{{user.dealership_id}}"
+              "data.dealership_id": "{{user.data.dealership_id}}"
             }
           ]
         }
