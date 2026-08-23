@@ -50,7 +50,7 @@
           }
         },
         {
-          "data.dealership_id": "{{user.dealership_id}}"
+          "data.dealership_id": "{{user.data.dealership_id}}"
         }
       ]
     },
@@ -60,7 +60,7 @@
           "data.user_id": "{{user.id}}"
         },
         {
-          "data.team_member_name": "{{user.salesperson_name}}"
+          "data.team_member_name": "{{user.data.salesperson_name}}"
         },
         {
           "$and": [
@@ -70,7 +70,7 @@
               }
             },
             {
-              "data.dealership_id": "{{user.dealership_id}}"
+              "data.dealership_id": "{{user.data.dealership_id}}"
             }
           ]
         }
@@ -82,7 +82,7 @@
           "data.user_id": "{{user.id}}"
         },
         {
-          "data.team_member_name": "{{user.salesperson_name}}"
+          "data.team_member_name": "{{user.data.salesperson_name}}"
         },
         {
           "$and": [
@@ -92,7 +92,7 @@
               }
             },
             {
-              "data.dealership_id": "{{user.dealership_id}}"
+              "data.dealership_id": "{{user.data.dealership_id}}"
             }
           ]
         }
@@ -106,7 +106,7 @@
           }
         },
         {
-          "data.dealership_id": "{{user.dealership_id}}"
+          "data.dealership_id": "{{user.data.dealership_id}}"
         }
       ]
     }
