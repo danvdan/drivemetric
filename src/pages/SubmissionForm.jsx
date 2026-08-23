@@ -221,6 +221,7 @@ export default function SubmissionForm() {
         ...form,
         salesperson: effectiveSalesperson,
         user_id: targetUserId,
+        dealership_id: user?.dealership_id,
         callsMade: Number(form.callsMade) || 0,
         testDrives: Number(form.testDrives) || 0,
         appointmentsBooked: Number(form.appointmentsBooked) || 0,
