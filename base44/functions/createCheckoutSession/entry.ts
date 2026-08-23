@@ -52,7 +52,12 @@ export default async function(req) {
     params.append('metadata[city]', city);
     params.append('metadata[province]', province);
     params.append('metadata[managerName]', managerName);
+    // 14-day free trial: billing starts only after the trial ends.
+    const trialEnd = Math.floor(Date.now() / 1000) + 14 * 24 * 60 * 60;
+    params.append('subscription_data[trial_end]', String(trialEnd));
     params.append('subscription_data[metadata][base44_app_id]', appId);
+    // Let users redeem any active Stripe promotion/coupon code on the checkout page.
+    params.append('allow_promotion_codes', 'true');
 
     const res = await fetch('https://api.stripe.com/v1/checkout/sessions', {
       method: 'POST',
