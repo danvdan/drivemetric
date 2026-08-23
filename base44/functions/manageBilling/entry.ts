@@ -41,12 +41,13 @@ export default async function(req) {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    if (!user.is_platform_owner) return Response.json({ error: 'Forbidden' }, { status: 403 });
 
     const appId = Deno.env.get('BASE44_APP_ID') || '';
     const body = await req.json().catch(() => ({}));
     const action = body.action || 'list_subscriptions';
 
+    // Public: any logged-in user can read the active plan prices (shown on the
+    // pricing page). All other actions are platform-owner only.
     if (action === 'list_prices') {
       const cfg = await ensureConfig(base44);
       return Response.json({
@@ -54,6 +55,8 @@ export default async function(req) {
         individual: { priceId: cfg.individual_price_id, productId: cfg.individual_product_id, amount: cfg.individual_amount },
       });
     }
+
+    if (!user.is_platform_owner) return Response.json({ error: 'Forbidden' }, { status: 403 });
 
     if (action === 'update_price') {
       const plan = body.plan === 'individual' ? 'individual' : 'dealer';

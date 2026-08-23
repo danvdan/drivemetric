@@ -1,12 +1,13 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Store, User, Loader2, Shield } from "lucide-react";
 
-const DEALER_PRICE = "$199";
-const INDIVIDUAL_PRICE = "$29";
+// Defaults match the live Stripe prices; overwritten by the platform config
+// so the page never shows a stale price after an edit in the Billing panel.
+const fmt = (cents) => `$${Math.round(cents / 100)}`;
 
 /**
  * Self-serve paid onboarding. New users who weren't auto-linked to an existing
@@ -24,6 +25,20 @@ export default function Pricing({ user }) {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [dealerPrice, setDealerPrice] = useState("$199");
+  const [individualPrice, setIndividualPrice] = useState("$29");
+
+  // Pull the live configured prices so the page matches what Stripe will charge.
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await base44.functions.invoke("manageBilling", { action: "list_prices" });
+        const d = res?.data || res;
+        if (d?.dealer?.amount) setDealerPrice(fmt(d.dealer.amount));
+        if (d?.individual?.amount) setIndividualPrice(fmt(d.individual.amount));
+      } catch (_) { /* keep defaults */ }
+    })();
+  }, []);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -77,7 +92,7 @@ export default function Pricing({ user }) {
               <div className="font-bold text-lg">Dealership</div>
             </div>
             <div className="text-3xl font-black">
-              {DEALER_PRICE}
+              {dealerPrice}
               <span className="text-base font-medium text-slate-400">/mo</span>
             </div>
             <ul className="mt-3 space-y-1 text-sm text-slate-600">
@@ -101,7 +116,7 @@ export default function Pricing({ user }) {
               <div className="font-bold text-lg">Individual</div>
             </div>
             <div className="text-3xl font-black">
-              {INDIVIDUAL_PRICE}
+              {individualPrice}
               <span className="text-base font-medium text-slate-400">/mo</span>
             </div>
             <ul className="mt-3 space-y-1 text-sm text-slate-600">
@@ -176,7 +191,7 @@ export default function Pricing({ user }) {
                 <Loader2 className="w-4 h-4 animate-spin" /> Redirecting to checkout…
               </>
             ) : (
-              `Subscribe & Pay (${plan === "dealer" ? DEALER_PRICE : INDIVIDUAL_PRICE}/mo)`
+              `Subscribe & Pay (${plan === "dealer" ? dealerPrice : individualPrice}/mo)`
             )}
           </Button>
           <div className="flex items-center justify-center gap-1.5 text-xs text-slate-400">
