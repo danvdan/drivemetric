@@ -54,12 +54,12 @@
           }
         },
         {
-          "data.dealership_id": "{{user.dealership_id}}"
+          "data.dealership_id": "{{user.data.dealership_id}}"
         }
       ]
     },
     "read": {
-      "data.dealership_id": "{{user.dealership_id}}"
+      "data.dealership_id": "{{user.data.dealership_id}}"
     },
     "update": {
       "$and": [
@@ -69,7 +69,7 @@
           }
         },
         {
-          "data.dealership_id": "{{user.dealership_id}}"
+          "data.dealership_id": "{{user.data.dealership_id}}"
         }
       ]
     },
@@ -81,7 +81,7 @@
           }
         },
         {
-          "data.dealership_id": "{{user.dealership_id}}"
+          "data.dealership_id": "{{user.data.dealership_id}}"
         }
       ]
     }
