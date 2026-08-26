@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
 
     const recent = all.filter(s =>
       s.date >= cutoffStr &&
-      (!dealershipId || s.dealership_id === dealershipId || !s.dealership_id)
+      s.dealership_id === dealershipId
     );
 
     // Group by matched team member full name
@@ -87,6 +87,19 @@ Deno.serve(async (req) => {
       if (targetSalesperson && matchedName !== targetSalesperson && s.salesperson !== targetSalesperson) continue;
       if (!grouped[matchedName]) grouped[matchedName] = [];
       grouped[matchedName].push(s);
+    }
+
+    // Units sold come from non-voided CarSale records (source of truth), not soldCarToday.
+    const allSales = await base44.asServiceRole.entities.CarSale.list('-date', 500);
+    const salesByMember = {};
+    for (const sale of allSales) {
+      if (sale.voided) continue;
+      if (sale.dealership_id !== dealershipId) continue;
+      if (sale.date < cutoffStr) continue;
+      const member = matchMember(sale.salesperson);
+      if (!member) continue;
+      if (targetSalesperson && member !== targetSalesperson && sale.salesperson !== targetSalesperson) continue;
+      salesByMember[member] = (salesByMember[member] || 0) + 1;
     }
 
     const today = new Date().toISOString().split('T')[0];
@@ -107,7 +120,7 @@ Deno.serve(async (req) => {
       const totalCalls = subs.reduce((a, s) => a + (Number(s.callsMade) || 0), 0);
       const totalAppts = subs.reduce((a, s) => a + (Number(s.appointmentsBooked) || 0), 0);
       const totalDrives = subs.reduce((a, s) => a + (Number(s.testDrives) || 0), 0);
-      const totalSold = subs.filter(s => s.soldCarToday).length;
+      const totalSold = salesByMember[salesperson] || 0;
       const daysActive = last7.length;
       const checklistPct = subs.length > 0
         ? Math.round((subs.filter(s => s.tasksCompleted).length / subs.length) * 100)

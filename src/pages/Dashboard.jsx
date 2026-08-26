@@ -38,6 +38,10 @@ function getWeekRange(dateStr) {
   return { start: localDateString(mon), end: localDateString(sun) };
 }
 
+function firstNameKey(name) {
+  return (name || "").split(" ")[0].toLowerCase();
+}
+
 function StatCard({ title, value, icon, color = "text-slate-700" }) {
   return (
     <Card>
@@ -127,7 +131,7 @@ export default function Dashboard() {
     queryKey: ["carSales", "month", monthStart],
     queryFn: async () => {
       const all = await base44.entities.CarSale.list("-date", 500);
-      return all.filter((s) => !s.voided && s.date >= monthStart && (s.dealership_id === user?.dealership_id || !s.dealership_id));
+      return all.filter((s) => !s.voided && s.date >= monthStart && s.dealership_id === user?.dealership_id);
     },
   });
 
@@ -135,11 +139,44 @@ export default function Dashboard() {
     queryKey: ["endOfDaySubmissions", "month", monthStart],
     queryFn: async () => {
       const all = await base44.entities.EndOfDaySubmission.list("-date", 500);
-      return all.filter((s) => s.date >= monthStart && (s.dealership_id === user?.dealership_id || !s.dealership_id));
+      return all.filter((s) => s.date >= monthStart && s.dealership_id === user?.dealership_id);
     },
   });
 
+  // Non-voided CarSale records are the source of truth for units sold.
+  const { data: dailySales = [] } = useQuery({
+    queryKey: ["carSales", "day", selectedDate],
+    queryFn: async () => {
+      const all = await base44.entities.CarSale.list("-date", 500);
+      return all.filter((s) => !s.voided && s.date === selectedDate && s.dealership_id === user?.dealership_id);
+    },
+  });
 
+  const { data: weekSales = [] } = useQuery({
+    queryKey: ["carSales", "week", weekRange.start, weekRange.end],
+    queryFn: async () => {
+      const all = await base44.entities.CarSale.list("-date", 500);
+      return all.filter((s) => !s.voided && s.date >= weekRange.start && s.date <= weekRange.end && s.dealership_id === user?.dealership_id);
+    },
+  });
+
+  const dailySalesByFirst = useMemo(() => {
+    const m = {};
+    dailySales.forEach((s) => { const k = firstNameKey(s.salesperson); m[k] = (m[k] || 0) + 1; });
+    return m;
+  }, [dailySales]);
+
+  const weekSalesByFirst = useMemo(() => {
+    const m = {};
+    weekSales.forEach((s) => { const k = firstNameKey(s.salesperson); m[k] = (m[k] || 0) + 1; });
+    return m;
+  }, [weekSales]);
+
+  const weekSaleDaySet = useMemo(() => {
+    const s = new Set();
+    weekSales.forEach((sale) => { s.add(`${firstNameKey(sale.salesperson)}|${sale.date}`); });
+    return s;
+  }, [weekSales]);
 
   const { names: SALESPEOPLE, members } = useTeamMembers();
 
@@ -161,15 +198,13 @@ export default function Dashboard() {
 
   const filteredSalespeople = SALESPEOPLE;
 
-  const totals = useMemo(() => filteredDailySubs.reduce(
-    (acc, s) => ({
-      calls: acc.calls + (Number(s.callsMade) || 0),
-      drives: acc.drives + (Number(s.testDrives) || 0),
-      appts: acc.appts + (Number(s.appointmentsBooked) || 0),
-      sold: acc.sold + (s.soldCarToday ? 1 : 0),
-    }),
-    { calls: 0, drives: 0, appts: 0, sold: 0 }
-  ), [filteredDailySubs]);
+  // Units sold today come from non-voided CarSale records, not the soldCarToday flag.
+  const totals = useMemo(() => ({
+    calls: filteredDailySubs.reduce((a, s) => a + (Number(s.callsMade) || 0), 0),
+    drives: filteredDailySubs.reduce((a, s) => a + (Number(s.testDrives) || 0), 0),
+    appts: filteredDailySubs.reduce((a, s) => a + (Number(s.appointmentsBooked) || 0), 0),
+    sold: dailySales.length,
+  }), [filteredDailySubs, dailySales]);
 
   const weeklyApptChart = useMemo(() => {
     const map = {};
@@ -191,17 +226,20 @@ export default function Dashboard() {
       map[s.salesperson].callsMade += Number(s.callsMade) || 0;
       map[s.salesperson].testDrives += Number(s.testDrives) || 0;
       map[s.salesperson].days += 1;
-      if (s.soldCarToday) map[s.salesperson].cars += 1;
       map[s.salesperson].totalScore += Number(s.score) || 0;
       if (s.dailySalesGoal > 0) {
         map[s.salesperson].goalSet += 1;
-        if (s.soldCarToday) map[s.salesperson].goalDays += 1;
+        if (weekSaleDaySet.has(`${firstNameKey(s.salesperson)}|${s.date}`)) map[s.salesperson].goalDays += 1;
       }
     });
+    // Units sold this week come from non-voided CarSale records (first-name matched).
+    for (const [name, d] of Object.entries(map)) {
+      d.cars = weekSalesByFirst[firstNameKey(name)] || 0;
+    }
     return Object.entries(map)
       .map(([name, d]) => ({ name, ...d }))
       .sort((a, b) => b.totalScore - a.totalScore);
-  }, [filteredWeekSubs]);
+  }, [filteredWeekSubs, weekSalesByFirst, weekSaleDaySet]);
 
   if (user && user.role !== "admin") return <Navigate to="/my-dashboard" replace />;
 
@@ -311,7 +349,7 @@ export default function Dashboard() {
               <CardHeader><CardTitle className="text-base">🎯 Pace to Target</CardTitle></CardHeader>
               <CardContent className="space-y-4">
                 {filteredDailySubs.filter((s) => s.dailySalesGoal > 0).map((s) => {
-                  const sold = s.soldCarToday ? 1 : 0;
+                  const sold = dailySalesByFirst[firstNameKey(s.salesperson)] || 0;
                   const goal = Number(s.dailySalesGoal) || 1;
                   const pct = Math.min(100, Math.round((sold / goal) * 100));
                   return (

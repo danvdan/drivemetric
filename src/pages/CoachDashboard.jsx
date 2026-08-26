@@ -29,7 +29,7 @@ export default function CoachDashboard() {
     queryKey: ["salespersonInsights"],
     queryFn: async () => {
       const all = await base44.entities.SalespersonInsight.list("-generatedDate", 50);
-      return all.filter(i => !user?.dealership_id || i.dealership_id === user.dealership_id);
+      return all.filter(i => i.dealership_id === user.dealership_id);
     },
   });
 

@@ -12,7 +12,7 @@ export default function AuthLayout({ title, subtitle, footer, children }) {
           <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center">
             <span className="text-white font-black text-base">D</span>
           </div>
-          <span className="font-black text-lg tracking-tight">DailyCheckout</span>
+          <span className="font-black text-lg tracking-tight">DriveMetric</span>
         </div>
 
         <div className="space-y-5">
@@ -41,7 +41,7 @@ export default function AuthLayout({ title, subtitle, footer, children }) {
           <div className="w-8 h-8 rounded-xl bg-black flex items-center justify-center">
             <span className="text-white font-black text-sm">D</span>
           </div>
-          <span className="font-black text-lg tracking-tight">DailyCheckout</span>
+          <span className="font-black text-lg tracking-tight">DriveMetric</span>
         </div>
 
         <div className="w-full max-w-sm">

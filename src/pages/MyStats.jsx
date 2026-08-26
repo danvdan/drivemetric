@@ -302,7 +302,7 @@ export default function MyStats() {
 
       {/* MTD Stats */}
       <div className="grid grid-cols-2 gap-3">
-        <StatCard title="Cars Sold MTD" value={totals.sold} icon={<Car className="w-8 h-8" />} color="text-green-700" />
+        <StatCard title="Cars Sold MTD" value={monthSales} icon={<Car className="w-8 h-8" />} color="text-green-700" />
         <StatCard title="Avg Daily Score" value={avgScore} icon={<ClipboardCheck className="w-8 h-8" />} />
         <StatCard title="Calls MTD" value={totals.calls} icon={<Phone className="w-8 h-8" />} />
         <StatCard title="Appts MTD" value={totals.appts} icon={<CalendarCheck className="w-8 h-8" />} />

@@ -47,7 +47,7 @@ export default function Layout() {
       {/* Desktop top nav */}
       <nav className="hidden sm:block bg-white dark:bg-slate-800 border-b dark:border-slate-700 sticky top-0 z-20 shadow-sm select-none">
         <div className="max-w-3xl mx-auto px-4 flex items-center gap-1 h-14">
-          <span className="font-black text-base mr-4 dark:text-white">DailyCheckout</span>
+          <span className="font-black text-base mr-4 dark:text-white">DriveMetric</span>
           {navItems.filter((n) => n.path !== "/profile").map(({ path, label, icon: Icon }) => (
             <Link
               key={path}
@@ -94,7 +94,7 @@ export default function Layout() {
             <span className="absolute left-1/2 -translate-x-1/2 font-black text-sm dark:text-white">{subRouteLabel}</span>
           </>
         ) : (
-          <span className="font-black text-base dark:text-white px-2">DailyCheckout</span>
+          <span className="font-black text-base dark:text-white px-2">DriveMetric</span>
         )}
       </header>
 
@@ -111,7 +111,7 @@ export default function Layout() {
       {/* Footer links */}
       <footer className="hidden sm:block border-t bg-white dark:bg-slate-800 py-3">
         <div className="max-w-3xl mx-auto px-4 flex items-center gap-4 text-xs text-slate-400">
-          <span className="font-black text-slate-600 dark:text-slate-300">DailyCheckout</span>
+          <span className="font-black text-slate-600 dark:text-slate-300">DriveMetric</span>
           <Link to="/about" className="hover:text-slate-700 dark:hover:text-slate-200 transition-colors">About</Link>
           <Link to="/contact" className="hover:text-slate-700 dark:hover:text-slate-200 transition-colors">Contact</Link>
         </div>

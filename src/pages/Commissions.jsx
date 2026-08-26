@@ -49,7 +49,7 @@ export default function Commissions() {
       // Non-admins: RLS already scopes to their own sales — no dealership filter needed.
       // Admins: filter to their dealership (including legacy sales with no dealership_id).
       return all.filter((s) => s.date >= start && s.date <= end && !s.voided &&
-        (isAdmin ? (s.dealership_id === user?.dealership_id || !s.dealership_id) : true));
+        (isAdmin ? s.dealership_id === user?.dealership_id : true));
     },
   });
 

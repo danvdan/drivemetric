@@ -26,11 +26,35 @@ function FunnelStep({ label, value, pct, isFirst }) {
 }
 
 export default function InsightsTab({ last7Subs }) {
+  const last7Start = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 6);
+    return d.toISOString().split("T")[0];
+  }, []);
+
   const last30Start = useMemo(() => {
     const d = new Date();
     d.setDate(d.getDate() - 29);
     return d.toISOString().split("T")[0];
   }, []);
+
+  // Units sold come from non-voided CarSale records (source of truth).
+  const { data: last7Sales = [] } = useQuery({
+    queryKey: ["carSales", "last7", "insights"],
+    queryFn: async () => {
+      const all = await base44.entities.CarSale.list("-date", 500);
+      return all.filter((s) => !s.voided && s.date >= last7Start);
+    },
+  });
+
+  const last7SalesByFirst = useMemo(() => {
+    const m = {};
+    last7Sales.forEach((s) => {
+      const k = (s.salesperson || "").split(" ")[0].toLowerCase();
+      m[k] = (m[k] || 0) + 1;
+    });
+    return m;
+  }, [last7Sales]);
 
   const { data: last30Subs = [] } = useQuery({
     queryKey: ["endOfDaySubmissions", "last30"],
@@ -45,9 +69,9 @@ export default function InsightsTab({ last7Subs }) {
     const calls = last7Subs.reduce((a, s) => a + (Number(s.callsMade) || 0), 0);
     const appts = last7Subs.reduce((a, s) => a + (Number(s.appointmentsBooked) || 0), 0);
     const drives = last7Subs.reduce((a, s) => a + (Number(s.testDrives) || 0), 0);
-    const sold = last7Subs.filter((s) => s.soldCarToday).length;
+    const sold = last7Sales.length;
     return { calls, appts, drives, sold };
-  }, [last7Subs]);
+  }, [last7Subs, last7Sales]);
 
   // Efficiency table per person (last 7 days)
   const efficiencyData = useMemo(() => {
@@ -57,14 +81,17 @@ export default function InsightsTab({ last7Subs }) {
       map[s.salesperson].calls += Number(s.callsMade) || 0;
       map[s.salesperson].appts += Number(s.appointmentsBooked) || 0;
       map[s.salesperson].drives += Number(s.testDrives) || 0;
-      if (s.soldCarToday) map[s.salesperson].sold += 1;
     });
+    // Fill sold from non-voided CarSale records (first-name matched).
+    for (const p of Object.values(map)) {
+      p.sold = last7SalesByFirst[(p.name || "").split(" ")[0].toLowerCase()] || 0;
+    }
     return Object.values(map).map((p) => ({
       ...p,
       apptRate: p.calls > 0 ? Math.round((p.appts / p.calls) * 100) : 0,
       driveRate: p.appts > 0 ? Math.round((p.drives / p.appts) * 100) : 0,
     })).sort((a, b) => b.apptRate - a.apptRate);
-  }, [last7Subs]);
+  }, [last7Subs, last7SalesByFirst]);
 
   // Checklist weak spots (last 30 days)
   const checklistStats = useMemo(() => {
