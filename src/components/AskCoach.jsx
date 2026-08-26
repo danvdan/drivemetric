@@ -7,10 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Brain, Send, Sparkles, RefreshCw } from "lucide-react";
 
 const QUICK_PROMPTS = [
-  "How can I close more deals?",
-  "What should I focus on tomorrow?",
-  "How do I handle price objections?",
-  "Am I on pace for my goal?",
+  "What should I do right now?",
+  "Why am I behind?",
+  "Help me with an objection",
+  "How do I get another appointment?",
+  "Am I on pace?",
+  "What should I do tomorrow?",
 ];
 
 export default function AskCoach({ repName }) {
@@ -97,7 +99,7 @@ Give a direct, specific, actionable answer. Use their real numbers to make it pe
     <div className="space-y-2">
       <div className="flex items-center gap-2 px-1">
         <Brain className="w-5 h-5 text-yellow-500" />
-        <h2 className="text-sm font-black text-slate-700 uppercase tracking-wide">Ask Your AI Coach</h2>
+        <h2 className="text-sm font-black text-slate-700 uppercase tracking-wide">Ask Coach</h2>
       </div>
 
       <Card className="border-yellow-200 bg-gradient-to-b from-yellow-50/50 to-white">

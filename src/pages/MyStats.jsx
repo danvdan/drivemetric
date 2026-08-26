@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
@@ -18,6 +19,8 @@ import CoachInsightCard from "@/components/CoachInsightCard";
 import CoachingNotifications from "@/components/CoachingNotifications";
 import AttackPlanFeedback from "@/components/AttackPlanFeedback";
 import AskCoach from "@/components/AskCoach";
+import TodaysMove from "@/components/TodaysMove";
+import DailyTargetStrip from "@/components/DailyTargetStrip";
 import ErrorBoundary from "@/components/ErrorBoundary";
 
 import { localDateString } from "@/lib/localDate";
@@ -55,11 +58,13 @@ function getSalespersonName(user) {
 
 export default function MyStats() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const repName = getSalespersonName(user);
   const [selectedSub, setSelectedSub] = useState(null);
   const [showAll, setShowAll] = useState(false);
   const [generatingInsight, setGeneratingInsight] = useState(false);
+  const askCoachRef = useRef(null);
 
   const handleRefresh = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: ["mySubmissions"] });
@@ -147,14 +152,53 @@ export default function MyStats() {
       calls: acc.calls + (Number(s.callsMade) || 0),
       drives: acc.drives + (Number(s.testDrives) || 0),
       appts: acc.appts + (Number(s.appointmentsBooked) || 0),
-      sold: acc.sold + (s.soldCarToday ? 1 : 0),
       days: acc.days + 1,
       totalScore: acc.totalScore + (Number(s.score) || 0),
     }),
-    { calls: 0, drives: 0, appts: 0, sold: 0, days: 0, totalScore: 0 }
+    { calls: 0, drives: 0, appts: 0, days: 0, totalScore: 0 }
   ), [monthSubs]);
 
   const avgScore = totals.days > 0 ? Math.round(totals.totalScore / totals.days) : 0;
+
+  // Context for TODAY'S MOVE — everything the AI coach needs in one object
+  const todaysMoveContext = useMemo(() => {
+    const lastPlan = allSubs.find(s => s.tomorrowAttackPlan)?.tomorrowAttackPlan || "";
+    const lastObjection = allSubs.find(s => s.objections)?.objections || "";
+    const coachingSummary = myInsight ? `${myInsight.headline || ""} ${myInsight.coachingTip || ""}`.trim() : "";
+    const managerFeedback = todaySub?.managerReply || "";
+    const pacePct = monthlyGoal > 0 && daysElapsed > 0
+      ? Math.round((monthSales / (monthlyGoal * daysElapsed / totalDays)) * 100)
+      : 0;
+    return {
+      repName,
+      todayCalls: Number(todaySub?.callsMade) || 0,
+      todayAppts: Number(todaySub?.appointmentsBooked) || 0,
+      todayDrives: Number(todaySub?.testDrives) || 0,
+      todayScore: todaySub?.score ?? null,
+      checkoutComplete: !!todaySub,
+      dailyCallGoal: teamMember?.daily_call_goal || 0,
+      dailyApptGoal: teamMember?.daily_appointment_goal || 0,
+      dailyDriveGoal: teamMember?.daily_test_drive_goal || 0,
+      minDailyScore: teamMember?.minimum_daily_score || 0,
+      monthSales,
+      monthlyGoal,
+      pacePct,
+      daysElapsed,
+      totalDays,
+      lastPlan,
+      lastObjection,
+      coachingSummary,
+      managerFeedback,
+    };
+  }, [allSubs, myInsight, todaySub, teamMember, repName, monthSales, monthlyGoal, daysElapsed, totalDays]);
+
+  const handleStartAttack = useCallback(() => {
+    if (!todaySub) {
+      navigate("/submit");
+      return;
+    }
+    askCoachRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [todaySub, navigate]);
 
   const celebratedRef = useRef(new Set());
   const firstDataLoad = useRef(true);
@@ -223,16 +267,16 @@ export default function MyStats() {
   }
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className="space-y-4 pb-16">
       <PullToRefreshIndicator pullY={pullY} triggered={triggered} />
 
       {/* Header */}
-      <div className="bg-black text-white rounded-2xl p-6 shadow-lg">
+      <div className="bg-black text-white rounded-2xl p-5 shadow-lg">
         <div className="flex items-center gap-3">
-          <ClipboardCheck className="w-8 h-8" />
+          <ClipboardCheck className="w-7 h-7" />
           <div>
-            <h1 className="text-2xl font-black">My Stats — {repName}</h1>
-            <p className="text-slate-300 text-sm">{monthLabel}</p>
+            <h1 className="text-xl font-black leading-tight">My Stats — {repName}</h1>
+            <p className="text-slate-300 text-xs">{monthLabel}</p>
           </div>
         </div>
       </div>
@@ -247,24 +291,38 @@ export default function MyStats() {
             )}
           </div>
           {!todaySub && (
-            <a href="/submit" className="bg-black text-white text-xs font-bold px-4 py-2 rounded-lg hover:bg-slate-800 transition-colors">
+            <button onClick={() => navigate("/submit")} className="bg-black text-white text-xs font-bold px-4 py-2 rounded-lg hover:bg-slate-800 transition-colors">
               Submit Now →
-            </a>
+            </button>
           )}
         </CardContent>
       </Card>
 
-      {/* Coaching Notifications */}
+      {/* 1 — TODAY'S MOVE */}
+      <ErrorBoundary fallback={<div className="bg-red-50 border border-red-300 rounded-xl p-4 text-sm font-bold text-red-700">⚠️ Today's Move unavailable</div>}>
+        <TodaysMove context={todaysMoveContext} onStart={handleStartAttack} />
+      </ErrorBoundary>
+
+      {/* 2 — DAILY TARGET STRIP */}
+      <DailyTargetStrip
+        todayCalls={Number(todaySub?.callsMade) || 0}
+        todayAppts={Number(todaySub?.appointmentsBooked) || 0}
+        todayDrives={Number(todaySub?.testDrives) || 0}
+        monthSales={monthSales}
+        teamMember={teamMember}
+      />
+
+      {/* 3 — Coaching notifications / urgent manager feedback */}
       <ErrorBoundary fallback={<div className="bg-red-50 border border-red-300 rounded-xl p-4 text-sm font-bold text-red-700">⚠️ Coaching Notifications failed to load</div>}>
         <CoachingNotifications repName={repName} />
       </ErrorBoundary>
 
-      {/* AI Coach Insight */}
+      {/* 4 — COACH'S READ */}
       <div className="space-y-2">
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2">
             <Brain className="w-5 h-5 text-yellow-500" />
-            <h2 className="text-sm font-black text-slate-700 uppercase tracking-wide">Your AI Coach</h2>
+            <h2 className="text-sm font-black text-slate-700 uppercase tracking-wide">Coach's Read</h2>
           </div>
           <button
             onClick={generateMyInsight}
@@ -290,25 +348,19 @@ export default function MyStats() {
         )}
       </div>
 
-      {/* Attack Plan Feedback */}
+      {/* 5 — ATTACK PLAN */}
       <ErrorBoundary fallback={<div className="bg-red-50 border border-red-300 rounded-xl p-4 text-sm font-bold text-red-700">⚠️ Attack Plan Feedback failed to load</div>}>
-        <AttackPlanFeedback repName={repName} />
+        <AttackPlanFeedback repName={repName} todaySub={todaySub} />
       </ErrorBoundary>
 
-      {/* Ask Your AI Coach */}
-      <ErrorBoundary fallback={<div className="bg-red-50 border border-red-300 rounded-xl p-4 text-sm font-bold text-red-700">⚠️ Ask Coach failed to load</div>}>
-        <AskCoach repName={repName} />
-      </ErrorBoundary>
-
-      {/* MTD Stats */}
-      <div className="grid grid-cols-2 gap-3">
-        <StatCard title="Cars Sold MTD" value={monthSales} icon={<Car className="w-8 h-8" />} color="text-green-700" />
-        <StatCard title="Avg Daily Score" value={avgScore} icon={<ClipboardCheck className="w-8 h-8" />} />
-        <StatCard title="Calls MTD" value={totals.calls} icon={<Phone className="w-8 h-8" />} />
-        <StatCard title="Appts MTD" value={totals.appts} icon={<CalendarCheck className="w-8 h-8" />} />
+      {/* 6 — ASK COACH */}
+      <div ref={askCoachRef} id="ask-coach" className="scroll-mt-4">
+        <ErrorBoundary fallback={<div className="bg-red-50 border border-red-300 rounded-xl p-4 text-sm font-bold text-red-700">⚠️ Ask Coach failed to load</div>}>
+          <AskCoach repName={repName} />
+        </ErrorBoundary>
       </div>
 
-      {/* Gas Pedal — Pace Speedometer */}
+      {/* 7 — Monthly pace */}
       <PaceSpeedometer
         unitsSold={monthSales}
         monthlyGoal={monthlyGoal}
@@ -316,21 +368,28 @@ export default function MyStats() {
         totalDays={totalDays}
       />
 
-      {/* Sales Funnel — Calls → Test Drives → Sales */}
+      {/* 8 — Sales funnel */}
       <SuccessFunnel
         calls={monthCalls}
         testDrives={monthTestDrives}
         sales={monthSales}
       />
 
-      {/* Win Feed — sales + high-scoring checkouts */}
+      {/* 9 — Win feed */}
       <WinFeed
         sales={mySales}
         submissions={allSubs}
         maxItems={6}
       />
 
-      {/* Last 7 days chart */}
+      {/* 10 — Historical stats / reports */}
+      <div className="grid grid-cols-2 gap-3">
+        <StatCard title="Cars Sold MTD" value={monthSales} icon={<Car className="w-8 h-8" />} color="text-green-700" />
+        <StatCard title="Avg Daily Score" value={avgScore} icon={<ClipboardCheck className="w-8 h-8" />} />
+        <StatCard title="Calls MTD" value={totals.calls} icon={<Phone className="w-8 h-8" />} />
+        <StatCard title="Appts MTD" value={totals.appts} icon={<CalendarCheck className="w-8 h-8" />} />
+      </div>
+
       {last7.length > 0 && (
         <Card>
           <CardHeader><CardTitle className="text-base">Last 7 Days — Daily Score</CardTitle></CardHeader>
@@ -347,7 +406,6 @@ export default function MyStats() {
         </Card>
       )}
 
-      {/* Submissions history */}
       {allSubs.length > 0 && (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
