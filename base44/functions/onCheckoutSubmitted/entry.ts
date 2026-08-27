@@ -74,16 +74,17 @@ Generate:
       }
     });
 
-    // Save as an in-app CoachingReply so it shows as a notification on their dashboard
+    // Save as an in-app CoachingReply (only schema-defined fields) so it shows
+    // as a notification on the rep's dashboard. user_id lets the notification
+    // match reliably by id, not just by name.
     const today = new Date().toISOString().split('T')[0];
+    const tip = (coaching && (coaching.tip || coaching.subject)) || 'Reach out to your manager about today\'s roadblock before your first call tomorrow.';
     await base44.asServiceRole.entities.CoachingReply.create({
       dealership_id: callerDealership || subDealership || null,
+      user_id: submission.user_id || null,
       team_member_name: submission.salesperson,
       checkout_id: submission.id || null,
-      checkout_date: submission.date || today,
-      subject: coaching.subject,
-      message: coaching.tip,
-      coaching_type: 'objection_help',
+      message: tip,
       status: 'sent',
       sent_date: today,
     });
