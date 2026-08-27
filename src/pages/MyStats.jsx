@@ -22,6 +22,7 @@ import AskCoach from "@/components/AskCoach";
 import TodaysMove from "@/components/TodaysMove";
 import DailyTargetStrip from "@/components/DailyTargetStrip";
 import CoachingHistory from "@/components/CoachingHistory";
+import Achievements from "@/components/Achievements";
 import { formatMemoryContext } from "@/lib/coachMemory";
 import ErrorBoundary from "@/components/ErrorBoundary";
 
@@ -210,6 +211,21 @@ export default function MyStats() {
     };
   }, [allSubs, myInsight, todaySub, teamMember, repName, monthSales, monthlyGoal, daysElapsed, totalDays]);
 
+  // Achievement data — earned only from real, measurable behaviors
+  const achData = useMemo(() => ({
+    pacePct: todaysMoveContext.pacePct,
+    callsToday: Number(todaySub?.callsMade) || 0,
+    callGoal: teamMember?.daily_call_goal || 0,
+    apptsToday: Number(todaySub?.appointmentsBooked) || 0,
+    apptGoal: teamMember?.daily_appointment_goal || 0,
+    drivesToday: Number(todaySub?.testDrives) || 0,
+    driveGoal: teamMember?.daily_test_drive_goal || 0,
+    cleanSweep: !!(todaySub?.tasksCompleted && todaySub?.hotCustomersFollowedUp && todaySub?.internetLeadLogUpdated === "Yes" && (todaySub?.score || 0) >= (teamMember?.minimum_daily_score || 0)),
+    attackMode: !!todaySub?.tomorrowAttackPlan && (coachMemories.some(m => m.result_status === "achieved") || (todaySub?.score || 0) >= (teamMember?.minimum_daily_score || 0)),
+    units: monthSales,
+    goal: monthlyGoal,
+  }), [todaysMoveContext, todaySub, teamMember, coachMemories, monthSales, monthlyGoal]);
+
   const handleStartAttack = useCallback(() => {
     if (!todaySub) {
       navigate("/submit");
@@ -310,7 +326,7 @@ export default function MyStats() {
           </div>
           {!todaySub && (
             <button onClick={() => navigate("/submit")} className="bg-black text-white text-xs font-bold px-4 py-2 rounded-lg hover:bg-slate-800 transition-colors">
-              Submit Now →
+              Finish Checkout
             </button>
           )}
         </CardContent>
@@ -329,6 +345,9 @@ export default function MyStats() {
         monthSales={monthSales}
         teamMember={teamMember}
       />
+
+      {/* Achievements — earned from real behaviors */}
+      <Achievements data={achData} />
 
       {/* 3 — Coaching notifications / urgent manager feedback */}
       <ErrorBoundary fallback={<div className="bg-red-50 border border-red-300 rounded-xl p-4 text-sm font-bold text-red-700">⚠️ Coaching Notifications failed to load</div>}>
@@ -358,8 +377,8 @@ export default function MyStats() {
             <CardContent className="p-5 flex items-center gap-3">
               <Brain className="w-8 h-8 text-slate-300 shrink-0" />
               <div>
-                <div className="text-sm font-bold text-slate-700">Get your personalized AI coaching</div>
-                <div className="text-xs text-slate-400">Tap "Generate" to analyze your recent performance and get tailored coaching tips.</div>
+                <div className="text-sm font-bold text-slate-700">No coaching read yet</div>
+                <div className="text-xs text-slate-400">Complete a few daily checkouts and DriveMetric will start learning your patterns. Tap Generate for your first read.</div>
               </div>
             </CardContent>
           </Card>
@@ -471,8 +490,10 @@ export default function MyStats() {
 
       {allSubs.length === 0 && (
         <Card>
-          <CardContent className="p-6 text-center text-slate-500 text-sm">
-            No past submissions yet. Submit your first daily checkout!
+          <CardContent className="p-6 text-center space-y-2">
+            <div className="text-sm font-black text-slate-700">No checkouts yet</div>
+            <p className="text-xs text-slate-500 max-w-sm mx-auto select-text">Your first daily checkout takes 60 seconds. Finish it now and DriveMetric starts tracking your pace, wins, and coaching.</p>
+            <button onClick={() => navigate("/submit")} className="bg-black text-white text-xs font-black px-4 py-2 rounded-lg hover:bg-slate-800 transition-colors">Finish Checkout</button>
           </CardContent>
         </Card>
       )}

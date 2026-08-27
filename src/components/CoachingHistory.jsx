@@ -41,7 +41,19 @@ export default function CoachingHistory({ repName }) {
     enabled: !!repName,
   });
 
-  if (memories.length === 0) return null;
+  if (memories.length === 0) {
+    return (
+      <div className="space-y-2">
+        <div className="flex items-center gap-2 px-1">
+          <History className="w-5 h-5 text-slate-400" />
+          <h2 className="text-sm font-black text-slate-700 uppercase tracking-wide">Coaching History</h2>
+        </div>
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/50 p-5 text-center">
+          <p className="text-xs text-slate-500 leading-relaxed max-w-sm mx-auto select-text">No coaching history yet. Complete your first few daily checkouts and your coach will start tracking commitments against your real numbers.</p>
+        </div>
+      </div>
+    );
+  }
 
   const recent = memories.slice(0, 12);
 

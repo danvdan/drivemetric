@@ -611,7 +611,7 @@ export default function SubmissionForm() {
         onClick={() => save.mutate()}
         disabled={save.isPending || !canSubmit}
       >
-        {save.isPending ? "Saving..." : editingId ? "Update Submission" : "Submit Checkout"}
+        {save.isPending ? "Saving..." : editingId ? "Update Checkout" : "Finish Checkout"}
       </Button>
     </div>
   );

@@ -261,7 +261,7 @@ export default function Dashboard() {
           <ClipboardCheck className="w-8 h-8" />
           <div>
             <h1 className="text-2xl font-black">Manager Dashboard</h1>
-            <p className="text-slate-300 text-sm">Track the team's daily activity and weekly performance.</p>
+            <p className="text-slate-300 text-sm">Know the numbers. Make the move.</p>
           </div>
         </div>
       </div>
