@@ -1,0 +1,121 @@
+{
+  "name": "DailyPulse",
+  "type": "object",
+  "properties": {
+    "dealership_id": {
+      "type": "string",
+      "description": "Dealership this pulse belongs to"
+    },
+    "user_id": {
+      "type": "string",
+      "description": "User ID of the salesperson (for reliable RLS). One active pulse per dealership+user+date."
+    },
+    "salesperson": {
+      "type": "string",
+      "description": "Salesperson name (for display / manager views)"
+    },
+    "date": {
+      "type": "string",
+      "description": "Pulse date (YYYY-MM-DD)"
+    },
+    "calls": {
+      "type": "number",
+      "default": 0,
+      "description": "Live call count for the day"
+    },
+    "appointments": {
+      "type": "number",
+      "default": 0,
+      "description": "Live appointment count for the day"
+    },
+    "test_drives": {
+      "type": "number",
+      "default": 0,
+      "description": "Live test drive count for the day"
+    },
+    "fresh_customers": {
+      "type": "number",
+      "default": 0,
+      "description": "Fresh in-house customers talked to"
+    },
+    "units_sold": {
+      "type": "number",
+      "default": 0,
+      "description": "Units sold today (synced from non-voided CarSale records \u2014 CarSale remains authoritative)"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "salesperson",
+        "manager",
+        "checkout",
+        "system"
+      ],
+      "default": "salesperson",
+      "description": "Who last updated this pulse"
+    },
+    "last_updated_by": {
+      "type": "string",
+      "description": "User ID of whoever last updated this pulse"
+    }
+  },
+  "required": [
+    "salesperson",
+    "date"
+  ],
+  "rls": {
+    "create": {
+      "data.dealership_id": "{{user.data.dealership_id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.dealership_id": "{{user.data.dealership_id}}"
+            }
+          ]
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.dealership_id": "{{user.data.dealership_id}}"
+            }
+          ]
+        }
+      ]
+    },
+    "delete": {
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.dealership_id": "{{user.data.dealership_id}}"
+        }
+      ]
+    }
+  }
+}

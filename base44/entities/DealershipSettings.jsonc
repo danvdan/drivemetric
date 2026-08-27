@@ -26,6 +26,16 @@
       "type": "number",
       "default": 12
     },
+    "sales_day_start": {
+      "type": "string",
+      "default": "09:00",
+      "description": "HH:MM - start of the sales day (used for time-aware live coaching)"
+    },
+    "sales_day_end": {
+      "type": "string",
+      "default": "18:00",
+      "description": "HH:MM - end of the sales day (used for time-aware live coaching)"
+    },
     "checkout_due_time": {
       "type": "string",
       "default": "18:00",

@@ -27,6 +27,11 @@ import { formatMemoryContext } from "@/lib/coachMemory";
 import ErrorBoundary from "@/components/ErrorBoundary";
 
 import { localDateString } from "@/lib/localDate";
+import LivePulseCard from "@/components/livePulse/LivePulseCard";
+import { useMyPulse } from "@/hooks/usePulse";
+import { useDealershipSettings } from "@/hooks/useTeamMembers";
+import { currentDayActivity } from "@/lib/livePulse";
+import { liveContextString } from "@/lib/liveCoaching";
 
 function todayString() {
   return localDateString();
@@ -91,6 +96,9 @@ export default function MyStats() {
   const { byName: teamByMember } = useTeamMembers();
   const teamMember = teamByMember[repName];
   const monthlyGoal = teamMember?.monthly_sales_goal || 12;
+  const { settings } = useDealershipSettings();
+  const { pulse } = useMyPulse(today);
+  const liveActivity = useMemo(() => currentDayActivity(pulse, todaySub), [pulse, todaySub]);
 
   const { data: allSubs = [] } = useQuery({
     queryKey: ["mySubmissions", repName],
@@ -158,6 +166,15 @@ export default function MyStats() {
   });
 
   const memoryContext = formatMemoryContext(coachMemories);
+  const liveContext = useMemo(
+    () => liveContextString(
+      { calls: liveActivity.calls, appts: liveActivity.appts, drives: liveActivity.drives, units: liveActivity.units },
+      { callGoal: teamMember?.daily_call_goal || 0, apptGoal: teamMember?.daily_appointment_goal || 0, driveGoal: teamMember?.daily_test_drive_goal || 0 },
+      settings
+    ),
+    [liveActivity, teamMember, settings]
+  );
+  const fullMemoryContext = useMemo(() => (liveContext ? liveContext + "\n\n" + (memoryContext || "") : memoryContext), [liveContext, memoryContext]);
 
   const monthSubs = useMemo(() => allSubs.filter(s => s.date >= start && s.date <= end), [allSubs, start, end]);
   const todaySub = useMemo(() => allSubs.find(s => s.date === today), [allSubs, today]);
@@ -190,9 +207,9 @@ export default function MyStats() {
       : 0;
     return {
       repName,
-      todayCalls: Number(todaySub?.callsMade) || 0,
-      todayAppts: Number(todaySub?.appointmentsBooked) || 0,
-      todayDrives: Number(todaySub?.testDrives) || 0,
+      todayCalls: liveActivity.calls,
+      todayAppts: liveActivity.appts,
+      todayDrives: liveActivity.drives,
       todayScore: todaySub?.score ?? null,
       checkoutComplete: !!todaySub,
       dailyCallGoal: teamMember?.daily_call_goal || 0,
@@ -209,7 +226,7 @@ export default function MyStats() {
       coachingSummary,
       managerFeedback,
     };
-  }, [allSubs, myInsight, todaySub, teamMember, repName, monthSales, monthlyGoal, daysElapsed, totalDays]);
+  }, [allSubs, myInsight, todaySub, teamMember, repName, monthSales, monthlyGoal, daysElapsed, totalDays, liveActivity]);
 
   // Achievement data — earned only from real, measurable behaviors
   const achData = useMemo(() => ({
@@ -334,17 +351,30 @@ export default function MyStats() {
 
       {/* 1 — TODAY'S MOVE */}
       <ErrorBoundary fallback={<div className="bg-red-50 border border-red-300 rounded-xl p-4 text-sm font-bold text-red-700">⚠️ Today's Move unavailable</div>}>
-        <TodaysMove context={todaysMoveContext} memoryContext={memoryContext} onStart={handleStartAttack} />
+        <TodaysMove context={todaysMoveContext} memoryContext={fullMemoryContext} onStart={handleStartAttack} />
       </ErrorBoundary>
 
       {/* 2 — DAILY TARGET STRIP */}
       <DailyTargetStrip
-        todayCalls={Number(todaySub?.callsMade) || 0}
-        todayAppts={Number(todaySub?.appointmentsBooked) || 0}
-        todayDrives={Number(todaySub?.testDrives) || 0}
+        todayCalls={liveActivity.calls}
+        todayAppts={liveActivity.appts}
+        todayDrives={liveActivity.drives}
         monthSales={monthSales}
         teamMember={teamMember}
       />
+
+      {/* LIVE PULSE — real-time scoreboard */}
+      <ErrorBoundary fallback={<div className="bg-red-50 border border-red-300 rounded-xl p-4 text-sm font-bold text-red-700">⚠️ Live Pulse unavailable</div>}>
+        <LivePulseCard
+          goals={{
+            callGoal: teamMember?.daily_call_goal || 0,
+            apptGoal: teamMember?.daily_appointment_goal || 0,
+            driveGoal: teamMember?.daily_test_drive_goal || 0,
+          }}
+          monthSales={monthSales}
+          monthlyGoal={monthlyGoal}
+        />
+      </ErrorBoundary>
 
       {/* Achievements — earned from real behaviors */}
       <Achievements data={achData} />

@@ -4,6 +4,7 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useTeamMembers, useDealershipSettings } from "@/hooks/useTeamMembers";
 import { localDateString } from "@/lib/localDate";
+import { currentDayActivity, dayProgress, pulseUpdatedLabel } from "@/lib/livePulse";
 
 const TODAY = localDateString();
 
@@ -92,16 +93,25 @@ export function useManagerCommandData() {
     enabled: !!dealershipId,
   });
 
+  const { data: pulses = [] } = useQuery({
+    queryKey: ["dailyPulse", "dealership", dealershipId, TODAY],
+    queryFn: () => base44.entities.DailyPulse.filter({ date: TODAY }),
+    enabled: !!dealershipId,
+  });
+
   return useMemo(() => buildCommandData({
-    members, settings, todaySubs, last7Subs, monthSubs, monthSales, daysOff, reviews, memories, insights,
-  }), [members, settings, todaySubs, last7Subs, monthSubs, monthSales, daysOff, reviews, memories, insights]);
+    members, settings, todaySubs, last7Subs, monthSubs, monthSales, daysOff, reviews, memories, insights, pulses,
+  }), [members, settings, todaySubs, last7Subs, monthSubs, monthSales, daysOff, reviews, memories, insights, pulses]);
 }
 
-function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, monthSales, daysOff, reviews, memories, insights }) {
+function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, monthSales, daysOff, reviews, memories, insights, pulses }) {
+  const now = new Date();
   const activeMembers = members.filter(m => m.active !== false);
   const offSet = new Set(daysOff.map(d => d.salesperson));
   const todaySubByFirst = {};
   todaySubs.forEach(s => { todaySubByFirst[firstNameKey(s.salesperson)] = s; });
+  const pulseByFirst = {};
+  pulses.forEach(p => { const k = firstNameKey(p.salesperson); if (!pulseByFirst[k]) pulseByFirst[k] = p; });
   const reviewByCheckout = {};
   reviews.forEach(r => { reviewByCheckout[r.checkout_id] = r; });
   const insightByFirst = {};
@@ -136,6 +146,13 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
     const apptGoal = m.daily_appointment_goal || settings?.default_daily_appointment_goal || 3;
     const driveGoal = m.daily_test_drive_goal || settings?.default_daily_test_drive_goal || 2;
     const minScore = m.minimum_daily_score || settings?.default_minimum_daily_score || 60;
+
+    // Live Pulse (current-day) — merged with checkout so numbers never conflict
+    const myPulse = pulseByFirst[fk] || null;
+    const live = currentDayActivity(myPulse, myToday);
+    const dp = dayProgress(settings, now);
+    const expectedCalls = Math.round((callGoal || 0) * (dp.elapsedPct / 100));
+    const pulseLabel = myPulse ? pulseUpdatedLabel(myPulse, now).text : "no pulse today";
 
     // Activity consistency (last 7 active days)
     const activeDays = myLast7.length;
@@ -172,10 +189,17 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
     if (activeDays >= 3 && daysNoAppts >= 3) reasons.push({ priority: 4, icon: "⚠️", label: `no appointments in ${daysNoAppts} active days`, reason: `No appointments in ${daysNoAppts} active days` });
     if (repeatingObjection) reasons.push({ priority: 5, icon: "🧠", label: repeatingObjection.commitment || "repeating objection", reason: repeatingObjection.commitment || "Repeating objection" });
     if (pacePct !== null && pacePct < expectedPct - 15) reasons.push({ priority: 6, icon: "📉", label: `below monthly pace (${pacePct}% vs ${expectedPct}% expected)`, reason: `Below monthly pace (${pacePct}% vs ${expectedPct}% expected)` });
+    // Live pulse reasons (time-aware, mid-day)
+    if (dp.active && callGoal > 0 && live.calls < expectedCalls * 0.6 && dp.elapsedPct >= 35) {
+      reasons.push({ priority: 3, icon: "🚨", label: `${live.calls}/${callGoal} calls at ${dp.elapsedPct}% of day`, reason: `${live.calls}/${callGoal} calls — execution gap mid-day` });
+    }
+    if (myPulse && pulseUpdatedLabel(myPulse, now).stale) {
+      reasons.push({ priority: 4, icon: "⏳", label: `stale pulse (${pulseLabel.replace("Updated ", "")})`, reason: `Stale pulse — ${pulseLabel}` });
+    }
 
     const topReason = reasons.sort((a, b) => a.priority - b.priority)[0] || null;
     if (topReason) {
-      attentionList.push({ name, firstName: fk, userId: m.user_id, member: m, priority: topReason.priority, icon: topReason.icon, reason: topReason.reason, label: topReason.label, pacePct, unitsMtd, goalMtd });
+      attentionList.push({ name, firstName: fk, userId: m.user_id, member: m, priority: topReason.priority, icon: topReason.icon, reason: topReason.reason, label: topReason.label, pacePct, unitsMtd, goalMtd, pulseLabel, liveCalls: live.calls, callGoal });
     }
 
     // ---- Heat Map status ----
@@ -210,9 +234,16 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
   // ---- Floor stats ----
   const unitsMtd = monthSales.length;
   const goalMtd = activeMembers.reduce((a, m) => a + (m.monthly_sales_goal || settings?.default_monthly_sales_goal || 12), 0);
-  const apptsToday = todaySubs.reduce((a, s) => a + (Number(s.appointmentsBooked) || 0), 0);
-  const drivesToday = todaySubs.reduce((a, s) => a + (Number(s.testDrives) || 0), 0);
-  const callsToday = todaySubs.reduce((a, s) => a + (Number(s.callsMade) || 0), 0);
+  // Floor activity uses LIVE pulse (merged with any checkout) so the manager sees
+  // real-time calls/appts/drives during the day, not just submitted checkouts.
+  let apptsToday = 0, drivesToday = 0, callsToday = 0;
+  for (const m of activeMembers) {
+    const fk = firstNameKey(m.full_name);
+    const live = currentDayActivity(pulseByFirst[fk] || null, todaySubByFirst[fk] || null);
+    callsToday += live.calls;
+    apptsToday += live.appts;
+    drivesToday += live.drives;
+  }
   const checkoutsDone = todaySubs.length;
   const expectedToday = activeMembers.filter(m => !offSet.has(m.full_name)).length;
   const teamPacePct = goalMtd > 0 ? Math.round((unitsMtd / goalMtd) * 100) : 0;

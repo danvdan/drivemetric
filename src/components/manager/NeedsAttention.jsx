@@ -32,6 +32,7 @@ export default function NeedsAttention({ attentionList, onCoach }) {
                 <div className="font-black text-sm text-slate-900 truncate">{a.name}</div>
                 <div className="text-xs text-slate-600 leading-snug select-text">{a.reason}</div>
                 <div className="text-[11px] text-slate-400 mt-0.5">{a.unitsMtd}/{a.goalMtd} units · {a.pacePct ?? "—"}% pace</div>
+                {a.pulseLabel && <div className="text-[11px] text-slate-500 mt-0.5">{a.pulseLabel}</div>}
               </div>
             </div>
             <Button

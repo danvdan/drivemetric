@@ -19,6 +19,8 @@ export default function DealershipSettingsModal({ dealershipId, onClose }) {
     checkout_due_time: "18:00",
     reminder_time: "17:00",
     escalation_time: "18:30",
+    sales_day_start: "09:00",
+    sales_day_end: "18:00",
   });
 
   const { data: settingsRows = [] } = useQuery({
@@ -40,6 +42,8 @@ export default function DealershipSettingsModal({ dealershipId, onClose }) {
         checkout_due_time: s.checkout_due_time || "18:00",
         reminder_time: s.reminder_time || "17:00",
         escalation_time: s.escalation_time || "18:30",
+        sales_day_start: s.sales_day_start || "09:00",
+        sales_day_end: s.sales_day_end || "18:00",
       });
     }
   }, [settingsRows]);
@@ -106,6 +110,21 @@ export default function DealershipSettingsModal({ dealershipId, onClose }) {
               <Label>Monthly Sales Goal</Label>
               <Input type="number" className="mt-1" value={form.default_monthly_sales_goal} onChange={(e) => set("default_monthly_sales_goal", e.target.value)} />
             </div>
+          </div>
+
+          <div>
+            <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Sales Day Hours</div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-xs">Day Start</Label>
+                <Input type="time" className="mt-1" value={form.sales_day_start} onChange={(e) => set("sales_day_start", e.target.value)} />
+              </div>
+              <div>
+                <Label className="text-xs">Day End</Label>
+                <Input type="time" className="mt-1" value={form.sales_day_end} onChange={(e) => set("sales_day_end", e.target.value)} />
+              </div>
+            </div>
+            <p className="text-[11px] text-slate-400 mt-1">Used for time-aware live coaching.</p>
           </div>
 
           <div>

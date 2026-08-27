@@ -14,6 +14,7 @@ import { CheckCircle2, ClipboardList, ChevronDown, Car } from "lucide-react";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
 
 import { localDateString } from "@/lib/localDate";
+import { useMyPulse, syncPulseFromCheckout } from "@/hooks/usePulse";
 const TODAY = localDateString();
 
 const EMPTY_FORM = {
@@ -146,6 +147,9 @@ export default function SubmissionForm() {
     enabled: !!salesperson && !!form.date && (isAdmin ? true : !!repName),
   });
 
+  // Live Pulse for today (pre-fills the checkout with the rep's live numbers)
+  const { pulse: myPulse } = useMyPulse(form.date);
+
   useEffect(() => {
     if (existing && existing.length > 0) {
       const rec = existing[0];
@@ -173,9 +177,15 @@ export default function SubmissionForm() {
       });
     } else if (existing && existing.length === 0) {
       setEditingId(null);
-      setForm(f => ({ ...EMPTY_FORM, salesperson: f.salesperson, date: f.date }));
+      const prefill = (!isAdmin && myPulse) ? {
+        callsMade: myPulse.calls != null ? String(myPulse.calls) : "",
+        testDrives: myPulse.test_drives != null ? String(myPulse.test_drives) : "",
+        appointmentsBooked: myPulse.appointments != null ? String(myPulse.appointments) : "",
+        freshCustomers: myPulse.fresh_customers != null ? String(myPulse.fresh_customers) : "",
+      } : {};
+      setForm(f => ({ ...EMPTY_FORM, salesperson: f.salesperson, date: f.date, ...prefill }));
     }
-  }, [existing]);
+  }, [existing, myPulse, isAdmin]);
 
   // Load existing sales for this checkout (when editing)
   const { data: existingCheckoutSales = [] } = useQuery({
@@ -298,6 +308,15 @@ export default function SubmissionForm() {
         });
       } catch (e) {
         console.error("reconcileCommitments failed:", e);
+      }
+      // Sync Live Pulse to the final checkout numbers (CarSale stays authoritative for units).
+      try {
+        const effectiveSalesperson = isAdmin ? form.salesperson : repName;
+        const unitsToday = form.soldCarToday ? salesList.length : 0;
+        await syncPulseFromCheckout({ user, salesperson: effectiveSalesperson, date: form.date, checkout: form, unitsToday });
+        queryClient.invalidateQueries({ queryKey: ["dailyPulse"] });
+      } catch (e) {
+        console.error("pulse sync failed:", e);
       }
     },
     onError: (err) => {
