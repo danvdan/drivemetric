@@ -18,6 +18,14 @@ import SubmissionTracker from "@/components/SubmissionTracker";
 import HighFiveFeed from "@/components/HighFiveFeed";
 import TeamLeaderboard from "@/components/team/TeamLeaderboard";
 import TeamActivityTrends from "@/components/team/TeamActivityTrends";
+import { useManagerCommandData } from "@/hooks/useManagerCommandData";
+import ManagerFloorHUD from "@/components/manager/ManagerFloorHUD";
+import NeedsAttention from "@/components/manager/NeedsAttention";
+import CoachNowModal from "@/components/manager/CoachNowModal";
+import TeamHeatMap from "@/components/manager/TeamHeatMap";
+import AttackPlanSummary from "@/components/manager/AttackPlanSummary";
+import CheckoutAccountability from "@/components/manager/CheckoutAccountability";
+import ManagerDailySummary from "@/components/manager/ManagerDailySummary";
 
 
 
@@ -68,9 +76,11 @@ export default function Dashboard() {
   const { pullY, triggered } = usePullToRefresh(handleRefresh);
   const [selectedDate, setSelectedDate] = useState(todayString());
   const [weekAnchor, setWeekAnchor] = useState(todayString());
-  const [activeTab, setActiveTab] = useState("daily");
+  const [activeTab, setActiveTab] = useState("command");
   
   const [selectedSubmission, setSelectedSubmission] = useState(null);
+  const [coachRep, setCoachRep] = useState(null);
+  const commandData = useManagerCommandData();
   const { data: daysOffRecords = [], refetch: refetchDaysOff } = useQuery({
     queryKey: ["daysOff", selectedDate],
     queryFn: () => base44.entities.DayOff.filter({ date: selectedDate }),
@@ -258,7 +268,7 @@ export default function Dashboard() {
 
       {/* Tabs */}
       <div className="flex gap-2">
-        {["daily", "tracker", "leaderboard", "weekly", "insights"].map((tab) => (
+        {["command", "daily", "tracker", "leaderboard", "weekly", "insights"].map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -272,6 +282,27 @@ export default function Dashboard() {
       </div>
 
       {/* Team filter removed — now using dynamic TeamMember data */}
+
+      {activeTab === "command" && (
+        <div className="space-y-6">
+          {commandData.members.length === 0 && (
+            <div className="text-center text-slate-400 py-8 text-sm">Loading your command centre…</div>
+          )}
+          <ManagerFloorHUD floorStats={commandData.floorStats} />
+          <ManagerDailySummary summaryContext={commandData.summaryContext} />
+          <NeedsAttention attentionList={commandData.attentionList} onCoach={(name) => setCoachRep(name)} />
+          <TeamHeatMap heatMap={commandData.heatMap} onSelect={(name) => setCoachRep(name)} />
+          <AttackPlanSummary summary={commandData.attackPlanSummary} />
+          <CheckoutAccountability checkoutStatus={commandData.checkoutStatus} nearEod={commandData.nearEod} />
+          <CoachNowModal
+            repName={coachRep}
+            data={coachRep ? commandData.byRep[coachRep] : null}
+            open={!!coachRep}
+            onClose={() => setCoachRep(null)}
+            onSent={() => queryClient.invalidateQueries({ queryKey: ["coachingReplies"] })}
+          />
+        </div>
+      )}
 
       {activeTab === "daily" && (
         <>
