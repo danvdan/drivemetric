@@ -274,10 +274,31 @@ export default function SubmissionForm() {
       }
       return result;
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ["submission"] });
       queryClient.invalidateQueries({ queryKey: ["endOfDaySubmissions"] });
+      queryClient.invalidateQueries({ queryKey: ["coachMemory"] });
+      queryClient.invalidateQueries({ queryKey: ["todaysMove"] });
       toast({ title: editingId ? "Updated!" : "Submitted!", description: "Your checkout is saved." });
+      // Reconcile active coaching commitments against this submission (no LLM)
+      try {
+        const effectiveSalesperson = isAdmin ? form.salesperson : repName;
+        await base44.functions.invoke("reconcileCommitments", {
+          submission: {
+            salesperson: effectiveSalesperson,
+            user_id: user?.id,
+            dealership_id: user?.dealership_id,
+            date: form.date,
+            callsMade: Number(form.callsMade) || 0,
+            testDrives: Number(form.testDrives) || 0,
+            appointmentsBooked: Number(form.appointmentsBooked) || 0,
+            hotCustomersFollowedUp: !!form.hotCustomersFollowedUp,
+            soldCarToday: !!form.soldCarToday,
+          },
+        });
+      } catch (e) {
+        console.error("reconcileCommitments failed:", e);
+      }
     },
     onError: (err) => {
       // Roll back the optimistic update

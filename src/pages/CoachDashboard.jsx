@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { Navigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import CoachInsightCard from "@/components/CoachInsightCard";
+import CoachMemoryStrip from "@/components/CoachMemoryStrip";
 import { useTeamMembers } from "@/hooks/useTeamMembers";
 
 export default function CoachDashboard() {
@@ -46,6 +47,7 @@ export default function CoachDashboard() {
     setGeneratingFor("team");
     await base44.functions.invoke("generateCoachInsights", {});
     await queryClient.invalidateQueries({ queryKey: ["salespersonInsights"] });
+    await queryClient.invalidateQueries({ queryKey: ["coachMemory"] });
     setGenerating(false);
     setGeneratingFor(null);
   };
@@ -55,6 +57,7 @@ export default function CoachDashboard() {
     setGeneratingFor(salesperson);
     await base44.functions.invoke("generateCoachInsights", { salesperson });
     await queryClient.invalidateQueries({ queryKey: ["salespersonInsights"] });
+    await queryClient.invalidateQueries({ queryKey: ["coachMemory"] });
     setGenerating(false);
     setGeneratingFor(null);
   };
@@ -137,6 +140,7 @@ export default function CoachDashboard() {
           {filtered.map((insight) => (
             <div key={insight.id} className="relative group">
               <CoachInsightCard insight={insight} />
+              <CoachMemoryStrip repName={insight.salesperson} userId={insight.user_id} />
               <button
                 onClick={() => generateOne(insight.salesperson)}
                 disabled={generating}

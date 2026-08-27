@@ -21,6 +21,8 @@ import AttackPlanFeedback from "@/components/AttackPlanFeedback";
 import AskCoach from "@/components/AskCoach";
 import TodaysMove from "@/components/TodaysMove";
 import DailyTargetStrip from "@/components/DailyTargetStrip";
+import CoachingHistory from "@/components/CoachingHistory";
+import { formatMemoryContext } from "@/lib/coachMemory";
 import ErrorBoundary from "@/components/ErrorBoundary";
 
 import { localDateString } from "@/lib/localDate";
@@ -139,6 +141,22 @@ export default function MyStats() {
     },
     enabled: !!repName && !!user?.id,
   });
+
+  const { data: coachMemories = [] } = useQuery({
+    queryKey: ["coachMemory", repName, user?.id],
+    queryFn: async () => {
+      const all = await base44.entities.CoachMemory.list("-coaching_date", 60);
+      const firstName = repName.split(" ")[0].toLowerCase();
+      return all.filter(m => {
+        if (m.user_id && user?.id && m.user_id === user.id) return true;
+        const sp = (m.salesperson || "").toLowerCase();
+        return sp === repName.toLowerCase() || sp === firstName;
+      });
+    },
+    enabled: !!repName && !!user?.id,
+  });
+
+  const memoryContext = formatMemoryContext(coachMemories);
 
   const monthSubs = useMemo(() => allSubs.filter(s => s.date >= start && s.date <= end), [allSubs, start, end]);
   const todaySub = useMemo(() => allSubs.find(s => s.date === today), [allSubs, today]);
@@ -300,7 +318,7 @@ export default function MyStats() {
 
       {/* 1 — TODAY'S MOVE */}
       <ErrorBoundary fallback={<div className="bg-red-50 border border-red-300 rounded-xl p-4 text-sm font-bold text-red-700">⚠️ Today's Move unavailable</div>}>
-        <TodaysMove context={todaysMoveContext} onStart={handleStartAttack} />
+        <TodaysMove context={todaysMoveContext} memoryContext={memoryContext} onStart={handleStartAttack} />
       </ErrorBoundary>
 
       {/* 2 — DAILY TARGET STRIP */}
@@ -381,6 +399,9 @@ export default function MyStats() {
         submissions={allSubs}
         maxItems={6}
       />
+
+      {/* Coaching history timeline */}
+      <CoachingHistory repName={repName} />
 
       {/* 10 — Historical stats / reports */}
       <div className="grid grid-cols-2 gap-3">

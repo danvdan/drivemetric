@@ -1,9 +1,13 @@
+import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
+import { useAuth } from "@/lib/AuthContext";
 import { Zap, ArrowRight, RefreshCw } from "lucide-react";
 
-export default function TodaysMove({ context, onStart }) {
-  const ctxKey = JSON.stringify(context);
+export default function TodaysMove({ context, memoryContext = "", onStart }) {
+  const { user } = useAuth();
+  const ctxKey = JSON.stringify(context) + "|" + memoryContext;
+  const savedRef = useRef(new Set());
 
   const { data, isLoading, isFetching, refetch } = useQuery({
     queryKey: ["todaysMove", ctxKey],
@@ -11,6 +15,12 @@ export default function TodaysMove({ context, onStart }) {
       const c = context;
       const firstName = (c.repName || "").split(" ")[0] || "you";
       const prompt = `You are an elite, no-fluff automotive sales coach. Rep: ${c.repName} (address them as ${firstName}).
+
+COACHING PERSONALITY:
+- Direct, constructive, numbers-driven, action-oriented. Encouraging without babying.
+- If activity targets are being missed, do NOT invent new sales strategies — tell them EXECUTION is the issue and give a specific activity fix.
+- If activity is fine but results lag, coach TECHNIQUE (a strategy problem).
+- Never say "Keep pushing", "Stay motivated", or "You've got this" unless paired with a specific measurable action.
 
 TODAY (so far):
 - Calls made: ${c.todayCalls} / goal ${c.dailyCallGoal || "—"}
@@ -29,12 +39,14 @@ RECENT CONTEXT:
 - Latest objection: ${c.lastObjection || "—"}
 - Coach's latest read: ${c.coachingSummary || "—"}
 - Manager feedback: ${c.managerFeedback || "—"}
+${memoryContext ? "\nRECENT COACHING MEMORY (last 14 days):\n" + memoryContext : ""}
 
-Pick the SINGLE most important move ${firstName} should make RIGHT NOW to improve their chance of selling a car today or this month. Be direct, specific and action-based. No motivational fluff. Use their real numbers to justify it.
+Pick the SINGLE most important move ${firstName} should make RIGHT NOW to improve their chance of selling a car today or this month. If there is an unmet prior commitment from the coaching memory, hold them to it (e.g. "Yesterday we committed to 30 calls. You finished at 17. Execution is the issue — get the first 15 done before lunch.").
 
 Return JSON:
 - "recommendation": 2-3 sentences, direct, addressing ${firstName}, referencing real numbers and the gap to close.
-- "nextAction": ONE concrete imperative sentence (e.g. "Call 12 unsold customers before 4:00 PM.").`;
+- "nextAction": ONE concrete imperative sentence (e.g. "Call 12 unsold customers before 4:00 PM.").
+- "commitments": An array (0-2 items) of SPECIFIC MEASURABLE commitments you are assigning for today/tomorrow. Each as { commitment, target_metric: one of "calls"|"appointments"|"test_drives"|"hot_followups"|"sold"|"other", target_value: number, due_date: "YYYY-MM-DD" }. Only include commitments that are concrete and measurable (e.g. "Make 25 calls tomorrow"). Empty array if none.`;
 
       const res = await base44.integrations.Core.InvokeLLM({
         prompt,
@@ -43,8 +55,19 @@ Return JSON:
           properties: {
             recommendation: { type: "string" },
             nextAction: { type: "string" },
+            commitments: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  commitment: { type: "string" },
+                  target_metric: { type: "string" },
+                  target_value: { type: "number" },
+                  due_date: { type: "string" },
+                },
+              },
+            },
           },
-          required: ["recommendation", "nextAction"],
         },
       });
       return res;
@@ -52,6 +75,36 @@ Return JSON:
     enabled: !!context?.repName,
     staleTime: 5 * 60 * 1000,
   });
+
+  // Persist measurable commitments to CoachMemory (deduped within session by text).
+  useEffect(() => {
+    const commitments = data?.commitments;
+    if (!commitments || !Array.isArray(commitments) || commitments.length === 0 || !user?.id) return;
+    (async () => {
+      for (const c of commitments) {
+        if (!c.commitment || savedRef.current.has(c.commitment)) continue;
+        savedRef.current.add(c.commitment);
+        try {
+          await base44.entities.CoachMemory.create({
+            dealership_id: user.dealership_id || null,
+            user_id: user.id,
+            salesperson: context.repName,
+            coaching_date: new Date().toISOString().split("T")[0],
+            memory_type: "commitment",
+            commitment: c.commitment,
+            target_metric: c.target_metric || "other",
+            target_value: Number(c.target_value) || 0,
+            due_date: c.due_date || new Date().toISOString().split("T")[0],
+            result_status: "pending",
+            source_type: "todays_move",
+            active: true,
+          });
+        } catch (e) {
+          console.error("Failed to save coaching commitment:", e);
+        }
+      }
+    })();
+  }, [data, user?.id, context.repName]);
 
   const recommendation = data?.recommendation;
   const nextAction = data?.nextAction;

@@ -1,0 +1,183 @@
+{
+  "name": "CoachMemory",
+  "type": "object",
+  "properties": {
+    "dealership_id": {
+      "type": "string",
+      "description": "Dealership this coaching memory belongs to"
+    },
+    "user_id": {
+      "type": "string",
+      "description": "User ID of the salesperson this memory is about (for reliable RLS)"
+    },
+    "salesperson": {
+      "type": "string",
+      "description": "Salesperson name"
+    },
+    "coaching_date": {
+      "type": "string",
+      "description": "Date the coaching commitment / memory was issued (YYYY-MM-DD)"
+    },
+    "memory_type": {
+      "type": "string",
+      "enum": [
+        "commitment",
+        "coaching_play",
+        "objection",
+        "improvement_goal",
+        "manager_instruction",
+        "attack_plan",
+        "win",
+        "recurring_weakness"
+      ],
+      "description": "Kind of coaching memory"
+    },
+    "commitment": {
+      "type": "string",
+      "description": "The specific coaching commitment / instruction / win text"
+    },
+    "target_metric": {
+      "type": "string",
+      "enum": [
+        "calls",
+        "appointments",
+        "test_drives",
+        "hot_followups",
+        "sold",
+        "trial_close",
+        "follow_ups",
+        "outbound_calls",
+        "other"
+      ],
+      "description": "Metric this commitment targets (for reconciliation)"
+    },
+    "target_value": {
+      "type": "number",
+      "description": "Target value to achieve (count, or 1 for boolean commitments)"
+    },
+    "due_date": {
+      "type": "string",
+      "description": "Date by which the commitment should be met (YYYY-MM-DD)"
+    },
+    "result_value": {
+      "type": "number",
+      "description": "Actual achieved value recorded during reconciliation"
+    },
+    "result_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "achieved",
+        "partially_achieved",
+        "missed",
+        "cancelled"
+      ],
+      "default": "pending",
+      "description": "Outcome of the commitment"
+    },
+    "source_type": {
+      "type": "string",
+      "enum": [
+        "todays_move",
+        "ask_coach",
+        "coach_read",
+        "attack_plan",
+        "manager",
+        "reconciliation",
+        "auto"
+      ],
+      "description": "Where this memory originated"
+    },
+    "source_id": {
+      "type": "string",
+      "description": "ID of the source record (submission, insight, etc.)"
+    },
+    "active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether this commitment is still open / unresolved"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Optional context notes",
+      "maxLength": 1000
+    }
+  },
+  "required": [
+    "salesperson",
+    "coaching_date",
+    "memory_type",
+    "commitment"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.dealership_id": "{{user.data.dealership_id}}"
+            }
+          ]
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.dealership_id": "{{user.data.dealership_id}}"
+            }
+          ]
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.dealership_id": "{{user.data.dealership_id}}"
+            }
+          ]
+        }
+      ]
+    },
+    "delete": {
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.dealership_id": "{{user.data.dealership_id}}"
+        }
+      ]
+    }
+  }
+}
