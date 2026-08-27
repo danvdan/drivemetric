@@ -52,9 +52,12 @@ export default function LivePulseCard({ goals, monthSales, monthlyGoal }) {
 
   const updated = useMemo(() => pulseUpdatedLabel(pulse), [pulse?.updated_date]);
 
+  const [flash, setFlash] = useState(null);
   const inc = async (field) => {
     await quickIncrement({ field, by: 1 });
     queryClient.invalidateQueries({ queryKey: ["dailyPulse"] });
+    setFlash(field);
+    setTimeout(() => setFlash((f) => (f === field ? null : f)), 700);
   };
 
   return (
@@ -100,7 +103,7 @@ export default function LivePulseCard({ goals, monthSales, monthlyGoal }) {
             key={q.label}
             disabled={incrementing && q.field}
             onClick={() => (q.field ? inc(q.field) : navigate("/commissions"))}
-            className={`flex items-center justify-center gap-0.5 py-2.5 rounded-xl border font-black text-xs transition-all active:scale-95 disabled:opacity-50 ${q.color}`}
+            className={`flex items-center justify-center gap-0.5 py-2.5 rounded-xl border font-black text-xs transition-all active:scale-95 disabled:opacity-50 ${q.color} ${flash === q.field ? "ring-2 ring-emerald-400 scale-105" : ""}`}
           >
             <Plus className="w-3.5 h-3.5" /> {q.label}
           </button>

@@ -7,6 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Brain, Send, Sparkles, RefreshCw } from "lucide-react";
 import { formatMemoryContext, findActiveCommitmentDupe } from "@/lib/coachMemory";
 import { localDateString } from "@/lib/localDate";
+import { useTeamMembers, useDealershipSettings } from "@/hooks/useTeamMembers";
+import { useMyPulse } from "@/hooks/usePulse";
+import { currentDayActivity } from "@/lib/livePulse";
+import { liveContextString } from "@/lib/liveCoaching";
 
 const QUICK_PROMPTS = [
   "What should I do right now?",
@@ -81,6 +85,27 @@ export default function AskCoach({ repName }) {
 
   const memoryContext = formatMemoryContext(memories);
 
+  // Live Pulse context — current-day activity + time-aware verdict
+  const { byName: teamByMember } = useTeamMembers();
+  const teamMember = teamByMember[repName];
+  const { settings } = useDealershipSettings();
+  const { pulse } = useMyPulse(localDateString());
+  const today = localDateString();
+  const { data: todaySub } = useQuery({
+    queryKey: ["submission", repName, today],
+    queryFn: async () => {
+      const all = await base44.entities.EndOfDaySubmission.filter({ salesperson: repName, date: today });
+      return all[0] || null;
+    },
+    enabled: !!repName,
+  });
+  const liveActivity = currentDayActivity(pulse, todaySub);
+  const liveContext = liveContextString(
+    { calls: liveActivity.calls, appts: liveActivity.appts, drives: liveActivity.drives, units: liveActivity.units },
+    { callGoal: teamMember?.daily_call_goal || 0, apptGoal: teamMember?.daily_appointment_goal || 0, driveGoal: teamMember?.daily_test_drive_goal || 0 },
+    settings
+  );
+
   const askCoach = async (promptText) => {
     const q = (promptText || question).trim();
     if (!q || loading) return;
@@ -108,6 +133,7 @@ HERE IS THEIR RECENT PERFORMANCE DATA (this month):
 - Days active this month: ${context.daysActive || 0}
 - Latest objection reported: ${context.lastObjection}
 - Their latest attack plan: ${context.lastPlan}
+${liveContext ? "\n" + liveContext : ""}
 ${memoryContext ? "\nRECENT COACHING MEMORY (last 14 days):\n" + memoryContext : ""}
 
 REP'S QUESTION: "${q}"

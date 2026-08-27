@@ -98,7 +98,6 @@ export default function MyStats() {
   const monthlyGoal = teamMember?.monthly_sales_goal || 12;
   const { settings } = useDealershipSettings();
   const { pulse } = useMyPulse(today);
-  const liveActivity = useMemo(() => currentDayActivity(pulse, todaySub), [pulse, todaySub]);
 
   const { data: allSubs = [] } = useQuery({
     queryKey: ["mySubmissions", repName],
@@ -166,6 +165,10 @@ export default function MyStats() {
   });
 
   const memoryContext = formatMemoryContext(coachMemories);
+
+  const monthSubs = useMemo(() => allSubs.filter(s => s.date >= start && s.date <= end), [allSubs, start, end]);
+  const todaySub = useMemo(() => allSubs.find(s => s.date === today), [allSubs, today]);
+  const liveActivity = useMemo(() => currentDayActivity(pulse, todaySub), [pulse, todaySub]);
   const liveContext = useMemo(
     () => liveContextString(
       { calls: liveActivity.calls, appts: liveActivity.appts, drives: liveActivity.drives, units: liveActivity.units },
@@ -175,9 +178,6 @@ export default function MyStats() {
     [liveActivity, teamMember, settings]
   );
   const fullMemoryContext = useMemo(() => (liveContext ? liveContext + "\n\n" + (memoryContext || "") : memoryContext), [liveContext, memoryContext]);
-
-  const monthSubs = useMemo(() => allSubs.filter(s => s.date >= start && s.date <= end), [allSubs, start, end]);
-  const todaySub = useMemo(() => allSubs.find(s => s.date === today), [allSubs, today]);
 
   const monthCalls = useMemo(() => monthSubs.reduce((sum, s) => sum + (Number(s.callsMade) || 0), 0), [monthSubs]);
   const monthTestDrives = useMemo(() => monthSubs.reduce((sum, s) => sum + (Number(s.testDrives) || 0), 0), [monthSubs]);
