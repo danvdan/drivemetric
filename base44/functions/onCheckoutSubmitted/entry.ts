@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
+import { localDateString } from '../../shared/localDate.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -77,7 +78,7 @@ Generate:
     // Save as an in-app CoachingReply (only schema-defined fields) so it shows
     // as a notification on the rep's dashboard. user_id lets the notification
     // match reliably by id, not just by name.
-    const today = new Date().toISOString().split('T')[0];
+    const today = localDateString();
     const tip = (coaching && (coaching.tip || coaching.subject)) || 'Reach out to your manager about today\'s roadblock before your first call tomorrow.';
     await base44.asServiceRole.entities.CoachingReply.create({
       dealership_id: callerDealership || subDealership || null,

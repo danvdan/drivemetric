@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { localDateString } from '../../shared/localDate.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -17,10 +18,8 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Get today's date in Mountain Time
-    const now = new Date();
-    const todayMT = new Date(now.toLocaleString("en-US", { timeZone: "America/Edmonton" }));
-    const today = todayMT.toISOString().split("T")[0];
+    // Today's date in the dealership/user timezone (America/Edmonton).
+    const today = localDateString();
 
     const { time_label } = body;
 
@@ -60,7 +59,7 @@ Deno.serve(async (req) => {
     const offNames = new Set(daysOff.map((d) => d.salesperson));
 
     // Also check day_off_default for today's day of week
-    const dayName = todayMT.toLocaleDateString("en-US", { weekday: "long" });
+    const dayName = new Intl.DateTimeFormat("en-US", { timeZone: "America/Edmonton", weekday: "long" }).format(new Date());
 
     const missing = members.filter((m) => {
       const isOff = offNames.has(m.full_name) || (m.day_off_default || []).includes(dayName);
@@ -73,9 +72,10 @@ Deno.serve(async (req) => {
 
     // Fetch all users to get emails for missing salespeople
     const allUsers = await base44.asServiceRole.entities.User.list();
+    // Key by dealership|name so same-named reps at different dealerships don't collide.
     const userEmailMap = {};
     for (const u of allUsers) {
-      if (u.salesperson_name) userEmailMap[u.salesperson_name] = u.email;
+      if (u.salesperson_name && u.dealership_id) userEmailMap[`${u.dealership_id}|${u.salesperson_name}`] = u.email;
     }
 
     const label = time_label || "end of day";
@@ -83,7 +83,7 @@ Deno.serve(async (req) => {
     const noEmail = [];
 
     for (const member of missing) {
-      const email = member.email || userEmailMap[member.full_name];
+      const email = member.email || userEmailMap[`${member.dealership_id}|${member.full_name}`];
       if (!email) {
         noEmail.push(member.full_name);
         continue;

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { localDateString } from "@/lib/localDate";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/AuthContext";
@@ -8,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Target, CheckCircle2, AlertTriangle, RefreshCw, ChevronDown, ChevronUp } from "lucide-react";
 
-const TODAY = new Date().toISOString().split("T")[0];
+const TODAY = localDateString();
 
 function AttackPlanCard({ submission, review, onReview }) {
   const [expanded, setExpanded] = useState(false);

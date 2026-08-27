@@ -23,6 +23,7 @@ Deno.serve(async (req) => {
       const lower = user.salesperson_name.toLowerCase().trim();
       const firstName = lower.split(' ')[0];
       result = all.find(i => {
+        if (user.dealership_id && i.dealership_id !== user.dealership_id) return false;
         const sp = (i.salesperson || '').toLowerCase().trim();
         return sp === lower || sp === firstName;
       });

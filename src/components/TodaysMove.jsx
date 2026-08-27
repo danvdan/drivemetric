@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { Zap, ArrowRight, RefreshCw } from "lucide-react";
+import { localDateString } from "@/lib/localDate";
+import { findActiveCommitmentDupe } from "@/lib/coachMemory";
 
 export default function TodaysMove({ context, memoryContext = "", onStart }) {
   const { user } = useAuth();
@@ -76,25 +78,45 @@ Return JSON:
     staleTime: 5 * 60 * 1000,
   });
 
-  // Persist measurable commitments to CoachMemory (deduped within session by text).
+  // Existing coaching memory (shared query key — dedupes with AskCoach / MyStats).
+  const { data: memories = [] } = useQuery({
+    queryKey: ["coachMemory", context?.repName, user?.id],
+    queryFn: async () => {
+      const all = await base44.entities.CoachMemory.list("-coaching_date", 60);
+      const firstName = (context?.repName || "").split(" ")[0].toLowerCase();
+      return all.filter((m) => {
+        if (m.user_id && user?.id && m.user_id === user.id) return true;
+        const sp = (m.salesperson || "").toLowerCase();
+        return sp === (context?.repName || "").toLowerCase() || sp === firstName;
+      });
+    },
+    enabled: !!context?.repName && !!user?.id,
+  });
+
+  // Persist measurable commitments to CoachMemory (persistently deduped).
   useEffect(() => {
     const commitments = data?.commitments;
     if (!commitments || !Array.isArray(commitments) || commitments.length === 0 || !user?.id) return;
     (async () => {
+      const today = localDateString();
       for (const c of commitments) {
-        if (!c.commitment || savedRef.current.has(c.commitment)) continue;
+        if (!c.commitment) continue;
+        const due = c.due_date || today;
+        // Persistent dedup: skip if an identical active commitment already exists.
+        if (findActiveCommitmentDupe(memories, { target_metric: c.target_metric, due_date: due, commitment: c.commitment })) continue;
+        if (savedRef.current.has(c.commitment)) continue;
         savedRef.current.add(c.commitment);
         try {
           await base44.entities.CoachMemory.create({
             dealership_id: user.dealership_id || null,
             user_id: user.id,
             salesperson: context.repName,
-            coaching_date: new Date().toISOString().split("T")[0],
+            coaching_date: today,
             memory_type: "commitment",
             commitment: c.commitment,
             target_metric: c.target_metric || "other",
             target_value: Number(c.target_value) || 0,
-            due_date: c.due_date || new Date().toISOString().split("T")[0],
+            due_date: due,
             result_status: "pending",
             source_type: "todays_move",
             active: true,
@@ -104,7 +126,7 @@ Return JSON:
         }
       }
     })();
-  }, [data, user?.id, context.repName]);
+  }, [data, user?.id, context.repName, memories]);
 
   const recommendation = data?.recommendation;
   const nextAction = data?.nextAction;

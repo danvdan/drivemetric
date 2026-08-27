@@ -33,7 +33,7 @@ export default async function(req) {
 
     // Fetch active, pending commitments for this rep. Service role bypasses RLS;
     // we scope by dealership_id + user_id (or salesperson) to stay within the tenant.
-    const all = await base44.asServiceRole.entities.CoachMemory.list('-coaching_date', 200);
+    const all = await base44.asServiceRole.entities.CoachMemory.filter({ dealership_id: targetDealership }, '-coaching_date', 200);
     const firstName = (submission.salesperson || '').split(' ')[0].toLowerCase();
     const mine = all.filter(m => {
       if (m.dealership_id !== targetDealership) return false;
@@ -49,6 +49,16 @@ export default async function(req) {
       (!m.due_date || m.due_date <= subDate)
     );
 
+    // Units sold today come from non-voided CarSale records (the source of truth),
+    // NOT the soldCarToday boolean. The boolean is only a yes/no signal.
+    const daySales = await base44.asServiceRole.entities.CarSale.filter(
+      { dealership_id: targetDealership, date: subDate }
+    );
+    const unitsSold = daySales.filter(s =>
+      !s.voided &&
+      (s.salesperson || '').toLowerCase().trim() === (submission.salesperson || '').toLowerCase().trim()
+    ).length;
+
     // Metric → actual value from the submission
     function actualFor(metric) {
       switch (metric) {
@@ -63,7 +73,7 @@ export default async function(req) {
         case 'hot_followups':
           return submission.hotCustomersFollowedUp ? 1 : 0;
         case 'sold':
-          return submission.soldCarToday ? 1 : 0;
+          return unitsSold;
         case 'trial_close':
         case 'other':
         default:
@@ -95,9 +105,10 @@ export default async function(req) {
       reconciled++;
     }
 
-    // If the rep sold a car, record a lightweight win memory (deduped per day).
+    // If the rep sold today, record a lightweight win memory (deduped per day),
+    // with the real unit count from non-voided CarSale records.
     let winCreated = false;
-    if (submission.soldCarToday) {
+    if (unitsSold > 0) {
       const existingWin = mine.find(m =>
         m.memory_type === 'win' &&
         m.coaching_date === subDate
@@ -109,10 +120,10 @@ export default async function(req) {
           salesperson: submission.salesperson,
           coaching_date: subDate,
           memory_type: 'win',
-          commitment: 'Sold a car',
+          commitment: `Sold ${unitsSold} car${unitsSold > 1 ? 's' : ''}`,
           target_metric: 'sold',
-          target_value: 1,
-          result_value: 1,
+          target_value: unitsSold,
+          result_value: unitsSold,
           result_status: 'achieved',
           active: false,
           source_type: 'reconciliation',

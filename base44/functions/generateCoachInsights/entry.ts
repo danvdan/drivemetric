@@ -1,11 +1,28 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { localDateString } from '../../shared/localDate.ts';
+
+// Normalize a free-text weakness into a stable category key so rewording the
+// same problem (e.g. "call volume is too low" vs "insufficient outbound calls")
+// does not create duplicate recurring_weakness records.
+function classifyWeakness(text) {
+  const t = (text || '').toLowerCase();
+  if (/attack plan|plan execution|plan is vague|plan is not specific|plan needs/.test(t)) return 'attack_plan_execution';
+  if (/checkout consistency|didn.{0,3}t submit|missed checkout|skipped checkout|not submitting|inconsistent checkout/.test(t)) return 'poor_checkout_consistency';
+  if (/follow.?up|not following up|follow up consistency/.test(t)) return 'follow_up_consistency';
+  if (/objection|price objection|budget|handling objections|closing technique/.test(t)) return 'objection_handling';
+  if (/appointment conversion|appts? from calls|booking appointments|appointments?.{0,15}from/.test(t)) return 'weak_appointment_conversion';
+  if (/test drive conversion|test drives?/.test(t)) return 'low_test_drive_conversion';
+  if (/call volume|calls?|outbound|dialing|call activity|calling/.test(t)) return 'low_call_volume';
+  if (/activity|execution|productivity/.test(t)) return 'low_activity';
+  return 'other';
+}
 
 // Inline memory formatter (kept short — last 14 days, compact for the LLM).
 function formatMemoryContext(memories) {
   if (!memories || memories.length === 0) return '';
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - 14);
-  const cutoffStr = cutoff.toISOString().split('T')[0];
+  const cutoffStr = localDateString(undefined, cutoff);
   const recent = memories
     .filter(m => (m.coaching_date || m.created_date || '') >= cutoffStr)
     .sort((a, b) => (b.coaching_date || '').localeCompare(a.coaching_date || ''));
@@ -82,15 +99,19 @@ export default async function(req) {
       return null;
     }
 
+    // Service role bypasses RLS — scope the User index to THIS dealership so a
+    // salesperson can never be matched to a same-named user at another dealership.
     const allUsers = await base44.asServiceRole.entities.User.list('-created_date', 200);
     const userIdByName = {};
     const userIdByFirstName = {};
+    const firstNameCount = {};
     const salespersonNameByUserId = {};
     for (const u of allUsers) {
-      if (u.salesperson_name) {
+      if (u.salesperson_name && u.dealership_id === dealershipId) {
         const lower = u.salesperson_name.toLowerCase().trim();
         if (!userIdByName[lower]) userIdByName[lower] = u.id;
         const firstName = u.salesperson_name.split(' ')[0].toLowerCase().trim();
+        firstNameCount[firstName] = (firstNameCount[firstName] || 0) + 1;
         if (!userIdByFirstName[firstName]) userIdByFirstName[firstName] = u.id;
         salespersonNameByUserId[u.id] = u.salesperson_name;
       }
@@ -100,14 +121,15 @@ export default async function(req) {
       const lower = (fullName || '').toLowerCase().trim();
       if (userIdByName[lower]) return userIdByName[lower];
       const firstName = lower.split(' ')[0];
-      if (userIdByFirstName[firstName]) return userIdByFirstName[firstName];
+      // First-name fallback ONLY when unique within this dealership.
+      if (userIdByFirstName[firstName] && firstNameCount[firstName] === 1) return userIdByFirstName[firstName];
       return null;
     }
 
-    const all = await base44.asServiceRole.entities.EndOfDaySubmission.list('-date', 500);
+    const all = await base44.asServiceRole.entities.EndOfDaySubmission.filter({ dealership_id: dealershipId }, '-date', 500);
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - 13);
-    const cutoffStr = cutoff.toISOString().split('T')[0];
+    const cutoffStr = localDateString(undefined, cutoff);
 
     const recent = all.filter(s => s.date >= cutoffStr && s.dealership_id === dealershipId);
 
@@ -120,7 +142,7 @@ export default async function(req) {
       grouped[matchedName].push(s);
     }
 
-    const allSales = await base44.asServiceRole.entities.CarSale.list('-date', 500);
+    const allSales = await base44.asServiceRole.entities.CarSale.filter({ dealership_id: dealershipId }, '-date', 500);
     const salesByMember = {};
     for (const sale of allSales) {
       if (sale.voided) continue;
@@ -132,10 +154,10 @@ export default async function(req) {
       salesByMember[member] = (salesByMember[member] || 0) + 1;
     }
 
-    // Coaching memory (last 60 records) for AI context — fetched once per run.
-    const allMemories = await base44.asServiceRole.entities.CoachMemory.list('-coaching_date', 200);
+    // Coaching memory (last 60 records) for AI context — scoped to this dealership.
+    const allMemories = await base44.asServiceRole.entities.CoachMemory.filter({ dealership_id: dealershipId }, '-coaching_date', 200);
 
-    const today = new Date().toISOString().split('T')[0];
+    const today = localDateString();
     const results = [];
 
     for (const [salesperson, subs] of Object.entries(grouped)) {
@@ -283,10 +305,14 @@ Be honest. If they're underperforming, say so directly with specific numbers. If
             active: true,
           });
         }
-        // Track recurring weakness: if topWeakness repeats an existing recurring_weakness, skip; else create.
-        const weakDup = myMems.find(m =>
+        // Track recurring weakness, normalized by category key so rewording the
+        // same problem doesn't spawn duplicate weakness records.
+        const weakKey = classifyWeakness(insight.topWeakness);
+        const weakDup = weakKey && myMems.find(m =>
           m.memory_type === 'recurring_weakness' &&
-          (m.commitment || '').toLowerCase() === String(insight.topWeakness || '').toLowerCase()
+          m.active !== false &&
+          (m.result_status || 'pending') === 'pending' &&
+          (m.weakness_key || '') === weakKey
         );
         if (!weakDup && insight.topWeakness) {
           await base44.asServiceRole.entities.CoachMemory.create({
@@ -296,6 +322,7 @@ Be honest. If they're underperforming, say so directly with specific numbers. If
             coaching_date: today,
             memory_type: 'recurring_weakness',
             commitment: insight.topWeakness,
+            weakness_key: weakKey || 'other',
             result_status: 'pending',
             source_type: 'coach_read',
             source_id: saved.id || null,

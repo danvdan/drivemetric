@@ -1,13 +1,37 @@
 // Utilities for the persistent DriveMetric AI coaching memory.
+import { localDateString } from "@/lib/localDate";
+
+// Normalize a commitment sentence for duplicate comparison (case + punctuation
+// insensitive). Used to prevent regenerating an identical active commitment.
+export function normalizeCommitment(text = "") {
+  return (text || "").toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
+}
+
+// Find an existing ACTIVE pending commitment that duplicates the given one.
+// Match keys: memory_type=commitment, active, pending, same target_metric,
+// same due_date, and substantially same commitment text (normalized equality).
+export function findActiveCommitmentDupe(memories, { target_metric, due_date, commitment }) {
+  if (!memories || !commitment) return null;
+  const norm = normalizeCommitment(commitment);
+  const metric = target_metric || "other";
+  return memories.find(
+    (m) =>
+      m.memory_type === "commitment" &&
+      m.active !== false &&
+      (m.result_status || "pending") === "pending" &&
+      (m.target_metric || "other") === metric &&
+      (m.due_date || "") === (due_date || "") &&
+      normalizeCommitment(m.commitment || "") === norm
+  );
+}
 
 // Build a compact, LLM-friendly context string from recent CoachMemory records.
 // Prioritizes the last 7-14 days. Kept short to avoid dumping unlimited history.
 export function formatMemoryContext(memories = []) {
   if (!memories || memories.length === 0) return "";
-  const now = new Date();
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - 14);
-  const cutoffStr = cutoff.toISOString().split("T")[0];
+  const cutoffStr = localDateString(undefined, cutoff);
 
   const recent = memories
     .filter(m => (m.coaching_date || m.created_date || "") >= cutoffStr)
@@ -70,11 +94,11 @@ export function inferTargetValue(text = "") {
 // Infer a due date (YYYY-MM-DD) from phrases like "tomorrow", "before lunch", "today".
 export function inferDueDate(text = "", todayStr = "") {
   const t = (text || "").toLowerCase();
-  if (!todayStr) todayStr = new Date().toISOString().split("T")[0];
+  if (!todayStr) todayStr = localDateString();
   const base = new Date(todayStr);
   if (/tomorrow/.test(t)) {
     base.setDate(base.getDate() + 1);
-    return base.toISOString().split("T")[0];
+    return localDateString(undefined, base);
   }
   if (/today|before lunch|before noon|this (afternoon|morning|evening)/.test(t)) {
     return todayStr;

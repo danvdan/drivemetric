@@ -36,6 +36,21 @@
       "type": "string",
       "description": "The specific coaching commitment / instruction / win text"
     },
+    "weakness_key": {
+      "type": "string",
+      "enum": [
+        "low_call_volume",
+        "weak_appointment_conversion",
+        "low_test_drive_conversion",
+        "follow_up_consistency",
+        "objection_handling",
+        "low_activity",
+        "poor_checkout_consistency",
+        "attack_plan_execution",
+        "other"
+      ],
+      "description": "Normalized category for recurring_weakness memories (dedupes reworded weaknesses)"
+    },
     "target_metric": {
       "type": "string",
       "enum": [

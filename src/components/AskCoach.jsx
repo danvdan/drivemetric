@@ -5,7 +5,8 @@ import { useAuth } from "@/lib/AuthContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Brain, Send, Sparkles, RefreshCw } from "lucide-react";
-import { formatMemoryContext } from "@/lib/coachMemory";
+import { formatMemoryContext, findActiveCommitmentDupe } from "@/lib/coachMemory";
+import { localDateString } from "@/lib/localDate";
 
 const QUICK_PROMPTS = [
   "What should I do right now?",
@@ -45,7 +46,7 @@ export default function AskCoach({ repName }) {
       });
 
       const now = new Date();
-      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split("T")[0];
+      const monthStart = localDateString(undefined, new Date(now.getFullYear(), now.getMonth(), 1));
       const monthSubs = mySubs.filter(s => s.date >= monthStart);
       const monthSales = mySales.filter(s => !s.voided && s.date >= monthStart);
 
@@ -143,20 +144,24 @@ Return JSON:
       // Persist measurable commitments to memory (deduped within session).
       const commitments = result?.commitments;
       if (Array.isArray(commitments) && user?.id) {
+        const today = localDateString();
         for (const c of commitments) {
-          if (!c.commitment || savedRef.current.has(c.commitment)) continue;
+          if (!c.commitment) continue;
+          const due = c.due_date || today;
+          if (findActiveCommitmentDupe(memories, { target_metric: c.target_metric, due_date: due, commitment: c.commitment })) continue;
+          if (savedRef.current.has(c.commitment)) continue;
           savedRef.current.add(c.commitment);
           try {
             await base44.entities.CoachMemory.create({
               dealership_id: user.dealership_id || null,
               user_id: user.id,
               salesperson: repName,
-              coaching_date: new Date().toISOString().split("T")[0],
+              coaching_date: today,
               memory_type: "commitment",
               commitment: c.commitment,
               target_metric: c.target_metric || "other",
               target_value: Number(c.target_value) || 0,
-              due_date: c.due_date || new Date().toISOString().split("T")[0],
+              due_date: due,
               result_status: "pending",
               source_type: "ask_coach",
               active: true,
