@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { useTeamMembers, useDealershipSettings } from "@/hooks/useTeamMembers";
 import { localDateString } from "@/lib/localDate";
 import { currentDayActivity, dayProgress, pulseUpdatedLabel } from "@/lib/livePulse";
+import { daysOffSetForMember } from "@/lib/workDays";
 
 const TODAY = localDateString();
 
@@ -61,9 +62,14 @@ export function useManagerCommandData() {
     },
   });
 
+  // Days off for the whole trailing window (not just today) so consistency,
+  // heat map, and accountability ratios exclude scheduled days off.
   const { data: daysOff = [] } = useQuery({
-    queryKey: ["daysOff", TODAY],
-    queryFn: () => base44.entities.DayOff.filter({ date: TODAY }),
+    queryKey: ["daysOff", "range", last7Start, TODAY],
+    queryFn: async () => {
+      const all = await base44.entities.DayOff.list("-date", 500);
+      return all.filter(d => d.date >= last7Start && d.dealership_id === dealershipId);
+    },
   });
 
   const { data: reviews = [] } = useQuery({
@@ -100,14 +106,14 @@ export function useManagerCommandData() {
   });
 
   return useMemo(() => buildCommandData({
-    members, settings, todaySubs, last7Subs, monthSubs, monthSales, daysOff, reviews, memories, insights, pulses,
-  }), [members, settings, todaySubs, last7Subs, monthSubs, monthSales, daysOff, reviews, memories, insights, pulses]);
+    members, settings, todaySubs, last7Subs, monthSubs, monthSales, daysOff, reviews, memories, insights, pulses, last7Start,
+  }), [members, settings, todaySubs, last7Subs, monthSubs, monthSales, daysOff, reviews, memories, insights, pulses, last7Start]);
 }
 
-function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, monthSales, daysOff, reviews, memories, insights, pulses }) {
+function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, monthSales, daysOff, reviews, memories, insights, pulses, last7Start }) {
   const now = new Date();
   const activeMembers = members.filter(m => m.active !== false);
-  const offSet = new Set(daysOff.map(d => d.salesperson));
+  const offTodayByName = {};
   const todaySubByFirst = {};
   todaySubs.forEach(s => { todaySubByFirst[firstNameKey(s.salesperson)] = s; });
   const pulseByFirst = {};
@@ -136,7 +142,12 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
     const myLast7 = subsForMember(last7Subs, name);
     const myMonthSubs = subsForMember(monthSubs, name);
     const myToday = todaySubByFirst[fk];
-    const isOff = offSet.has(name);
+    // Days off: explicit records + recurring defaults from the member profile
+    const offToday = daysOffSetForMember(m, daysOff, TODAY, TODAY).size > 0;
+    offTodayByName[name] = offToday;
+    const offDates7 = daysOffSetForMember(m, daysOff, last7Start, TODAY);
+    const workingDays7 = Math.max(0, 7 - offDates7.size);
+    const isOff = offToday;
 
     const goalMtd = m.monthly_sales_goal || settings?.default_monthly_sales_goal || 12;
     const unitsMtd = monthSalesByFirst[fk] || 0;
@@ -190,10 +201,10 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
     if (repeatingObjection) reasons.push({ priority: 5, icon: "🧠", label: repeatingObjection.commitment || "repeating objection", reason: repeatingObjection.commitment || "Repeating objection" });
     if (pacePct !== null && pacePct < expectedPct - 15) reasons.push({ priority: 6, icon: "📉", label: `below monthly pace (${pacePct}% vs ${expectedPct}% expected)`, reason: `Below monthly pace (${pacePct}% vs ${expectedPct}% expected)` });
     // Live pulse reasons (time-aware, mid-day)
-    if (dp.active && callGoal > 0 && live.calls < expectedCalls * 0.6 && dp.elapsedPct >= 35) {
+    if (!offToday && dp.active && callGoal > 0 && live.calls < expectedCalls * 0.6 && dp.elapsedPct >= 35) {
       reasons.push({ priority: 3, icon: "🚨", label: `${live.calls}/${callGoal} calls at ${dp.elapsedPct}% of day`, reason: `${live.calls}/${callGoal} calls — execution gap mid-day` });
     }
-    if (myPulse && pulseUpdatedLabel(myPulse, now).stale) {
+    if (!offToday && myPulse && pulseUpdatedLabel(myPulse, now).stale) {
       reasons.push({ priority: 4, icon: "⏳", label: `stale pulse (${pulseLabel.replace("Updated ", "")})`, reason: `Stale pulse — ${pulseLabel}` });
     }
 
@@ -204,13 +215,14 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
 
     // ---- Heat Map status ----
     let status = "On Pace";
-    if (managerHelpNeeded || (pacePct !== null && pacePct < 50) || activeDays === 0) status = "Needs Intervention";
+    if (workingDays7 === 0) status = "Day Off";
+    else if (managerHelpNeeded || (pacePct !== null && pacePct < 50) || activeDays === 0) status = "Needs Intervention";
     else if (pacePct !== null && pacePct >= 120 && daysBehindCalls <= 1) status = "On Fire";
     else if ((pacePct !== null && pacePct < 90) || daysBehindCalls >= 2) status = "Behind";
 
     heatMap.push({
       name, firstName: fk, userId: m.user_id, member: m, status, pacePct, unitsMtd, goalMtd,
-      avgScore, activeDays, daysBehindCalls, daysNoAppts, minScore, lastSubDate: lastSub?.date || null,
+      avgScore, activeDays, workingDays7, daysOff7: offDates7.size, daysBehindCalls, daysNoAppts, minScore, lastSubDate: lastSub?.date || null,
       managerHelpNeeded, planAwaitingReview,
     });
 
@@ -225,7 +237,7 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
       member: m, todaySub: myToday || null, lastSub, monthUnits: unitsMtd, goalMtd, pacePct,
       callGoal, apptGoal, driveGoal, minScore, recentObjections, latestPlan, latestInsight,
       activeCommitment, lastResult, latestReview, managerFeedback, managerHelpNeeded,
-      planAwaitingReview, avgScore, activeDays,
+      planAwaitingReview, avgScore, activeDays, workingDays7,
     };
   }
 
@@ -245,7 +257,7 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
     drivesToday += live.drives;
   }
   const checkoutsDone = todaySubs.length;
-  const expectedToday = activeMembers.filter(m => !offSet.has(m.full_name)).length;
+  const expectedToday = activeMembers.filter(m => !offTodayByName[m.full_name]).length;
   const teamPacePct = goalMtd > 0 ? Math.round((unitsMtd / goalMtd) * 100) : 0;
   let paceLabel = "On Pace";
   if (teamPacePct >= 120) paceLabel = "On Fire";

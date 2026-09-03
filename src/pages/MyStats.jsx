@@ -32,6 +32,7 @@ import { useMyPulse } from "@/hooks/usePulse";
 import { useDealershipSettings } from "@/hooks/useTeamMembers";
 import { currentDayActivity } from "@/lib/livePulse";
 import { liveContextString } from "@/lib/liveCoaching";
+import { expectedWorkingDays } from "@/lib/workDays";
 
 function todayString() {
   return localDateString();
@@ -290,12 +291,20 @@ export default function MyStats() {
     }
   }, [mySales, todaySub, repName, monthSales, monthlyGoal]);
 
-  const last7 = useMemo(() => {
+  const last7Start = useMemo(() => {
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - 6);
-    const cutoffStr = cutoff.toISOString().split("T")[0];
+    return localDateString(cutoff);
+  }, []);
+  // Working days available in the last 7: calendar days minus recurring days
+  // off on the profile (explicit manager-logged days off are admin-only).
+  const workingDays7 = useMemo(
+    () => (teamMember ? expectedWorkingDays(teamMember, [], last7Start, today) : 7),
+    [teamMember, last7Start, today]
+  );
+  const last7 = useMemo(() => {
     return allSubs
-      .filter(s => s.date >= cutoffStr)
+      .filter(s => s.date >= last7Start)
       .sort((a, b) => a.date.localeCompare(b.date))
       .map(s => ({
         date: s.date.slice(5),
@@ -303,7 +312,7 @@ export default function MyStats() {
         calls: Number(s.callsMade) || 0,
         appts: Number(s.appointmentsBooked) || 0,
       }));
-  }, [allSubs]);
+  }, [allSubs, last7Start]);
 
   const monthLabel = new Date().toLocaleString("default", { month: "long", year: "numeric" });
 
@@ -462,7 +471,12 @@ export default function MyStats() {
 
       {last7.length > 0 && (
         <Card>
-          <CardHeader><CardTitle className="text-base">Last 7 Days — Daily Score</CardTitle></CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-base">Last 7 Days — Daily Score</CardTitle>
+            <span className="text-xs text-slate-500 font-semibold select-none">
+              {last7.length}/{workingDays7} working days{workingDays7 < 7 ? ` · ${7 - workingDays7} off` : ""}
+            </span>
+          </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={200}>
               <BarChart data={last7} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>

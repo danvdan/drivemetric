@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { localDateString } from '../../shared/localDate.ts';
+import { daysOffSetForMember } from '../../shared/workDays.ts';
 
 // Normalize a free-text weakness into a stable category key so rewording the
 // same problem (e.g. "call volume is too low" vs "insufficient outbound calls")
@@ -79,6 +80,10 @@ export default async function(req) {
 
     const teamMembers = await base44.asServiceRole.entities.TeamMember.filter({ dealership_id: dealershipId });
     const activeMembers = teamMembers.filter(m => m.active !== false);
+    const memberByName = {};
+    for (const m of teamMembers) {
+      if (m.full_name) memberByName[m.full_name] = m;
+    }
 
     const memberByFirstName = {};
     const memberByFullName = {};
@@ -157,7 +162,14 @@ export default async function(req) {
     // Coaching memory (last 60 records) for AI context — scoped to this dealership.
     const allMemories = await base44.asServiceRole.entities.CoachMemory.filter({ dealership_id: dealershipId }, '-coaching_date', 200);
 
+    // Scheduled days off (explicit + recurring defaults) so the coach never
+    // counts an off day as a missed day.
+    const dayOffs = await base44.asServiceRole.entities.DayOff.filter({ dealership_id: dealershipId }, '-date', 500);
+
     const today = localDateString();
+    const start7Date = new Date();
+    start7Date.setDate(start7Date.getDate() - 6);
+    const start7 = localDateString(undefined, start7Date);
     const results = [];
 
     for (const [salesperson, subs] of Object.entries(grouped)) {
@@ -177,6 +189,12 @@ export default async function(req) {
       const totalDrives = subs.reduce((a, s) => a + (Number(s.testDrives) || 0), 0);
       const totalSold = salesByMember[salesperson] || 0;
       const daysActive = last7.length;
+      // Working days available = calendar days minus scheduled days off
+      // (explicit records + recurring defaults from the member profile).
+      const member = memberByName[salesperson];
+      const offDates7 = member ? daysOffSetForMember(member, dayOffs, start7, today) : new Set();
+      const workingDays7 = Math.max(0, 7 - offDates7.size);
+      const consistencyPct = workingDays7 > 0 ? Math.round((daysActive / workingDays7) * 100) : 100;
       const checklistPct = subs.length > 0
         ? Math.round((subs.filter(s => s.tasksCompleted).length / subs.length) * 100)
         : 0;
@@ -202,6 +220,7 @@ COACHING PERSONALITY:
 - Direct and constructive. Encouraging without babying.
 - If they keep hitting activity targets but still don't book appointments, coach TECHNIQUE (that's a strategy problem).
 - If they don't hit activity targets, do NOT invent new sales strategies — tell them EXECUTION is the issue and give a specific activity fix.
+- Judge checkout consistency against WORKING DAYS AVAILABLE, never calendar days. Scheduled days off are not failures — never count them against the rep.
 - Never say "Keep pushing", "Stay motivated", or "You've got this" unless paired with a specific measurable action.
 
 SALESPERSON: ${salesperson}
@@ -216,6 +235,9 @@ ACTIVITY SUMMARY:
 - Checklist Completion: ${checklistPct}%
 - Hot Customer Follow-Up Rate: ${hotFollowupPct}%
 - Days Active Last 7: ${daysActive}
+- Scheduled Days Off Last 7: ${offDates7.size} (NOT missed days)
+- Working Days Available Last 7: ${workingDays7}
+- Checkout Consistency: ${consistencyPct}% (${daysActive} of ${workingDays7} working days)
 - Recent Daily Scores (newest first): ${recentScores.join(', ')}
 - Reported Objections/Roadblocks: ${objections || 'None reported'}
 ${memoryContext ? '\nRECENT COACHING MEMORY (last 14 days):\n' + memoryContext : ''}

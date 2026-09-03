@@ -1,12 +1,13 @@
-import { Flame, CheckCircle2, AlertTriangle, Siren } from "lucide-react";
+import { Flame, CheckCircle2, AlertTriangle, Siren, Umbrella } from "lucide-react";
 
 const STATUS_STYLE = {
   "On Fire": { icon: Flame, ring: "border-emerald-400 bg-emerald-50", dot: "bg-emerald-500", text: "text-emerald-700" },
   "On Pace": { icon: CheckCircle2, ring: "border-blue-300 bg-blue-50", dot: "bg-blue-500", text: "text-blue-700" },
   "Behind": { icon: AlertTriangle, ring: "border-amber-300 bg-amber-50", dot: "bg-amber-500", text: "text-amber-700" },
   "Needs Intervention": { icon: Siren, ring: "border-red-400 bg-red-50", dot: "bg-red-500", text: "text-red-700" },
+  "Day Off": { icon: Umbrella, ring: "border-slate-300 bg-slate-50", dot: "bg-slate-400", text: "text-slate-500" },
 };
-const ORDER = ["Needs Intervention", "Behind", "On Pace", "On Fire"];
+const ORDER = ["Needs Intervention", "Behind", "On Pace", "On Fire", "Day Off"];
 
 export default function TeamHeatMap({ heatMap, onSelect }) {
   const sorted = [...heatMap].sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status));
@@ -36,10 +37,11 @@ export default function TeamHeatMap({ heatMap, onSelect }) {
                 <span className={`w-2 h-2 rounded-full ${s.dot}`} />
                 <span className={`text-[11px] font-bold uppercase tracking-wide ${s.text}`}>{h.status}</span>
               </div>
-              <div className="grid grid-cols-3 gap-1 text-center">
+              <div className="grid grid-cols-4 gap-1 text-center">
                 <Metric label="Units" value={`${h.unitsMtd}/${h.goalMtd}`} />
                 <Metric label="Pace" value={`${h.pacePct ?? "—"}%`} />
                 <Metric label="AvgScore" value={h.avgScore || "—"} />
+                <Metric label="Days" value={h.workingDays7 > 0 ? `${h.activeDays}/${h.workingDays7}` : "—"} />
               </div>
             </button>
           );
