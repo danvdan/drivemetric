@@ -42,9 +42,10 @@ function getMonthRange() {
   const now = new Date();
   const start = localDateString(new Date(now.getFullYear(), now.getMonth(), 1));
   const end = localDateString(now);
+  const monthEnd = localDateString(new Date(now.getFullYear(), now.getMonth() + 1, 0));
   const totalDays = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const daysElapsed = now.getDate();
-  return { start, end, totalDays, daysElapsed };
+  return { start, end, monthEnd, totalDays, daysElapsed };
 }
 
 function StatCard({ title, value, icon, color = "text-slate-700" }) {
@@ -91,7 +92,7 @@ export default function MyStats() {
   }, [queryClient]);
 
   const { pullY, triggered } = usePullToRefresh(handleRefresh);
-  const { start, end, totalDays, daysElapsed } = getMonthRange();
+  const { start, end, monthEnd, totalDays, daysElapsed } = getMonthRange();
   const today = todayString();
 
   const { byName: teamByMember } = useTeamMembers();
@@ -166,7 +167,7 @@ export default function MyStats() {
   });
 
   const { data: myDayOffs = [] } = useQuery({
-    queryKey: ["myDaysOff", repName, start, end],
+    queryKey: ["myDaysOff", repName, start, monthEnd],
     queryFn: async () => {
       const all = await base44.entities.DayOff.list("-date", 200);
       const firstName = repName.split(" ")[0].toLowerCase();
@@ -182,7 +183,7 @@ export default function MyStats() {
 
   // MTD pacing runs on WORKING days: calendar days minus this rep's logged days off
   const workingDaysElapsed = teamMember ? expectedWorkingDays(teamMember, myDayOffs, start, today) : daysElapsed;
-  const workingDaysTotal = teamMember ? expectedWorkingDays(teamMember, myDayOffs, start, end) : totalDays;
+  const workingDaysTotal = teamMember ? expectedWorkingDays(teamMember, myDayOffs, start, monthEnd) : totalDays;
   const paceElapsed = Math.max(1, workingDaysElapsed);
   const paceTotal = Math.max(1, workingDaysTotal);
 

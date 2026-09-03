@@ -16,6 +16,7 @@ import { AnimatePresence } from "framer-motion";
 import { Link } from "react-router-dom";
 
 import { localDateString } from "@/lib/localDate";
+import { expectedWorkingDays } from "@/lib/workDays";
 
 function getMonthRange() {
   const now = new Date();
@@ -67,6 +68,15 @@ export default function Commissions() {
     enabled: !!user?.dealership_id,
   });
 
+  // Logged days off (RLS scopes non-admins to their own records)
+  const { data: daysOff = [] } = useQuery({
+    queryKey: ["daysOff", "commissions", start, end, isAdmin],
+    queryFn: async () => {
+      const all = await base44.entities.DayOff.list("-date", 500);
+      return isAdmin ? all.filter(d => d.dealership_id === user?.dealership_id) : all;
+    },
+  });
+
   const repData = useMemo(() => {
     // Non-admins must have a valid repName to see anything
     if (!isAdmin && !repName) return [];
@@ -89,6 +99,20 @@ export default function Commissions() {
       return { rep, repSales, payPlan, total: breakdown.total };
     }).sort((a, b) => b.total - a.total);
   }, [sales, payPlans, payPlanConfig, isAdmin, repName, SALESPEOPLE]);
+
+  // Per-rep working days (calendar days minus their logged days off + profile defaults)
+  // — used for MTD pacing and month-end forecasts instead of raw calendar days
+  const repWorkingDays = useMemo(() => {
+    const map = {};
+    for (const { rep } of repData) {
+      const member = allMembers.find(m => (m.full_name || "").toLowerCase() === rep.toLowerCase()) || null;
+      map[rep] = {
+        elapsed: Math.max(1, expectedWorkingDays(member, daysOff, start, localDateString())),
+        total: Math.max(1, expectedWorkingDays(member, daysOff, start, end)),
+      };
+    }
+    return map;
+  }, [repData, allMembers, daysOff, start, end]);
 
   const totalPayroll = repData.reduce((sum, r) => sum + r.total, 0);
 
@@ -186,24 +210,27 @@ export default function Commissions() {
       )}
 
       {/* Pace alerts — admin only */}
-      {isAdmin && <PaceAlerts repData={repData} daysElapsed={daysElapsed} totalDays={totalDays} />}
+      {isAdmin && <PaceAlerts repData={repData} daysElapsed={daysElapsed} totalDays={totalDays} repWorkingDays={repWorkingDays} />}
 
       {/* Rep cards */}
       <div className="grid gap-4 md:grid-cols-2">
-        {repData.map(({ rep, repSales, payPlan, total }, i) => (
-          <RepCommissionCard
-            key={rep}
-            rep={rep}
-            sales={repSales}
-            payPlan={payPlan}
-            daysElapsed={daysElapsed}
-            totalDays={totalDays}
-            rank={i + 1}
-            isAdmin={isAdmin}
-            onDeleteSale={handleDeleteSale}
-            config={payPlanConfig || undefined}
-          />
-        ))}
+        {repData.map(({ rep, repSales, payPlan, total }, i) => {
+          const wd = repWorkingDays[rep] || { elapsed: daysElapsed, total: totalDays };
+          return (
+            <RepCommissionCard
+              key={rep}
+              rep={rep}
+              sales={repSales}
+              payPlan={payPlan}
+              daysElapsed={wd.elapsed}
+              totalDays={wd.total}
+              rank={i + 1}
+              isAdmin={isAdmin}
+              onDeleteSale={handleDeleteSale}
+              config={payPlanConfig || undefined}
+            />
+          );
+        })}
       </div>
 
       {/* Log sale modal */}

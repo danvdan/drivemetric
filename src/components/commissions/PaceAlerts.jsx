@@ -4,17 +4,21 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 /**
  * Shows alerts for reps who are significantly behind their monthly unit goal pace.
  * "Behind pace" = their current units are less than 60% of where they should be
- * based on days elapsed in the month.
+ * based on their WORKING days elapsed in the month (scheduled days off excluded).
  */
-export default function PaceAlerts({ repData, daysElapsed, totalDays }) {
+export default function PaceAlerts({ repData, daysElapsed, totalDays, repWorkingDays = {} }) {
   if (daysElapsed < 5) return null; // Too early in the month to be meaningful
 
-  const alerts = repData.filter(({ repSales, payPlan }) => {
+  // Per-rep working days; falls back to calendar days when unknown
+  const wdFor = (rep) => repWorkingDays[rep] || { elapsed: daysElapsed, total: totalDays };
+
+  const alerts = repData.filter(({ rep, repSales, payPlan }) => {
     const goal = payPlan?.monthlyGoal;
     if (!goal || goal <= 0) return false;
 
     const unitsSold = repSales.length;
-    const expectedByNow = (goal / totalDays) * daysElapsed;
+    const { elapsed, total } = wdFor(rep);
+    const expectedByNow = (goal / total) * elapsed;
     const pctOfExpected = unitsSold / expectedByNow;
 
     // Flag if they're below 60% of where they should be
@@ -22,7 +26,8 @@ export default function PaceAlerts({ repData, daysElapsed, totalDays }) {
   }).map(({ rep, repSales, payPlan }) => {
     const unitsSold = repSales.length;
     const goal = payPlan.monthlyGoal;
-    const expectedByNow = Math.round((goal / totalDays) * daysElapsed);
+    const { elapsed, total } = wdFor(rep);
+    const expectedByNow = Math.round((goal / total) * elapsed);
     const unitsShort = expectedByNow - unitsSold;
     return { rep, unitsSold, goal, expectedByNow, unitsShort };
   });
@@ -52,7 +57,7 @@ export default function PaceAlerts({ repData, daysElapsed, totalDays }) {
           </div>
         ))}
         <p className="text-xs text-red-400 pt-1">
-          Based on linear pace needed to hit monthly goal by day {totalDays}.
+          Based on linear pace needed to hit the monthly goal — scheduled days off are excluded.
         </p>
       </CardContent>
     </Card>
