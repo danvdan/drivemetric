@@ -38,14 +38,21 @@
       ]
     },
     "read": {
-      "$and": [
+      "$or": [
         {
-          "user_condition": {
-            "role": "admin"
-          }
+          "data.salesperson": "{{user.data.salesperson_name}}"
         },
         {
-          "data.dealership_id": "{{user.data.dealership_id}}"
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.dealership_id": "{{user.data.dealership_id}}"
+            }
+          ]
         }
       ]
     },
