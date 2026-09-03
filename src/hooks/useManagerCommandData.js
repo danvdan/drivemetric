@@ -130,6 +130,8 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
   const daysInMonth = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate();
   const dayOfMonth = new Date().getDate();
   const expectedPct = Math.round((dayOfMonth / daysInMonth) * 100);
+  const monthStart = localDateString(new Date(now.getFullYear(), now.getMonth(), 1));
+  const monthEnd = localDateString(new Date(now.getFullYear(), now.getMonth() + 1, 0));
 
   const byRep = {};
   const attentionList = [];
@@ -147,6 +149,10 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
     offTodayByName[name] = offToday;
     const offDates7 = daysOffSetForMember(m, daysOff, last7Start, TODAY);
     const workingDays7 = Math.max(0, 7 - offDates7.size);
+    // MTD working days: calendar days minus this rep's logged days off (records + defaults)
+    const offMtdElapsed = daysOffSetForMember(m, daysOff, monthStart, TODAY).size;
+    const offMtdTotal = daysOffSetForMember(m, daysOff, monthStart, monthEnd).size;
+    const repExpectedPct = Math.round((Math.max(0, dayOfMonth - offMtdElapsed) / Math.max(1, daysInMonth - offMtdTotal)) * 100);
     const isOff = offToday;
 
     const goalMtd = m.monthly_sales_goal || settings?.default_monthly_sales_goal || 12;
@@ -199,7 +205,7 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
     if (daysBehindCalls >= 3) reasons.push({ priority: 3, icon: "🚨", label: `${daysBehindCalls} days behind call target`, reason: `${daysBehindCalls} days behind activity target` });
     if (activeDays >= 3 && daysNoAppts >= 3) reasons.push({ priority: 4, icon: "⚠️", label: `no appointments in ${daysNoAppts} active days`, reason: `No appointments in ${daysNoAppts} active days` });
     if (repeatingObjection) reasons.push({ priority: 5, icon: "🧠", label: repeatingObjection.commitment || "repeating objection", reason: repeatingObjection.commitment || "Repeating objection" });
-    if (pacePct !== null && pacePct < expectedPct - 15) reasons.push({ priority: 6, icon: "📉", label: `below monthly pace (${pacePct}% vs ${expectedPct}% expected)`, reason: `Below monthly pace (${pacePct}% vs ${expectedPct}% expected)` });
+    if (pacePct !== null && pacePct < repExpectedPct - 15) reasons.push({ priority: 6, icon: "📉", label: `below monthly pace (${pacePct}% vs ${repExpectedPct}% expected)`, reason: `Below monthly pace (${pacePct}% vs ${repExpectedPct}% expected)` });
     // Live pulse reasons (time-aware, mid-day)
     if (!offToday && dp.active && callGoal > 0 && live.calls < expectedCalls * 0.6 && dp.elapsedPct >= 35) {
       reasons.push({ priority: 3, icon: "🚨", label: `${live.calls}/${callGoal} calls at ${dp.elapsedPct}% of day`, reason: `${live.calls}/${callGoal} calls — execution gap mid-day` });

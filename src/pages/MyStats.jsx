@@ -165,7 +165,26 @@ export default function MyStats() {
     enabled: !!repName && !!user?.id,
   });
 
+  const { data: myDayOffs = [] } = useQuery({
+    queryKey: ["myDaysOff", repName, start, end],
+    queryFn: async () => {
+      const all = await base44.entities.DayOff.list("-date", 200);
+      const firstName = repName.split(" ")[0].toLowerCase();
+      return all.filter(d => {
+        const sp = (d.salesperson || "").toLowerCase();
+        return sp === repName.toLowerCase() || sp === firstName;
+      });
+    },
+    enabled: !!repName,
+  });
+
   const memoryContext = formatMemoryContext(coachMemories);
+
+  // MTD pacing runs on WORKING days: calendar days minus this rep's logged days off
+  const workingDaysElapsed = teamMember ? expectedWorkingDays(teamMember, myDayOffs, start, today) : daysElapsed;
+  const workingDaysTotal = teamMember ? expectedWorkingDays(teamMember, myDayOffs, start, end) : totalDays;
+  const paceElapsed = Math.max(1, workingDaysElapsed);
+  const paceTotal = Math.max(1, workingDaysTotal);
 
   const monthSubs = useMemo(() => allSubs.filter(s => s.date >= start && s.date <= end), [allSubs, start, end]);
   const todaySub = useMemo(() => allSubs.find(s => s.date === today), [allSubs, today]);
@@ -203,8 +222,8 @@ export default function MyStats() {
     const lastObjection = allSubs.find(s => s.objections)?.objections || "";
     const coachingSummary = myInsight ? `${myInsight.headline || ""} ${myInsight.coachingTip || ""}`.trim() : "";
     const managerFeedback = todaySub?.managerReply || "";
-    const pacePct = monthlyGoal > 0 && daysElapsed > 0
-      ? Math.round((monthSales / (monthlyGoal * daysElapsed / totalDays)) * 100)
+    const pacePct = monthlyGoal > 0 && paceElapsed > 0
+      ? Math.round((monthSales / (monthlyGoal * paceElapsed / paceTotal)) * 100)
       : 0;
     return {
       repName,
@@ -220,14 +239,14 @@ export default function MyStats() {
       monthSales,
       monthlyGoal,
       pacePct,
-      daysElapsed,
-      totalDays,
+      daysElapsed: paceElapsed,
+      totalDays: paceTotal,
       lastPlan,
       lastObjection,
       coachingSummary,
       managerFeedback,
     };
-  }, [allSubs, myInsight, todaySub, teamMember, repName, monthSales, monthlyGoal, daysElapsed, totalDays, liveActivity]);
+  }, [allSubs, myInsight, todaySub, teamMember, repName, monthSales, monthlyGoal, paceElapsed, paceTotal, liveActivity]);
 
   // Achievement data — earned only from real, measurable behaviors
   const achData = useMemo(() => ({
@@ -299,8 +318,8 @@ export default function MyStats() {
   // Working days available in the last 7: calendar days minus recurring days
   // off on the profile (explicit manager-logged days off are admin-only).
   const workingDays7 = useMemo(
-    () => (teamMember ? expectedWorkingDays(teamMember, [], last7Start, today) : 7),
-    [teamMember, last7Start, today]
+    () => (teamMember ? expectedWorkingDays(teamMember, myDayOffs, last7Start, today) : 7),
+    [teamMember, myDayOffs, last7Start, today]
   );
   const last7 = useMemo(() => {
     return allSubs
@@ -440,8 +459,8 @@ export default function MyStats() {
       <PaceSpeedometer
         unitsSold={monthSales}
         monthlyGoal={monthlyGoal}
-        daysElapsed={daysElapsed}
-        totalDays={totalDays}
+        daysElapsed={paceElapsed}
+        totalDays={paceTotal}
       />
 
       {/* 8 — Sales funnel */}
