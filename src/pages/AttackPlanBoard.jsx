@@ -147,15 +147,20 @@ Rewrite this as a stronger, more specific, high-energy attack plan for tomorrow.
 export default function AttackPlanBoard() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [dateFilter, setDateFilter] = useState(TODAY);
+  const [dateFilter, setDateFilter] = useState(null);
 
   const dealershipId = user?.dealership_id;
 
   const { data: submissions = [] } = useQuery({
-    queryKey: ["attackPlanSubmissions", dateFilter, dealershipId],
-    queryFn: () => base44.entities.EndOfDaySubmission.filter({ date: dateFilter }),
-    enabled: !!dateFilter,
+    queryKey: ["attackPlanSubmissions", dealershipId],
+    queryFn: () => base44.entities.EndOfDaySubmission.list("-date", 100),
   });
+
+  // Default to the most recent date that actually has attack plans / help flags,
+  // so the board isn't empty on days with no submissions yet (e.g. weekends).
+  const latestPlanDate = submissions.find((s) => s.tomorrowAttackPlan || s.managerHelpNeeded)?.date;
+  const activeDate = dateFilter || latestPlanDate || TODAY;
+  const dateSubmissions = submissions.filter((s) => s.date === activeDate);
 
   const { data: reviews = [] } = useQuery({
     queryKey: ["attackPlanReviews", dateFilter, dealershipId],
@@ -201,7 +206,7 @@ export default function AttackPlanBoard() {
 
   if (user?.role !== "admin") return <Navigate to="/" replace />;
 
-  const withPlans = submissions.filter((s) => s.tomorrowAttackPlan || s.managerHelpNeeded);
+  const withPlans = dateSubmissions.filter((s) => s.tomorrowAttackPlan || s.managerHelpNeeded);
   const pending = withPlans.filter((s) => !reviewMap[s.id]);
   const reviewed = withPlans.filter((s) => !!reviewMap[s.id]);
 
@@ -219,7 +224,7 @@ export default function AttackPlanBoard() {
           </div>
           <input
             type="date"
-            value={dateFilter}
+            value={activeDate}
             onChange={(e) => setDateFilter(e.target.value)}
             className="bg-white/10 border border-white/20 text-white rounded-lg px-3 py-2 text-sm"
           />
