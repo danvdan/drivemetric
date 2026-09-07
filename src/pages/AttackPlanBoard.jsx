@@ -156,11 +156,12 @@ export default function AttackPlanBoard() {
     queryFn: () => base44.entities.EndOfDaySubmission.list("-date", 100),
   });
 
-  // Default to the most recent date that actually has attack plans / help flags,
-  // so the board isn't empty on days with no submissions yet (e.g. weekends).
-  const latestPlanDate = submissions.find((s) => s.tomorrowAttackPlan || s.managerHelpNeeded)?.date;
-  const activeDate = dateFilter || latestPlanDate || TODAY;
-  const dateSubmissions = submissions.filter((s) => s.date === activeDate);
+  // No date selected → show submissions from the last 7 days (the useful window
+  // for reviewing attack plans). Picking a date narrows to that single day.
+  const sevenDaysAgo = localDateString(new Date(Date.now() - 6 * 86400000));
+  const scopedSubmissions = dateFilter
+    ? submissions.filter((s) => s.date === dateFilter)
+    : submissions.filter((s) => s.date >= sevenDaysAgo);
 
   const { data: reviews = [] } = useQuery({
     queryKey: ["attackPlanReviews", dateFilter, dealershipId],
@@ -206,7 +207,7 @@ export default function AttackPlanBoard() {
 
   if (user?.role !== "admin") return <Navigate to="/" replace />;
 
-  const withPlans = dateSubmissions.filter((s) => s.tomorrowAttackPlan || s.managerHelpNeeded);
+  const withPlans = scopedSubmissions.filter((s) => s.tomorrowAttackPlan);
   const pending = withPlans.filter((s) => !reviewMap[s.id]);
   const reviewed = withPlans.filter((s) => !!reviewMap[s.id]);
 
@@ -222,12 +223,22 @@ export default function AttackPlanBoard() {
               <p className="text-slate-300 text-sm">Review tomorrow's plans. Upgrade weak ones with AI.</p>
             </div>
           </div>
-          <input
-            type="date"
-            value={activeDate}
-            onChange={(e) => setDateFilter(e.target.value)}
-            className="bg-white/10 border border-white/20 text-white rounded-lg px-3 py-2 text-sm"
-          />
+          <div className="flex items-center gap-2">
+            <input
+              type="date"
+              value={dateFilter || ""}
+              onChange={(e) => setDateFilter(e.target.value || null)}
+              className="bg-white/10 border border-white/20 text-white rounded-lg px-3 py-2 text-sm"
+            />
+            {dateFilter && (
+              <button
+                onClick={() => setDateFilter(null)}
+                className="text-xs text-slate-300 underline hover:text-white"
+              >
+                All dates
+              </button>
+            )}
+          </div>
         </div>
         <div className="mt-4 flex gap-4">
           <div className="text-center">
@@ -243,6 +254,10 @@ export default function AttackPlanBoard() {
               {withPlans.filter((s) => s.managerHelpNeeded).length}
             </div>
             <div className="text-xs text-slate-400">Need Help</div>
+          </div>
+          <div className="text-center">
+            <div className="text-2xl font-black text-slate-300">{withPlans.length}</div>
+            <div className="text-xs text-slate-400">Total Plans</div>
           </div>
         </div>
       </div>
