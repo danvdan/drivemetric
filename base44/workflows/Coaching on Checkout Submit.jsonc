@@ -1,0 +1,37 @@
+{
+  "name": "Coaching on Checkout Submit",
+  "description": "When a salesperson submits their EOD report with objections or help needed, generate an AI coaching tip and save it as an in-app notification",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "create"
+      ],
+      "entity_name": "EndOfDaySubmission"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "coaching_on_checkout_submit",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "onCheckoutSubmitted",
+            "args": {}
+          },
+          "then": "end"
+        }
+      }
+    ]
+  },
+  "x-base44-migrated-from-automation": {
+    "legacy_payload_function": "onCheckoutSubmitted"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "name": "Checkout Reminder - 7 PM",
+  "description": "Reminds salespeople who still haven't submitted by 7 PM Mountain Time (Mon-Sat)",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 1 * * 2,3,4,5,6,7",
+      "one_time_date": null,
+      "timezone": "UTC",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "checkout_reminder_7_pm",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "sendCheckoutReminders",
+            "args": {
+              "secret": "e3e6d4de-e5dd-41fd-a757-530767965a82"
+            }
+          },
+          "then": "end"
+        }
+      }
+    ]
+  },
+  "x-base44-migrated-from-automation": {
+    "legacy_payload_function": "sendCheckoutReminders"
+  }
+}
