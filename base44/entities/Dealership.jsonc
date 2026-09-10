@@ -18,9 +18,21 @@
       "type": "string",
       "description": "Vehicle brand (e.g. Honda, Toyota)"
     },
-    "ownerUserId": {
+    "phone": {
       "type": "string",
-      "description": "User ID of the admin who created this dealership"
+      "description": "Primary business phone number"
+    },
+    "email": {
+      "type": "string",
+      "description": "Primary business contact email"
+    },
+    "address": {
+      "type": "string",
+      "description": "Street address of the dealership"
+    },
+    "logo_url": {
+      "type": "string",
+      "description": "URL to the dealership logo image"
     }
   },
   "required": [

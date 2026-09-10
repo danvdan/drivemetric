@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
-import { ClipboardList, LayoutDashboard, Brain, DollarSign, User, ChevronLeft, Users, Target, Building2, Home, MoreHorizontal, Car } from "lucide-react";
+import { ClipboardList, LayoutDashboard, Brain, DollarSign, User, ChevronLeft, Users, Target, Building2, Home, MoreHorizontal, Car, Store } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import PageTransition from "@/components/PageTransition";
 import { useTabHistory } from "@/hooks/useTabHistory";
@@ -18,6 +18,7 @@ const adminMain = [
 ];
 // Manager overflow (More sheet)
 const adminMore = [
+  { path: "/business", label: "Business", icon: Store },
   { path: "/commissions", label: "Money", icon: DollarSign },
   { path: "/profile", label: "Profile", icon: User },
 ];
