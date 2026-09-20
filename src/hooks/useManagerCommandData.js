@@ -169,7 +169,9 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
     const live = currentDayActivity(myPulse, myToday);
     const dp = dayProgress(settings, now);
     const expectedCalls = Math.round((callGoal || 0) * (dp.elapsedPct / 100));
-    const pulseLabel = myPulse ? pulseUpdatedLabel(myPulse, now).text : "no pulse today";
+    const pulseState = pulseUpdatedLabel(myPulse, now);
+    const pulseLabel = myPulse ? pulseState.text : "No Pulse today";
+    const hasCurrentLiveData = !!myToday || (!!myPulse && !pulseState.stale);
 
     // Activity consistency (last 7 active days)
     const activeDays = myLast7.length;
@@ -206,17 +208,19 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
     if (activeDays >= 3 && daysNoAppts >= 3) reasons.push({ priority: 4, icon: "⚠️", label: `no appointments in ${daysNoAppts} active days`, reason: `No appointments in ${daysNoAppts} active days` });
     if (repeatingObjection) reasons.push({ priority: 5, icon: "🧠", label: repeatingObjection.commitment || "repeating objection", reason: repeatingObjection.commitment || "Repeating objection" });
     if (pacePct !== null && pacePct < repExpectedPct - 15) reasons.push({ priority: 6, icon: "📉", label: `below monthly pace (${pacePct}% vs ${repExpectedPct}% expected)`, reason: `Below monthly pace (${pacePct}% vs ${repExpectedPct}% expected)` });
-    // Live pulse reasons (time-aware, mid-day)
-    if (!offToday && dp.active && callGoal > 0 && live.calls < expectedCalls * 0.6 && dp.elapsedPct >= 35) {
+    // Live pulse reasons (time-aware, mid-day). Never interpret stale/missing data as poor performance.
+    if (!offToday && dp.active && hasCurrentLiveData && callGoal > 0 && live.calls < expectedCalls * 0.6 && dp.elapsedPct >= 35) {
       reasons.push({ priority: 3, icon: "🚨", label: `${live.calls}/${callGoal} calls at ${dp.elapsedPct}% of day`, reason: `${live.calls}/${callGoal} calls — execution gap mid-day` });
     }
-    if (!offToday && myPulse && pulseUpdatedLabel(myPulse, now).stale) {
-      reasons.push({ priority: 4, icon: "⏳", label: `stale pulse (${pulseLabel.replace("Updated ", "")})`, reason: `Stale pulse — ${pulseLabel}` });
+    if (!offToday && dp.active && !myPulse && !myToday && dp.elapsedPct >= 35) {
+      reasons.push({ priority: 4, icon: "❓", label: "no Pulse today", reason: "No Pulse today — current activity is unknown" });
+    } else if (!offToday && myPulse && pulseState.stale && !myToday) {
+      reasons.push({ priority: 4, icon: "⏳", label: `stale pulse (${pulseLabel})`, reason: `Stale Pulse — latest numbers may no longer be current` });
     }
 
     const topReason = reasons.sort((a, b) => a.priority - b.priority)[0] || null;
     if (topReason) {
-      attentionList.push({ name, firstName: fk, userId: m.user_id, member: m, priority: topReason.priority, icon: topReason.icon, reason: topReason.reason, label: topReason.label, pacePct, unitsMtd, goalMtd, pulseLabel, liveCalls: live.calls, callGoal });
+      attentionList.push({ name, firstName: fk, userId: m.user_id, member: m, priority: topReason.priority, icon: topReason.icon, reason: topReason.reason, label: topReason.label, pacePct, unitsMtd, goalMtd, pulseLabel, pulseStale: pulseState.stale, pulseMissing: !myPulse && !myToday, liveCalls: live.calls, callGoal });
     }
 
     // ---- Heat Map status ----
@@ -237,13 +241,14 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
     if (isOff) cs = "dayOff";
     else if (myToday) cs = "submitted";
     else cs = "pending";
-    checkoutStatus.push({ name, firstName: fk, status: cs, submission: myToday || null, isOff, member: m });
+    checkoutStatus.push({ name, firstName: fk, status: cs, submission: myToday || null, isOff, member: m, pulse: myPulse, pulseLabel, pulseStale: pulseState.stale });
 
     byRep[name] = {
       member: m, todaySub: myToday || null, lastSub, monthUnits: unitsMtd, goalMtd, pacePct,
       callGoal, apptGoal, driveGoal, minScore, recentObjections, latestPlan, latestInsight,
       activeCommitment, lastResult, latestReview, managerFeedback, managerHelpNeeded,
       planAwaitingReview, avgScore, activeDays, workingDays7,
+      pulse: myPulse, pulseLabel, pulseStale: pulseState.stale, live,
     };
   }
 
