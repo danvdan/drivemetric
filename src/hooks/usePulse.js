@@ -24,10 +24,11 @@ export function useMyPulse(date) {
     enabled: !!user?.id,
   });
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey });
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: ["dailyPulse"] });
 
   const upsert = useMutation({
-    mutationFn: async ({ values, source = "salesperson" }) => {
+    mutationFn: async ({ values, source = "manual" }) => {
+      const now = new Date().toISOString();
       const payload = {
         dealership_id: user.dealership_id,
         user_id: user.id,
@@ -37,6 +38,8 @@ export function useMyPulse(date) {
         appointments: Number(values.appointments) || 0,
         test_drives: Number(values.test_drives) || 0,
         fresh_customers: Number(values.fresh_customers) || 0,
+        metrics_updated_at: now,
+        confirmed_at: now,
         source,
         last_updated_by: user.id,
       };
@@ -49,7 +52,7 @@ export function useMyPulse(date) {
   });
 
   const increment = useMutation({
-    mutationFn: async ({ field, by = 1, source = "salesperson" }) => {
+    mutationFn: async ({ field, by = 1, source = "manual" }) => {
       const base = pulse || { calls: 0, appointments: 0, test_drives: 0, fresh_customers: 0 };
       const next = {
         calls: Number(base.calls) || 0,
@@ -57,8 +60,35 @@ export function useMyPulse(date) {
         test_drives: Number(base.test_drives) || 0,
         fresh_customers: Number(base.fresh_customers) || 0,
       };
-      next[field] = (next[field] || 0) + by;
+      next[field] = Math.max(0, (next[field] || 0) + by);
       return upsert.mutateAsync({ values: next, source });
+    },
+    onSuccess: () => invalidate(),
+  });
+
+  const confirm = useMutation({
+    mutationFn: async () => {
+      const now = new Date().toISOString();
+      if (pulse?.id) {
+        return base44.entities.DailyPulse.update(pulse.id, {
+          confirmed_at: now,
+          source: "confirmed",
+          last_updated_by: user.id,
+        });
+      }
+      return base44.entities.DailyPulse.create({
+        dealership_id: user.dealership_id,
+        user_id: user.id,
+        salesperson: user.salesperson_name || "",
+        date: day,
+        calls: 0,
+        appointments: 0,
+        test_drives: 0,
+        fresh_customers: 0,
+        confirmed_at: now,
+        source: "confirmed",
+        last_updated_by: user.id,
+      });
     },
     onSuccess: () => invalidate(),
   });
@@ -70,6 +100,8 @@ export function useMyPulse(date) {
     upserting: upsert.isPending,
     quickIncrement: increment.mutateAsync,
     incrementing: increment.isPending,
+    confirmPulse: confirm.mutateAsync,
+    confirming: confirm.isPending,
   };
 }
 
@@ -82,6 +114,7 @@ export async function syncPulseFromCheckout({ user, salesperson, date, checkout,
   try {
     const existing = await base44.entities.DailyPulse.filter({ date });
     const mine = existing.find((p) => p.user_id === user.id) || existing.find((p) => p.salesperson === salesperson);
+    const now = new Date().toISOString();
     const payload = {
       dealership_id: user.dealership_id,
       user_id: user.id,
@@ -92,6 +125,8 @@ export async function syncPulseFromCheckout({ user, salesperson, date, checkout,
       test_drives: Number(checkout.testDrives) || 0,
       fresh_customers: Number(checkout.freshCustomers) || 0,
       units_sold: Number(unitsToday) || 0,
+      metrics_updated_at: now,
+      confirmed_at: now,
       source: "checkout",
       last_updated_by: user.id,
     };
