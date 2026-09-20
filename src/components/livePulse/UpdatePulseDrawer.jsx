@@ -32,7 +32,7 @@ export default function UpdatePulseDrawer({ open, onOpenChange }) {
 
   const submit = async () => {
     try {
-      await updatePulse({ values, source: "salesperson" });
+      await updatePulse({ values, source: "manual" });
       toast({ title: "Pulse updated", description: "Your live numbers are saved." });
       onOpenChange(false);
     } catch (e) {
