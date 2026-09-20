@@ -1,7 +1,36 @@
+import { useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { base44 } from "@/api/base44Client";
+import { useAuth } from "@/lib/AuthContext";
+import { localDateString } from "@/lib/localDate";
 
 export default function NeedsAttention({ attentionList, onCoach }) {
+  const { user } = useAuth();
+  const [nudging, setNudging] = useState(null);
+  const [nudged, setNudged] = useState(null);
+
+  const nudge = async (a) => {
+    if (nudging) return;
+    setNudging(a.name);
+    try {
+      await base44.entities.CoachingReply.create({
+        dealership_id: user?.dealership_id,
+        manager_user_id: user?.id,
+        user_id: a.userId || null,
+        team_member_name: a.name,
+        message: "Quick Pulse check — confirm or update your numbers when you get a second so your coaching stays current.",
+        status: "sent",
+        sent_date: localDateString(),
+      });
+      setNudged(a.name);
+      setTimeout(() => setNudged((n) => n === a.name ? null : n), 1800);
+    } catch (e) {
+      console.error("Pulse nudge failed", e);
+    }
+    setNudging(null);
+  };
+
   if (!attentionList || attentionList.length === 0) {
     return (
       <section className="space-y-3">
@@ -35,13 +64,24 @@ export default function NeedsAttention({ attentionList, onCoach }) {
                 {a.pulseLabel && <div className="text-[11px] text-slate-500 mt-0.5">{a.pulseLabel}</div>}
               </div>
             </div>
-            <Button
-              size="sm"
-              onClick={() => onCoach(a.name)}
-              className="bg-black text-white hover:bg-slate-800 shrink-0 font-black"
-            >
-              COACH NOW
-            </Button>
+            <div className="flex flex-col gap-1.5 shrink-0">
+              <Button
+                size="sm"
+                onClick={() => onCoach(a.name)}
+                className="bg-black text-white hover:bg-slate-800 font-black"
+              >
+                COACH NOW
+              </Button>
+              {(a.pulseStale || a.pulseMissing) && (
+                <button
+                  onClick={() => nudge(a)}
+                  disabled={nudging === a.name}
+                  className="text-[10px] font-black rounded-md border border-amber-300 bg-amber-100 text-amber-800 px-2 py-1.5 disabled:opacity-50"
+                >
+                  {nudged === a.name ? "NUDGED ✓" : nudging === a.name ? "SENDING…" : "NUDGE"}
+                </button>
+              )}
+            </div>
           </div>
         ))}
       </div>
