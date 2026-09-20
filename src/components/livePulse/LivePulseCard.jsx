@@ -42,7 +42,7 @@ export default function LivePulseCard({ goals, monthSales, monthlyGoal }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const { pulse, quickIncrement, incrementing } = useMyPulse(localDateString());
+  const { pulse, quickIncrement, incrementing, confirmPulse, confirming } = useMyPulse(localDateString());
   const queryClient = useQueryClient();
 
   const calls = Number(pulse?.calls) || 0;
@@ -50,14 +50,19 @@ export default function LivePulseCard({ goals, monthSales, monthlyGoal }) {
   const drives = Number(pulse?.test_drives) || 0;
   const fresh = Number(pulse?.fresh_customers) || 0;
 
-  const updated = useMemo(() => pulseUpdatedLabel(pulse), [pulse?.updated_date]);
+  const updated = useMemo(() => pulseUpdatedLabel(pulse), [pulse?.updated_date, pulse?.metrics_updated_at, pulse?.confirmed_at, pulse?.source]);
 
   const [flash, setFlash] = useState(null);
-  const inc = async (field) => {
-    await quickIncrement({ field, by: 1 });
+  const inc = async (field, by = 1) => {
+    await quickIncrement({ field, by });
     queryClient.invalidateQueries({ queryKey: ["dailyPulse"] });
     setFlash(field);
     setTimeout(() => setFlash((f) => (f === field ? null : f)), 700);
+  };
+
+  const confirmNoChange = async () => {
+    await confirmPulse();
+    queryClient.invalidateQueries({ queryKey: ["dailyPulse"] });
   };
 
   return (
