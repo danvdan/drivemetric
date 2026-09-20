@@ -30,6 +30,8 @@ TODAY (so far):
 - Test drives: ${c.todayDrives} / goal ${c.dailyDriveGoal || "—"}
 - Today's checkout submitted: ${c.checkoutComplete ? "Yes" : "No"}
 - Today's score: ${c.todayScore ?? "—"} / min required ${c.minDailyScore || "—"}
+- Live Pulse exists: ${c.pulseExists ? "Yes" : "No"}
+- Live Pulse freshness: ${c.pulseFreshness || "Unknown"}
 
 MONTH TO DATE:
 - Cars sold: ${c.monthSales} / goal ${c.monthlyGoal}
@@ -42,6 +44,11 @@ RECENT CONTEXT:
 - Coach's latest read: ${c.coachingSummary || "—"}
 - Manager feedback: ${c.managerFeedback || "—"}
 ${memoryContext ? "\nRECENT COACHING MEMORY (last 14 days):\n" + memoryContext : ""}
+
+DATA FRESHNESS RULE:
+- If Live Pulse is missing or stale AND today's checkout is not complete, do NOT present the current activity numbers as if they are definitely current.
+- In that case, clearly say the latest numbers may be old and make the next action "Update your Pulse" (or equivalent) before diagnosing an execution or technique problem.
+- If Pulse is fresh/confirmed, coach confidently from the live numbers.
 
 Pick the SINGLE most important move ${firstName} should make RIGHT NOW to improve their chance of selling a car today or this month. If there is an unmet prior commitment from the coaching memory, hold them to it (e.g. "Yesterday we committed to 30 calls. You finished at 17. Execution is the issue — get the first 15 done before lunch.").
 
