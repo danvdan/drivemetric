@@ -16,8 +16,9 @@
 const num = (v) => (v == null ? 0 : Number(v) || 0);
 
 function ts(rec) {
-  if (!rec?.updated_date) return 0;
-  const t = new Date(rec.updated_date).getTime();
+  const raw = rec?.confirmed_at || rec?.metrics_updated_at || rec?.updated_date;
+  if (!raw) return 0;
+  const t = new Date(raw).getTime();
   return Number.isFinite(t) ? t : 0;
 }
 
@@ -53,15 +54,17 @@ export function currentDayActivity(pulse, checkout) {
  * Human-readable "updated X min ago" / "Pulse not updated today" / stale label.
  */
 export function pulseUpdatedLabel(pulse, now = new Date()) {
-  if (!pulse?.updated_date) return { text: "Pulse not updated today", stale: true, minutes: null };
-  const diffMs = now.getTime() - new Date(pulse.updated_date).getTime();
-  if (diffMs < 0) return { text: "Updated just now", stale: false, minutes: 0 };
+  const raw = pulse?.confirmed_at || pulse?.metrics_updated_at || pulse?.updated_date;
+  if (!raw) return { text: "Pulse not updated today", stale: true, minutes: null, status: "no_data" };
+  const diffMs = now.getTime() - new Date(raw).getTime();
+  if (diffMs < 0) return { text: "Updated just now", stale: false, minutes: 0, status: "fresh" };
   const minutes = Math.floor(diffMs / 60000);
-  if (minutes < 1) return { text: "Updated just now", stale: false, minutes };
-  if (minutes < 60) return { text: `Updated ${minutes} min ago`, stale: minutes >= 240, minutes };
+  const status = minutes >= 240 ? "stale" : pulse?.source === "confirmed" ? "confirmed" : "fresh";
+  if (minutes < 1) return { text: pulse?.source === "confirmed" ? "Confirmed just now" : "Updated just now", stale: false, minutes, status };
+  if (minutes < 60) return { text: `${pulse?.source === "confirmed" ? "Confirmed" : "Updated"} ${minutes} min ago`, stale: minutes >= 240, minutes, status };
   const hours = Math.floor(minutes / 60);
   const remMin = minutes % 60;
-  return { text: `Updated ${hours}h ${remMin}m ago`, stale: hours >= 4, minutes };
+  return { text: `${pulse?.source === "confirmed" ? "Confirmed" : "Updated"} ${hours}h ${remMin}m ago`, stale: hours >= 4, minutes, status };
 }
 
 /**
