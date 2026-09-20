@@ -255,25 +255,21 @@ export default function MyStats() {
   // Achievement data — earned only from real, measurable behaviors
   const achData = useMemo(() => ({
     pacePct: todaysMoveContext.pacePct,
-    callsToday: Number(todaySub?.callsMade) || 0,
+    callsToday: liveActivity.calls,
     callGoal: teamMember?.daily_call_goal || 0,
-    apptsToday: Number(todaySub?.appointmentsBooked) || 0,
+    apptsToday: liveActivity.appts,
     apptGoal: teamMember?.daily_appointment_goal || 0,
-    drivesToday: Number(todaySub?.testDrives) || 0,
+    drivesToday: liveActivity.drives,
     driveGoal: teamMember?.daily_test_drive_goal || 0,
     cleanSweep: !!(todaySub?.tasksCompleted && todaySub?.hotCustomersFollowedUp && todaySub?.internetLeadLogUpdated === "Yes" && (todaySub?.score || 0) >= (teamMember?.minimum_daily_score || 0)),
     attackMode: !!todaySub?.tomorrowAttackPlan && (coachMemories.some(m => m.result_status === "achieved") || (todaySub?.score || 0) >= (teamMember?.minimum_daily_score || 0)),
     units: monthSales,
     goal: monthlyGoal,
-  }), [todaysMoveContext, todaySub, teamMember, coachMemories, monthSales, monthlyGoal]);
+  }), [todaysMoveContext, todaySub, teamMember, coachMemories, monthSales, monthlyGoal, liveActivity]);
 
   const handleStartAttack = useCallback(() => {
-    if (!todaySub) {
-      navigate("/submit");
-      return;
-    }
     askCoachRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [todaySub, navigate]);
+  }, []);
 
   const celebratedRef = useRef(new Set());
   const firstDataLoad = useRef(true);
@@ -281,8 +277,8 @@ export default function MyStats() {
 
   useEffect(() => {
     if (!repName) return;
-    const todayCalls = Number(todaySub?.callsMade) || 0;
-    const todayTestDrives = Number(todaySub?.testDrives) || 0;
+    const todayCalls = liveActivity.calls;
+    const todayTestDrives = liveActivity.drives;
     const todayScore = Number(todaySub?.score) || 0;
 
     const milestones = [
@@ -312,7 +308,7 @@ export default function MyStats() {
         break;
       }
     }
-  }, [mySales, todaySub, repName, monthSales, monthlyGoal]);
+  }, [mySales, todaySub, repName, monthSales, monthlyGoal, liveActivity]);
 
   const last7Start = useMemo(() => {
     const cutoff = new Date();
