@@ -43,23 +43,38 @@
       "default": 0,
       "description": "Units sold today (synced from non-voided CarSale records \u2014 CarSale remains authoritative)"
     },
+    "metrics_updated_at": {
+      "type": "string",
+      "description": "ISO timestamp when activity numbers last changed"
+    },
+    "confirmed_at": {
+      "type": "string",
+      "description": "ISO timestamp when the salesperson last confirmed the shown numbers are still current"
+    },
     "source": {
       "type": "string",
       "enum": [
-        "salesperson",
-        "manager",
+        "manual",
+        "confirmed",
         "checkout",
-        "system"
+        "crm",
+        "phone",
+        "integration",
+        "system",
+        "salesperson",
+        "manager"
       ],
-      "default": "salesperson",
-      "description": "Who last updated this pulse"
+      "default": "manual",
+      "description": "Source of the latest pulse update"
     },
     "last_updated_by": {
       "type": "string",
-      "description": "User ID of whoever last updated this pulse"
+      "description": "User ID of whoever last updated or confirmed this pulse"
     }
   },
   "required": [
+    "dealership_id",
+    "user_id",
     "salesperson",
     "date"
   ],
