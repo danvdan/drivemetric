@@ -20,14 +20,13 @@ import CoachingNotifications from "@/components/CoachingNotifications";
 import AttackPlanFeedback from "@/components/AttackPlanFeedback";
 import AskCoach from "@/components/AskCoach";
 import TodaysMove from "@/components/TodaysMove";
-import DailyTargetStrip from "@/components/DailyTargetStrip";
+import QuickPulseStrip from "@/components/livePulse/QuickPulseStrip";
 import CoachingHistory from "@/components/CoachingHistory";
 import Achievements from "@/components/Achievements";
 import { formatMemoryContext } from "@/lib/coachMemory";
 import ErrorBoundary from "@/components/ErrorBoundary";
 
 import { localDateString } from "@/lib/localDate";
-import LivePulseCard from "@/components/livePulse/LivePulseCard";
 import { useMyPulse } from "@/hooks/usePulse";
 import { useDealershipSettings } from "@/hooks/useTeamMembers";
 import { currentDayActivity, pulseUpdatedLabel } from "@/lib/livePulse";
@@ -354,59 +353,39 @@ export default function MyStats() {
     <div className="space-y-4 pb-16">
       <PullToRefreshIndicator pullY={pullY} triggered={triggered} />
 
-      {/* Header */}
-      <div className="bg-black text-white rounded-2xl p-5 shadow-lg">
-        <div className="flex items-center gap-3">
-          <ClipboardCheck className="w-7 h-7" />
-          <div>
-            <h1 className="text-xl font-black leading-tight">My Stats — {repName}</h1>
-            <p className="text-slate-300 text-xs">{monthLabel}</p>
-          </div>
+      {/* Compact identity + checkout status — keep the first screen focused on selling */}
+      <div className="flex items-center justify-between gap-3 px-1">
+        <div className="min-w-0">
+          <h1 className="text-lg font-black text-slate-900 truncate">{repName}</h1>
+          <p className="text-xs text-slate-400">{monthLabel}</p>
         </div>
+        {todaySub ? (
+          <div className="shrink-0 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200 px-3 py-1.5 text-[11px] font-black">
+            ✓ CHECKOUT · {todaySub.score} PTS
+          </div>
+        ) : (
+          <button
+            onClick={() => navigate("/submit")}
+            className="shrink-0 rounded-full bg-amber-100 text-amber-800 border border-amber-200 px-3 py-1.5 text-[11px] font-black"
+          >
+            CHECKOUT LATER
+          </button>
+        )}
       </div>
 
-      {/* Today's status */}
-      <Card className={todaySub ? "border-green-300 bg-green-50" : "border-amber-300 bg-amber-50"}>
-        <CardContent className="p-4 flex items-center justify-between">
-          <div>
-            <div className="font-black text-sm">{todaySub ? "✅ Checkout submitted today" : "⏳ No checkout yet today"}</div>
-            {todaySub && (
-              <div className="text-xs text-slate-600 mt-1">Score: <strong>{todaySub.score}</strong> · Status: <strong>{todaySub.status}</strong></div>
-            )}
-          </div>
-          {!todaySub && (
-            <button onClick={() => navigate("/submit")} className="bg-black text-white text-xs font-bold px-4 py-2 rounded-lg hover:bg-slate-800 transition-colors">
-              Finish Checkout
-            </button>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* 1 — TODAY'S MOVE */}
-      <ErrorBoundary fallback={<div className="bg-red-50 border border-red-300 rounded-xl p-4 text-sm font-bold text-red-700">⚠️ Today's Move unavailable</div>}>
-        <TodaysMove context={todaysMoveContext} memoryContext={fullMemoryContext} onStart={handleStartAttack} />
-      </ErrorBoundary>
-
-      {/* 2 — DAILY TARGET STRIP */}
-      <DailyTargetStrip
-        todayCalls={liveActivity.calls}
-        todayAppts={liveActivity.appts}
-        todayDrives={liveActivity.drives}
-        monthSales={monthSales}
-        teamMember={teamMember}
-      />
-
-      {/* LIVE PULSE — real-time scoreboard */}
-      <ErrorBoundary fallback={<div className="bg-red-50 border border-red-300 rounded-xl p-4 text-sm font-bold text-red-700">⚠️ Live Pulse unavailable</div>}>
-        <LivePulseCard
-          goals={{
-            callGoal: teamMember?.daily_call_goal || 0,
-            apptGoal: teamMember?.daily_appointment_goal || 0,
-            driveGoal: teamMember?.daily_test_drive_goal || 0,
-          }}
-          monthSales={monthSales}
-          monthlyGoal={monthlyGoal}
-        />
+      {/* 10-SECOND COCKPIT — move + live scoreboard + quick controls in one card */}
+      <ErrorBoundary fallback={<div className="bg-red-50 border border-red-300 rounded-xl p-4 text-sm font-bold text-red-700">⚠️ Today's cockpit unavailable</div>}>
+        <TodaysMove context={todaysMoveContext} memoryContext={fullMemoryContext} onStart={handleStartAttack}>
+          <QuickPulseStrip
+            goals={{
+              callGoal: teamMember?.daily_call_goal || 0,
+              apptGoal: teamMember?.daily_appointment_goal || 0,
+              driveGoal: teamMember?.daily_test_drive_goal || 0,
+            }}
+            monthSales={monthSales}
+            monthlyGoal={monthlyGoal}
+          />
+        </TodaysMove>
       </ErrorBoundary>
 
       {/* Achievements — earned from real behaviors */}
