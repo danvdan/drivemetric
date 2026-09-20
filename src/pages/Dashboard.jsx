@@ -19,13 +19,12 @@ import HighFiveFeed from "@/components/HighFiveFeed";
 import TeamLeaderboard from "@/components/team/TeamLeaderboard";
 import TeamActivityTrends from "@/components/team/TeamActivityTrends";
 import { useManagerCommandData } from "@/hooks/useManagerCommandData";
-import ManagerFloorHUD from "@/components/manager/ManagerFloorHUD";
+import ManagerCockpit from "@/components/manager/ManagerCockpit";
 import NeedsAttention from "@/components/manager/NeedsAttention";
 import CoachNowModal from "@/components/manager/CoachNowModal";
 import TeamHeatMap from "@/components/manager/TeamHeatMap";
 import AttackPlanSummary from "@/components/manager/AttackPlanSummary";
 import CheckoutAccountability from "@/components/manager/CheckoutAccountability";
-import ManagerDailySummary from "@/components/manager/ManagerDailySummary";
 
 
 
@@ -256,13 +255,13 @@ export default function Dashboard() {
   return (
     <div className="space-y-6 pb-16">
       <PullToRefreshIndicator pullY={pullY} triggered={triggered} />
-      <div className="bg-black text-white rounded-2xl p-6 shadow-lg">
-        <div className="flex items-center gap-3">
-          <ClipboardCheck className="w-8 h-8" />
-          <div>
-            <h1 className="text-2xl font-black">Manager Dashboard</h1>
-            <p className="text-slate-300 text-sm">Know the numbers. Make the move.</p>
-          </div>
+      <div className="flex items-center justify-between gap-3 px-1">
+        <div className="min-w-0">
+          <h1 className="text-lg font-black text-slate-900">Manager Floor</h1>
+          <p className="text-xs text-slate-400">Know the numbers. Make the move.</p>
+        </div>
+        <div className="shrink-0 rounded-full bg-black text-white px-3 py-1.5 text-[11px] font-black">
+          {commandData.floorStats?.pulseFresh || 0}/{commandData.floorStats?.expectedToday || 0} LIVE
         </div>
       </div>
 
@@ -288,12 +287,17 @@ export default function Dashboard() {
           {commandData.members.length === 0 && (
             <div className="text-center text-slate-400 py-8 text-sm">Loading your command centre…</div>
           )}
-          <ManagerFloorHUD floorStats={commandData.floorStats} />
-          <ManagerDailySummary summaryContext={commandData.summaryContext} />
+          <ManagerCockpit
+            floorStats={commandData.floorStats}
+            attentionList={commandData.attentionList}
+            heatMap={commandData.heatMap}
+            summaryContext={commandData.summaryContext}
+            onCoach={(name) => setCoachRep(name)}
+          />
           <NeedsAttention attentionList={commandData.attentionList} onCoach={(name) => setCoachRep(name)} />
-          <TeamHeatMap heatMap={commandData.heatMap} onSelect={(name) => setCoachRep(name)} />
           <AttackPlanSummary summary={commandData.attackPlanSummary} />
           <CheckoutAccountability checkoutStatus={commandData.checkoutStatus} nearEod={commandData.nearEod} />
+          <TeamHeatMap heatMap={commandData.heatMap} onSelect={(name) => setCoachRep(name)} />
           <CoachNowModal
             repName={coachRep}
             data={coachRep ? commandData.byRep[coachRep] : null}
