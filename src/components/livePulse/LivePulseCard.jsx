@@ -89,6 +89,38 @@ export default function LivePulseCard({ goals, monthSales, monthlyGoal }) {
         </button>
       </div>
 
+      {pulse && updated.stale && (
+        <div className="mb-4 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3">
+          <div className="text-xs font-black text-amber-300 uppercase tracking-wide">Quick Pulse Check</div>
+          <p className="text-sm text-slate-200 mt-1">Still at {calls} calls · {appts} appt{appts === 1 ? "" : "s"} · {drives} drive{drives === 1 ? "" : "s"}?</p>
+          <div className="grid grid-cols-2 gap-2 mt-3">
+            <button
+              onClick={confirmNoChange}
+              disabled={confirming}
+              className="rounded-lg bg-white text-black py-2 text-xs font-black disabled:opacity-50"
+            >
+              {confirming ? "CONFIRMING…" : "NO CHANGE"}
+            </button>
+            <button
+              onClick={() => setDrawerOpen(true)}
+              className="rounded-lg border border-white/20 bg-white/10 py-2 text-xs font-black text-white"
+            >
+              UPDATE
+            </button>
+          </div>
+        </div>
+      )}
+
+      {!pulse && (
+        <div className="mb-4 rounded-xl border border-white/15 bg-white/5 p-3 flex items-center justify-between gap-3">
+          <div>
+            <div className="text-xs font-black text-white">START TODAY'S PULSE</div>
+            <p className="text-[11px] text-slate-400 mt-0.5">Three numbers now means better coaching all day.</p>
+          </div>
+          <button onClick={() => setDrawerOpen(true)} className="shrink-0 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-black text-black">UPDATE</button>
+        </div>
+      )}
+
       <div className="space-y-3">
         <MetricBar label="Calls" value={calls} goal={goals.callGoal} icon={<Phone className="w-3 h-3" />} color="bg-blue-500" />
         <MetricBar label="Appointments" value={appts} goal={goals.apptGoal} icon={<CalendarCheck className="w-3 h-3" />} color="bg-violet-500" />
