@@ -1,7 +1,7 @@
 import { Activity, Phone, CalendarCheck, Car, ClipboardCheck, TrendingUp } from "lucide-react";
 
 export default function ManagerFloorHUD({ floorStats }) {
-  const { unitsMtd, goalMtd, apptsToday, drivesToday, callsToday, checkoutsDone, expectedToday, teamPacePct, paceLabel, expectedPct } = floorStats;
+  const { unitsMtd, goalMtd, apptsToday, drivesToday, callsToday, checkoutsDone, expectedToday, pulseFresh = 0, pulseStale = 0, pulseMissing = 0, teamPacePct, paceLabel, expectedPct } = floorStats;
 
   const paceColor = paceLabel === "On Fire" ? "text-emerald-400 bg-emerald-500/10 border-emerald-500/30"
     : paceLabel === "Behind" || paceLabel === "Struggling" ? "text-red-400 bg-red-500/10 border-red-500/30"
@@ -13,6 +13,7 @@ export default function ManagerFloorHUD({ floorStats }) {
     { label: "Test Drives Today", value: drivesToday, icon: Activity },
     { label: "Calls Today", value: callsToday, icon: Phone },
     { label: "Checkouts In", value: `${checkoutsDone}`, sub: `/ ${expectedToday} expected`, icon: ClipboardCheck },
+    { label: "Pulse Current", value: `${pulseFresh}`, sub: `/ ${expectedToday} · ${pulseStale} stale · ${pulseMissing} missing`, icon: Activity },
   ];
 
   return (
@@ -31,7 +32,7 @@ export default function ManagerFloorHUD({ floorStats }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {tiles.map(t => {
           const Icon = t.icon;
           return (
