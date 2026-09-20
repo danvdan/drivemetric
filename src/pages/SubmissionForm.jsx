@@ -417,6 +417,25 @@ export default function SubmissionForm() {
         </CardContent>
       </Card>
 
+      {!editingId && !isAdmin && myPulse && (
+        <Card className="border-emerald-300 bg-emerald-50">
+          <CardContent className="p-4">
+            <div className="text-xs font-black text-emerald-700 uppercase tracking-wide">Pulled from Live Pulse</div>
+            <div className="text-sm font-bold text-slate-800 mt-1">
+              {Number(myPulse.calls) || 0} calls · {Number(myPulse.appointments) || 0} appts · {Number(myPulse.test_drives) || 0} drives · {Number(myPulse.fresh_customers) || 0} fresh
+            </div>
+            <p className="text-xs text-slate-500 mt-1">Are these correct? If yes, skip the typing. If not, edit the numbers below.</p>
+            <button
+              type="button"
+              onClick={() => document.getElementById("checkout-checklist")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+              className="mt-3 w-full rounded-lg bg-emerald-600 text-white py-2.5 text-sm font-black"
+            >
+              YES — CONTINUE
+            </button>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Numbers */}
       <Card>
         <CardHeader><CardTitle>Today's Numbers</CardTitle></CardHeader>
@@ -444,6 +463,7 @@ export default function SubmissionForm() {
       </Card>
 
       {/* Checklist */}
+      <div id="checkout-checklist" className="scroll-mt-16">
       <Card>
         <CardHeader><CardTitle>End-of-Day Checklist</CardTitle></CardHeader>
         <CardContent className="space-y-2">
@@ -561,6 +581,7 @@ export default function SubmissionForm() {
           <YesNo field="managerHelpNeeded" label="I need manager help" value={form.managerHelpNeeded} onChange={set} />
         </CardContent>
       </Card>
+      </div>
 
       {/* Productive Rating */}
       <Card>
