@@ -6,7 +6,7 @@ import { Zap, ArrowRight, RefreshCw } from "lucide-react";
 import { localDateString } from "@/lib/localDate";
 import { findActiveCommitmentDupe } from "@/lib/coachMemory";
 
-export default function TodaysMove({ context, memoryContext = "", onStart }) {
+export default function TodaysMove({ context, memoryContext = "", onStart, children }) {
   const { user } = useAuth();
   const ctxKey = JSON.stringify(context) + "|" + memoryContext;
   const savedRef = useRef(new Set());
@@ -171,6 +171,7 @@ Return JSON:
             <div className="text-[11px] font-bold text-yellow-400 uppercase tracking-wide mb-0.5">Your Next Action</div>
             <p className="text-sm font-semibold text-white select-text">{nextAction}</p>
           </div>
+          {children}
           <button
             onClick={onStart}
             className="mt-3 w-full flex items-center justify-center gap-2 bg-yellow-400 hover:bg-yellow-300 text-black font-black text-sm py-3 rounded-xl transition-colors active:scale-[0.99]"
