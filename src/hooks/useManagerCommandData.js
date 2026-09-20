@@ -269,6 +269,9 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
   }
   const checkoutsDone = todaySubs.length;
   const expectedToday = activeMembers.filter(m => !offTodayByName[m.full_name]).length;
+  const pulseFresh = checkoutStatus.filter(c => !c.isOff && (c.submission || (c.pulse && !c.pulseStale))).length;
+  const pulseStale = checkoutStatus.filter(c => !c.isOff && !c.submission && c.pulse && c.pulseStale).length;
+  const pulseMissing = checkoutStatus.filter(c => !c.isOff && !c.submission && !c.pulse).length;
   const teamPacePct = goalMtd > 0 ? Math.round((unitsMtd / goalMtd) * 100) : 0;
   let paceLabel = "On Pace";
   if (teamPacePct >= 120) paceLabel = "On Fire";
@@ -297,11 +300,11 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
   const nearEod = nowHour >= dueHour - 1;
 
   // AI summary context
-  const summaryContext = buildSummaryContext({ floorStats: { unitsMtd, goalMtd, apptsToday, drivesToday, callsToday, checkoutsDone, expectedToday, teamPacePct, paceLabel, expectedPct }, attentionList, heatMap, planItems });
+  const summaryContext = buildSummaryContext({ floorStats: { unitsMtd, goalMtd, apptsToday, drivesToday, callsToday, checkoutsDone, expectedToday, pulseFresh, pulseStale, pulseMissing, teamPacePct, paceLabel, expectedPct }, attentionList, heatMap, planItems });
 
   return {
     loading: false, today: TODAY, settings, members: activeMembers,
-    floorStats: { unitsMtd, goalMtd, apptsToday, drivesToday, callsToday, checkoutsDone, expectedToday, teamPacePct, paceLabel, expectedPct },
+    floorStats: { unitsMtd, goalMtd, apptsToday, drivesToday, callsToday, checkoutsDone, expectedToday, pulseFresh, pulseStale, pulseMissing, teamPacePct, paceLabel, expectedPct },
     attentionList, heatMap, byRep,
     attackPlanSummary: { pending: pendingCount, helpRequests: helpCount, aiUpgrades, items: planItems },
     checkoutStatus, nearEod,
@@ -311,7 +314,7 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
 
 function buildSummaryContext({ floorStats, attentionList, heatMap, planItems }) {
   const lines = [];
-  lines.push(`FLOOR TODAY: ${floorStats.unitsMtd} units MTD vs ${floorStats.goalMtd} goal (${floorStats.teamPacePct}% vs ${floorStats.expectedPct}% expected for the date). ${floorStats.checkoutsDone}/${floorStats.expectedToday} checkouts in. ${floorStats.callsToday} calls, ${floorStats.apptsToday} appts, ${floorStats.drivesToday} test drives today.`);
+  lines.push(`FLOOR TODAY: ${floorStats.unitsMtd} units MTD vs ${floorStats.goalMtd} goal (${floorStats.teamPacePct}% vs ${floorStats.expectedPct}% expected for the date). ${floorStats.checkoutsDone}/${floorStats.expectedToday} checkouts in. Known live totals: ${floorStats.callsToday} calls, ${floorStats.apptsToday} appts, ${floorStats.drivesToday} test drives. Pulse freshness: ${floorStats.pulseFresh} current, ${floorStats.pulseStale} stale, ${floorStats.pulseMissing} missing. IMPORTANT: stale or missing Pulse data means activity is unknown, not poor performance.`);
   if (attentionList.length) {
     lines.push("NEEDS ATTENTION:");
     attentionList.slice(0, 8).forEach(a => lines.push(`- ${a.name}: ${a.label} (${a.unitsMtd}/${a.goalMtd} units, ${a.pacePct ?? "—"}% pace)`));
