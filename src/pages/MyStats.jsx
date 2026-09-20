@@ -30,7 +30,7 @@ import { localDateString } from "@/lib/localDate";
 import LivePulseCard from "@/components/livePulse/LivePulseCard";
 import { useMyPulse } from "@/hooks/usePulse";
 import { useDealershipSettings } from "@/hooks/useTeamMembers";
-import { currentDayActivity } from "@/lib/livePulse";
+import { currentDayActivity, pulseUpdatedLabel } from "@/lib/livePulse";
 import { liveContextString } from "@/lib/liveCoaching";
 import { expectedWorkingDays } from "@/lib/workDays";
 
@@ -190,6 +190,7 @@ export default function MyStats() {
   const monthSubs = useMemo(() => allSubs.filter(s => s.date >= start && s.date <= end), [allSubs, start, end]);
   const todaySub = useMemo(() => allSubs.find(s => s.date === today), [allSubs, today]);
   const liveActivity = useMemo(() => currentDayActivity(pulse, todaySub), [pulse, todaySub]);
+  const pulseStatus = useMemo(() => pulseUpdatedLabel(pulse), [pulse?.updated_date, pulse?.metrics_updated_at, pulse?.confirmed_at, pulse?.source]);
   const liveContext = useMemo(
     () => liveContextString(
       { calls: liveActivity.calls, appts: liveActivity.appts, drives: liveActivity.drives, units: liveActivity.units },
@@ -246,8 +247,11 @@ export default function MyStats() {
       lastObjection,
       coachingSummary,
       managerFeedback,
+      pulseExists: !!pulse,
+      pulseFreshness: pulseStatus.text,
+      pulseStale: pulseStatus.stale,
     };
-  }, [allSubs, myInsight, todaySub, teamMember, repName, monthSales, monthlyGoal, paceElapsed, paceTotal, liveActivity]);
+  }, [allSubs, myInsight, todaySub, teamMember, repName, monthSales, monthlyGoal, paceElapsed, paceTotal, liveActivity, pulse, pulseStatus]);
 
   // Achievement data — earned only from real, measurable behaviors
   const achData = useMemo(() => ({
