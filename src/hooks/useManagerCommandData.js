@@ -7,27 +7,27 @@ import { localDateString } from "@/lib/localDate";
 import { currentDayActivity, dayProgress, pulseUpdatedLabel } from "@/lib/livePulse";
 import { daysOffSetForMember } from "@/lib/workDays";
 
-const TODAY = localDateString();
-
-function firstNameKey(name) {
-  return (name || "").split(" ")[0].toLowerCase().trim();
+function normName(name) {
+  return (name || "").toLowerCase().trim();
 }
 
-// Last N days of submissions for a member (first-name matched)
-function subsForMember(subs, name) {
-  const fk = firstNameKey(name);
-  return subs.filter(s => firstNameKey(s.salesperson) === fk);
+function recordsForMember(records, member) {
+  if (member?.user_id) return records.filter((r) => r.user_id === member.user_id);
+  const full = normName(member?.full_name);
+  return records.filter((r) => normName(r.salesperson) === full);
 }
 
 export function useManagerCommandData() {
   const { user } = useAuth();
   const dealershipId = user?.dealership_id;
+  const today = localDateString();
+  const monthStart = localDateString(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const { members } = useTeamMembers();
   const { settings } = useDealershipSettings();
 
   const { data: todaySubs = [] } = useQuery({
-    queryKey: ["endOfDaySubmissions", TODAY],
-    queryFn: () => base44.entities.EndOfDaySubmission.filter({ date: TODAY }),
+    queryKey: ["endOfDaySubmissions", today],
+    queryFn: () => base44.entities.EndOfDaySubmission.filter({ date: today }),
   });
 
   const last7Start = useMemo(() => {
@@ -43,8 +43,6 @@ export function useManagerCommandData() {
       return all.filter(s => s.date >= last7Start && s.dealership_id === dealershipId);
     },
   });
-
-  const monthStart = useMemo(() => localDateString(new Date(new Date().getFullYear(), new Date().getMonth(), 1)), []);
 
   const { data: monthSubs = [] } = useQuery({
     queryKey: ["endOfDaySubmissions", "month", monthStart],
@@ -65,7 +63,7 @@ export function useManagerCommandData() {
   // Days off for the whole trailing window (not just today) so consistency,
   // heat map, and accountability ratios exclude scheduled days off.
   const { data: daysOff = [] } = useQuery({
-    queryKey: ["daysOff", "range", last7Start, TODAY],
+    queryKey: ["daysOff", "range", last7Start, today],
     queryFn: async () => {
       const all = await base44.entities.DayOff.list("-date", 500);
       return all.filter(d => d.date >= last7Start && d.dealership_id === dealershipId);
@@ -100,17 +98,17 @@ export function useManagerCommandData() {
   });
 
   const { data: pulses = [] } = useQuery({
-    queryKey: ["dailyPulse", "dealership", dealershipId, TODAY],
-    queryFn: () => base44.entities.DailyPulse.filter({ date: TODAY }),
+    queryKey: ["dailyPulse", "dealership", dealershipId, today],
+    queryFn: () => base44.entities.DailyPulse.filter({ date: today }),
     enabled: !!dealershipId,
   });
 
   return useMemo(() => buildCommandData({
-    members, settings, todaySubs, last7Subs, monthSubs, monthSales, daysOff, reviews, memories, insights, pulses, last7Start,
-  }), [members, settings, todaySubs, last7Subs, monthSubs, monthSales, daysOff, reviews, memories, insights, pulses, last7Start]);
+    members, settings, todaySubs, last7Subs, monthSubs, monthSales, daysOff, reviews, memories, insights, pulses, last7Start, today,
+  }), [members, settings, todaySubs, last7Subs, monthSubs, monthSales, daysOff, reviews, memories, insights, pulses, last7Start, today]);
 }
 
-function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, monthSales, daysOff, reviews, memories, insights, pulses, last7Start }) {
+function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, monthSales, daysOff, reviews, memories, insights, pulses, last7Start, today }) {
   const now = new Date();
   const activeMembers = members.filter(m => m.active !== false);
   const offTodayByName = {};
@@ -145,12 +143,12 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
     const myMonthSubs = subsForMember(monthSubs, name);
     const myToday = todaySubByFirst[fk];
     // Days off: explicit records + recurring defaults from the member profile
-    const offToday = daysOffSetForMember(m, daysOff, TODAY, TODAY).size > 0;
+    const offToday = daysOffSetForMember(m, daysOff, today, today).size > 0;
     offTodayByName[name] = offToday;
-    const offDates7 = daysOffSetForMember(m, daysOff, last7Start, TODAY);
+    const offDates7 = daysOffSetForMember(m, daysOff, last7Start, today);
     const workingDays7 = Math.max(0, 7 - offDates7.size);
     // MTD working days: calendar days minus this rep's logged days off (records + defaults)
-    const offMtdElapsed = daysOffSetForMember(m, daysOff, monthStart, TODAY).size;
+    const offMtdElapsed = daysOffSetForMember(m, daysOff, monthStart, today).size;
     const offMtdTotal = daysOffSetForMember(m, daysOff, monthStart, monthEnd).size;
     const repExpectedPct = Math.round((Math.max(0, dayOfMonth - offMtdElapsed) / Math.max(1, daysInMonth - offMtdTotal)) * 100);
     const isOff = offToday;
@@ -303,7 +301,7 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
   const summaryContext = buildSummaryContext({ floorStats: { unitsMtd, goalMtd, apptsToday, drivesToday, callsToday, checkoutsDone, expectedToday, pulseFresh, pulseStale, pulseMissing, teamPacePct, paceLabel, expectedPct }, attentionList, heatMap, planItems });
 
   return {
-    loading: false, today: TODAY, settings, members: activeMembers,
+    loading: false, today: today, settings, members: activeMembers,
     floorStats: { unitsMtd, goalMtd, apptsToday, drivesToday, callsToday, checkoutsDone, expectedToday, pulseFresh, pulseStale, pulseMissing, teamPacePct, paceLabel, expectedPct },
     attentionList, heatMap, byRep,
     attackPlanSummary: { pending: pendingCount, helpRequests: helpCount, aiUpgrades, items: planItems },
@@ -314,7 +312,7 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
 
 function buildSummaryContext({ floorStats, attentionList, heatMap, planItems }) {
   const lines = [];
-  lines.push(`FLOOR TODAY: ${floorStats.unitsMtd} units MTD vs ${floorStats.goalMtd} goal (${floorStats.teamPacePct}% vs ${floorStats.expectedPct}% expected for the date). ${floorStats.checkoutsDone}/${floorStats.expectedToday} checkouts in. Known live totals: ${floorStats.callsToday} calls, ${floorStats.apptsToday} appts, ${floorStats.drivesToday} test drives. Pulse freshness: ${floorStats.pulseFresh} current, ${floorStats.pulseStale} stale, ${floorStats.pulseMissing} missing. IMPORTANT: stale or missing Pulse data means activity is unknown, not poor performance.`);
+  lines.push(`FLOOR today: ${floorStats.unitsMtd} units MTD vs ${floorStats.goalMtd} goal (${floorStats.teamPacePct}% vs ${floorStats.expectedPct}% expected for the date). ${floorStats.checkoutsDone}/${floorStats.expectedToday} checkouts in. Known live totals: ${floorStats.callsToday} calls, ${floorStats.apptsToday} appts, ${floorStats.drivesToday} test drives. Pulse freshness: ${floorStats.pulseFresh} current, ${floorStats.pulseStale} stale, ${floorStats.pulseMissing} missing. IMPORTANT: stale or missing Pulse data means activity is unknown, not poor performance.`);
   if (attentionList.length) {
     lines.push("NEEDS ATTENTION:");
     attentionList.slice(0, 8).forEach(a => lines.push(`- ${a.name}: ${a.label} (${a.unitsMtd}/${a.goalMtd} units, ${a.pacePct ?? "—"}% pace)`));
