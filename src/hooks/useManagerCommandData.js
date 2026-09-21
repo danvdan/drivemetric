@@ -112,18 +112,8 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
   const now = new Date();
   const activeMembers = members.filter(m => m.active !== false);
   const offTodayByName = {};
-  const todaySubByFirst = {};
-  todaySubs.forEach(s => { todaySubByFirst[firstNameKey(s.salesperson)] = s; });
-  const pulseByFirst = {};
-  pulses.forEach(p => { const k = firstNameKey(p.salesperson); if (!pulseByFirst[k]) pulseByFirst[k] = p; });
   const reviewByCheckout = {};
   reviews.forEach(r => { reviewByCheckout[r.checkout_id] = r; });
-  const insightByFirst = {};
-  insights.forEach(i => { insightByFirst[firstNameKey(i.salesperson)] = i; });
-
-  // Month sales per member (first-name)
-  const monthSalesByFirst = {};
-  monthSales.forEach(s => { const k = firstNameKey(s.salesperson); monthSalesByFirst[k] = (monthSalesByFirst[k] || 0) + 1; });
 
   const daysInMonth = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate();
   const dayOfMonth = new Date().getDate();
@@ -138,10 +128,10 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
 
   for (const m of activeMembers) {
     const name = m.full_name;
-    const fk = firstNameKey(name);
-    const myLast7 = subsForMember(last7Subs, name);
-    const myMonthSubs = subsForMember(monthSubs, name);
-    const myToday = todaySubByFirst[fk];
+    const displayFirst = (name || "").split(" ")[0].toLowerCase().trim();
+    const myLast7 = recordsForMember(last7Subs, m);
+    const myMonthSubs = recordsForMember(monthSubs, m);
+    const myToday = recordsForMember(todaySubs, m).find((s) => s.date === today) || null;
     // Days off: explicit records + recurring defaults from the member profile
     const offToday = daysOffSetForMember(m, daysOff, today, today).size > 0;
     offTodayByName[name] = offToday;
@@ -154,7 +144,7 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
     const isOff = offToday;
 
     const goalMtd = m.monthly_sales_goal || settings?.default_monthly_sales_goal || 12;
-    const unitsMtd = monthSalesByFirst[fk] || 0;
+    const unitsMtd = recordsForMember(monthSales, m).length;
     const pacePct = goalMtd > 0 ? Math.round((unitsMtd / goalMtd) * 100) : null;
 
     const callGoal = m.daily_call_goal || settings?.default_daily_call_goal || 20;
@@ -163,7 +153,7 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
     const minScore = m.minimum_daily_score || settings?.default_minimum_daily_score || 60;
 
     // Live Pulse (current-day) — merged with checkout so numbers never conflict
-    const myPulse = pulseByFirst[fk] || null;
+    const myPulse = recordsForMember(pulses, m)[0] || null;
     const live = currentDayActivity(myPulse, myToday);
     const dp = dayProgress(settings, now);
     const expectedCalls = Math.round((callGoal || 0) * (dp.elapsedPct / 100));
@@ -185,11 +175,11 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
     const planAwaitingReview = lastSub && (lastSub.tomorrowAttackPlan) && !reviewByCheckout[lastSub.id];
 
     // Coaching memory for this rep
-    const myMems = memories.filter(mm => firstNameKey(mm.salesperson) === fk);
+    const myMems = recordsForMember(memories, m);
     const recurringWeakness = myMems.find(mm => mm.memory_type === "recurring_weakness");
     const activeCommitment = myMems.find(mm => mm.active !== false && (mm.result_status || "pending") === "pending" && mm.memory_type === "commitment");
     const lastResult = myMems.find(mm => mm.result_status && mm.result_status !== "pending");
-    const latestInsight = insightByFirst[fk] || null;
+    const latestInsight = recordsForMember(insights, m)[0] || null;
     const latestReview = lastSub ? reviewByCheckout[lastSub.id] : null;
     const managerFeedback = myMonthSubs.find(s => s.managerReply)?.managerReply || latestReview?.manager_note || null;
 
@@ -218,7 +208,7 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
 
     const topReason = reasons.sort((a, b) => a.priority - b.priority)[0] || null;
     if (topReason) {
-      attentionList.push({ name, firstName: fk, userId: m.user_id, member: m, priority: topReason.priority, icon: topReason.icon, reason: topReason.reason, label: topReason.label, pacePct, unitsMtd, goalMtd, pulseLabel, pulseStale: pulseState.stale, pulseMissing: !myPulse && !myToday, liveCalls: live.calls, callGoal });
+      attentionList.push({ name, firstName: displayFirst, userId: m.user_id, member: m, priority: topReason.priority, icon: topReason.icon, reason: topReason.reason, label: topReason.label, pacePct, unitsMtd, goalMtd, pulseLabel, pulseStale: pulseState.stale, pulseMissing: !myPulse && !myToday, liveCalls: live.calls, callGoal });
     }
 
     // ---- Heat Map status ----
@@ -229,7 +219,7 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
     else if ((pacePct !== null && pacePct < 90) || daysBehindCalls >= 2) status = "Behind";
 
     heatMap.push({
-      name, firstName: fk, userId: m.user_id, member: m, status, pacePct, unitsMtd, goalMtd,
+      name, firstName: displayFirst, userId: m.user_id, member: m, status, pacePct, unitsMtd, goalMtd,
       avgScore, activeDays, workingDays7, daysOff7: offDates7.size, daysBehindCalls, daysNoAppts, minScore, lastSubDate: lastSub?.date || null,
       managerHelpNeeded, planAwaitingReview,
     });
@@ -239,7 +229,7 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
     if (isOff) cs = "dayOff";
     else if (myToday) cs = "submitted";
     else cs = "pending";
-    checkoutStatus.push({ name, firstName: fk, status: cs, submission: myToday || null, isOff, member: m, pulse: myPulse, pulseLabel, pulseStale: pulseState.stale });
+    checkoutStatus.push({ name, firstName: displayFirst, status: cs, submission: myToday || null, isOff, member: m, pulse: myPulse, pulseLabel, pulseStale: pulseState.stale });
 
     byRep[name] = {
       member: m, todaySub: myToday || null, lastSub, monthUnits: unitsMtd, goalMtd, pacePct,
@@ -259,8 +249,7 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
   // real-time calls/appts/drives during the day, not just submitted checkouts.
   let apptsToday = 0, drivesToday = 0, callsToday = 0;
   for (const m of activeMembers) {
-    const fk = firstNameKey(m.full_name);
-    const live = currentDayActivity(pulseByFirst[fk] || null, todaySubByFirst[fk] || null);
+    const live = currentDayActivity(recordsForMember(pulses, m)[0] || null, recordsForMember(todaySubs, m)[0] || null);
     callsToday += live.calls;
     apptsToday += live.appts;
     drivesToday += live.drives;
@@ -312,7 +301,7 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
 
 function buildSummaryContext({ floorStats, attentionList, heatMap, planItems }) {
   const lines = [];
-  lines.push(`FLOOR today: ${floorStats.unitsMtd} units MTD vs ${floorStats.goalMtd} goal (${floorStats.teamPacePct}% vs ${floorStats.expectedPct}% expected for the date). ${floorStats.checkoutsDone}/${floorStats.expectedToday} checkouts in. Known live totals: ${floorStats.callsToday} calls, ${floorStats.apptsToday} appts, ${floorStats.drivesToday} test drives. Pulse freshness: ${floorStats.pulseFresh} current, ${floorStats.pulseStale} stale, ${floorStats.pulseMissing} missing. IMPORTANT: stale or missing Pulse data means activity is unknown, not poor performance.`);
+  lines.push(`FLOOR TODAY: ${floorStats.unitsMtd} units MTD vs ${floorStats.goalMtd} goal (${floorStats.teamPacePct}% vs ${floorStats.expectedPct}% expected for the date). ${floorStats.checkoutsDone}/${floorStats.expectedToday} checkouts in. Known live totals: ${floorStats.callsToday} calls, ${floorStats.apptsToday} appts, ${floorStats.drivesToday} test drives. Pulse freshness: ${floorStats.pulseFresh} current, ${floorStats.pulseStale} stale, ${floorStats.pulseMissing} missing. IMPORTANT: stale or missing Pulse data means activity is unknown, not poor performance.`);
   if (attentionList.length) {
     lines.push("NEEDS ATTENTION:");
     attentionList.slice(0, 8).forEach(a => lines.push(`- ${a.name}: ${a.label} (${a.unitsMtd}/${a.goalMtd} units, ${a.pacePct ?? "—"}% pace)`));
