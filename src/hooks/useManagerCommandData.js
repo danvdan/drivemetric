@@ -6,16 +6,7 @@ import { useTeamMembers, useDealershipSettings } from "@/hooks/useTeamMembers";
 import { localDateString } from "@/lib/localDate";
 import { currentDayActivity, dayProgress, pulseUpdatedLabel } from "@/lib/livePulse";
 import { daysOffSetForMember } from "@/lib/workDays";
-
-function normName(name) {
-  return (name || "").toLowerCase().trim();
-}
-
-function recordsForMember(records, member) {
-  if (member?.user_id) return records.filter((r) => r.user_id === member.user_id);
-  const full = normName(member?.full_name);
-  return records.filter((r) => normName(r.salesperson) === full);
-}
+import { recordsForMember } from "@/lib/repIdentity";
 
 export function useManagerCommandData() {
   const { user } = useAuth();
