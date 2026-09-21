@@ -29,6 +29,7 @@ import CheckoutAccountability from "@/components/manager/CheckoutAccountability"
 
 
 import { localDateString, parseLocalDate } from "@/lib/localDate";
+import { repIdentityKey } from "@/lib/repIdentity";
 
 function todayString() {
   return localDateString();
@@ -43,14 +44,6 @@ function getWeekRange(dateStr) {
   const sun = new Date(mon);
   sun.setDate(mon.getDate() + 6);
   return { start: localDateString(mon), end: localDateString(sun) };
-}
-
-function identityKey(recordOrName) {
-  if (typeof recordOrName === "object" && recordOrName?.user_id) return `u:${recordOrName.user_id}`;
-  const name = typeof recordOrName === "string"
-    ? recordOrName
-    : (recordOrName?.salesperson || recordOrName?.full_name || "");
-  return `n:${name.toLowerCase().trim()}`;
 }
 
 function StatCard({ title, value, icon, color = "text-slate-700" }) {
@@ -181,19 +174,19 @@ export default function Dashboard() {
 
   const dailySalesByIdentity = useMemo(() => {
     const m = {};
-    dailySales.forEach((s) => { const k = identityKey(s); m[k] = (m[k] || 0) + 1; });
+    dailySales.forEach((s) => { const k = repIdentityKey(s); m[k] = (m[k] || 0) + 1; });
     return m;
   }, [dailySales]);
 
   const weekSalesByIdentity = useMemo(() => {
     const m = {};
-    weekSales.forEach((s) => { const k = identityKey(s); m[k] = (m[k] || 0) + 1; });
+    weekSales.forEach((s) => { const k = repIdentityKey(s); m[k] = (m[k] || 0) + 1; });
     return m;
   }, [weekSales]);
 
   const weekSaleDaySet = useMemo(() => {
     const s = new Set();
-    weekSales.forEach((sale) => { s.add(`${identityKey(sale)}|${sale.date}`); });
+    weekSales.forEach((sale) => { s.add(`${repIdentityKey(sale)}|${sale.date}`); });
     return s;
   }, [weekSales]);
 
@@ -237,7 +230,7 @@ export default function Dashboard() {
   const weeklySummary = useMemo(() => {
     const map = {};
     filteredWeekSubs.forEach((s) => {
-      const key = identityKey(s);
+      const key = repIdentityKey(s);
       if (!map[key]) {
         map[key] = { name: s.salesperson, user_id: s.user_id || null, tasksCompleted: 0, appointmentsBooked: 0, callsMade: 0, testDrives: 0, days: 0, cars: 0, totalScore: 0, goalDays: 0, goalSet: 0 };
       }
@@ -393,7 +386,7 @@ export default function Dashboard() {
               <CardHeader><CardTitle className="text-base">🎯 Pace to Target</CardTitle></CardHeader>
               <CardContent className="space-y-4">
                 {filteredDailySubs.filter((s) => s.dailySalesGoal > 0).map((s) => {
-                  const sold = dailySalesByIdentity[identityKey(s)] || 0;
+                  const sold = dailySalesByIdentity[repIdentityKey(s)] || 0;
                   const goal = Number(s.dailySalesGoal) || 1;
                   const pct = Math.min(100, Math.round((sold / goal) * 100));
                   return (
