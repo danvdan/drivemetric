@@ -94,36 +94,28 @@ export default function MyStats() {
   const { start, end, monthEnd, totalDays, daysElapsed } = getMonthRange();
   const today = todayString();
 
-  const { byName: teamByMember } = useTeamMembers();
-  const teamMember = teamByMember[repName];
+  const { byName: teamByMember, byUserId: teamByUserId } = useTeamMembers();
+  const teamMember = teamByUserId[user?.id] || teamByMember[repName];
   const monthlyGoal = teamMember?.monthly_sales_goal || 12;
   const { settings } = useDealershipSettings();
   const { pulse } = useMyPulse(today);
 
   const { data: allSubs = [] } = useQuery({
-    queryKey: ["mySubmissions", repName],
+    queryKey: ["mySubmissions", user?.id],
     queryFn: async () => {
       const all = await base44.entities.EndOfDaySubmission.list("-date", 200);
-      const firstName = repName.split(" ")[0].toLowerCase();
-      return all.filter(s => {
-        const sp = (s.salesperson || "").toLowerCase();
-        return sp === repName.toLowerCase() || sp === firstName;
-      });
+      return all.filter((s) => s.user_id === user.id);
     },
-    enabled: !!repName,
+    enabled: !!user?.id,
   });
 
   const { data: mySales = [] } = useQuery({
-    queryKey: ["myCarSales", repName, start, end],
+    queryKey: ["myCarSales", user?.id, start, end],
     queryFn: async () => {
       const all = await base44.entities.CarSale.list("-date", 200);
-      const firstName = repName.split(" ")[0].toLowerCase();
-      return all.filter(s => {
-        const sp = (s.salesperson || "").toLowerCase();
-        return !s.voided && (sp === repName.toLowerCase() || sp === firstName) && s.date >= start && s.date <= end;
-      });
+      return all.filter((s) => !s.voided && s.user_id === user.id && s.date >= start && s.date <= end);
     },
-    enabled: !!repName,
+    enabled: !!user?.id,
   });
 
   const { data: myInsight = null } = useQuery({
@@ -152,30 +144,21 @@ export default function MyStats() {
   });
 
   const { data: coachMemories = [] } = useQuery({
-    queryKey: ["coachMemory", repName, user?.id],
+    queryKey: ["coachMemory", user?.id],
     queryFn: async () => {
       const all = await base44.entities.CoachMemory.list("-coaching_date", 60);
-      const firstName = repName.split(" ")[0].toLowerCase();
-      return all.filter(m => {
-        if (m.user_id && user?.id && m.user_id === user.id) return true;
-        const sp = (m.salesperson || "").toLowerCase();
-        return sp === repName.toLowerCase() || sp === firstName;
-      });
+      return all.filter((m) => m.user_id === user.id);
     },
-    enabled: !!repName && !!user?.id,
+    enabled: !!user?.id,
   });
 
   const { data: myDayOffs = [] } = useQuery({
-    queryKey: ["myDaysOff", repName, start, monthEnd],
+    queryKey: ["myDaysOff", user?.id, start, monthEnd],
     queryFn: async () => {
       const all = await base44.entities.DayOff.list("-date", 200);
-      const firstName = repName.split(" ")[0].toLowerCase();
-      return all.filter(d => {
-        const sp = (d.salesperson || "").toLowerCase();
-        return sp === repName.toLowerCase() || sp === firstName;
-      });
+      return all.filter((d) => d.user_id === user.id);
     },
-    enabled: !!repName,
+    enabled: !!user?.id,
   });
 
   const memoryContext = formatMemoryContext(coachMemories);
