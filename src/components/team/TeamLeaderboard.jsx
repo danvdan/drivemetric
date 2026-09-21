@@ -2,8 +2,10 @@ import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Trophy, Phone, Car, ClipboardCheck, CarFront } from "lucide-react";
 
-function normalizeName(name) {
-  return (name || "").split(" ")[0].toLowerCase();
+function identityKey(record) {
+  if (record?.user_id) return `u:${record.user_id}`;
+  const name = record?.full_name || record?.salesperson || "";
+  return `n:${name.toLowerCase().trim()}`;
 }
 
 const MEDALS = ["🥇", "🥈", "🥉"];
@@ -14,7 +16,7 @@ export default function TeamLeaderboard({ monthSubs = [], monthSales = [], membe
 
     // Initialize from team members so reps with zero activity still appear
     members.forEach((m) => {
-      const key = normalizeName(m.full_name);
+      const key = identityKey(m);
       map[key] = {
         name: m.full_name,
         units: 0,
@@ -29,7 +31,7 @@ export default function TeamLeaderboard({ monthSubs = [], monthSales = [], membe
 
     // Aggregate daily submissions
     monthSubs.forEach((s) => {
-      const key = normalizeName(s.salesperson);
+      const key = identityKey(s);
       if (!map[key]) {
         map[key] = {
           name: s.salesperson, units: 0, calls: 0, testDrives: 0, appts: 0, totalScore: 0, days: 0, monthlyGoal: 0,
@@ -44,7 +46,7 @@ export default function TeamLeaderboard({ monthSubs = [], monthSales = [], membe
 
     // Aggregate car sales
     monthSales.forEach((sale) => {
-      const key = normalizeName(sale.salesperson);
+      const key = identityKey(sale);
       if (!map[key]) {
         map[key] = {
           name: sale.salesperson, units: 0, calls: 0, testDrives: 0, appts: 0, totalScore: 0, days: 0, monthlyGoal: 0,
