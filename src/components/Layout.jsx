@@ -12,12 +12,12 @@ const TAGLINE = "Know the numbers. Make the move.";
 const adminMain = [
   { path: "/", label: "Floor", icon: LayoutDashboard },
   { path: "/submit", label: "Checkout", icon: ClipboardList },
-  { path: "/coach", label: "Coach", icon: Brain },
   { path: "/attack-plans", label: "Plans", icon: Target },
   { path: "/team", label: "Team", icon: Users },
 ];
 // Manager overflow (More sheet)
 const adminMore = [
+  { path: "/coach", label: "Coaching", icon: Brain },
   { path: "/business", label: "Business", icon: Store },
   { path: "/commissions", label: "Money", icon: DollarSign },
   { path: "/profile", label: "Profile", icon: User },
