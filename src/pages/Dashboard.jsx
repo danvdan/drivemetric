@@ -392,7 +392,7 @@ export default function Dashboard() {
               <CardHeader><CardTitle className="text-base">🎯 Pace to Target</CardTitle></CardHeader>
               <CardContent className="space-y-4">
                 {filteredDailySubs.filter((s) => s.dailySalesGoal > 0).map((s) => {
-                  const sold = dailySalesByFirst[firstNameKey(s.salesperson)] || 0;
+                  const sold = dailySalesByIdentity[identityKey(s)] || 0;
                   const goal = Number(s.dailySalesGoal) || 1;
                   const pct = Math.min(100, Math.round((sold / goal) * 100));
                   return (
