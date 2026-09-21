@@ -18,12 +18,7 @@ export default function AttackPlanFeedback({ repName, todaySub }) {
     queryKey: ["myAttackPlanSub", repName, user?.id],
     queryFn: async () => {
       const all = await base44.entities.EndOfDaySubmission.list("-date", 50);
-      const firstName = repName.split(" ")[0].toLowerCase();
-      const mine = all.filter(s => {
-        if (s.user_id && user?.id && s.user_id === user.id) return true;
-        const sp = (s.salesperson || "").toLowerCase();
-        return sp === repName.toLowerCase() || sp === firstName;
-      });
+      const mine = all.filter((s) => s.user_id === user?.id);
       // Find the latest one with an attack plan
       return mine.find(s => s.tomorrowAttackPlan) || null;
     },
