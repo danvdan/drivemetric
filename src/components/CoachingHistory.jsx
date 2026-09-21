@@ -28,17 +28,12 @@ function memoryVisual(memory) {
 export default function CoachingHistory({ repName }) {
   const { user } = useAuth();
   const { data: memories = [] } = useQuery({
-    queryKey: ["coachMemory", repName, user?.id],
+    queryKey: ["coachMemory", user?.id],
     queryFn: async () => {
       const all = await base44.entities.CoachMemory.list("-coaching_date", 60);
-      const firstName = repName.split(" ")[0].toLowerCase();
-      return all.filter(m => {
-        if (m.user_id && user?.id && m.user_id === user.id) return true;
-        const sp = (m.salesperson || "").toLowerCase();
-        return sp === repName.toLowerCase() || sp === firstName;
-      });
+      return all.filter((m) => m.user_id === user?.id);
     },
-    enabled: !!repName,
+    enabled: !!user?.id,
   });
 
   if (memories.length === 0) {
