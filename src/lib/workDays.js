@@ -23,18 +23,19 @@ function dayNameOf(dateStr) {
 
 /**
  * Dates within [start..end] the member is scheduled OFF:
- * explicit DayOff records (matched by full or first name) + recurring
- * defaults from the member profile (e.g. ["Sunday", "Monday"]).
+ * explicit DayOff records (matched by user_id first, exact full name only as a legacy fallback)
+ * + recurring defaults from the member profile (e.g. ["Sunday", "Monday"]).
  */
 export function daysOffSetForMember(member, dayOffRecords, start, end) {
   const full = (member?.full_name || "").toLowerCase().trim();
-  const first = (member?.full_name || "").split(" ")[0].toLowerCase().trim();
+  const userId = member?.user_id || null;
   const defaults = (member?.day_off_default || []).map(d => (d || "").toLowerCase().trim());
   const off = new Set();
   for (const r of dayOffRecords || []) {
     if (!r.date || r.date < start || r.date > end) continue;
     const sp = (r.salesperson || "").toLowerCase().trim();
-    if (sp === full || (first && sp.split(" ")[0] === first)) off.add(r.date);
+    const identityMatch = userId && r.user_id ? r.user_id === userId : sp === full;
+    if (identityMatch) off.add(r.date);
   }
   if (defaults.length) {
     for (const d of dateRange(start, end)) {
