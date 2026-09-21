@@ -92,7 +92,13 @@ export default function Dashboard() {
     if (existing) {
       await base44.entities.DayOff.delete(existing.id);
     } else {
-      await base44.entities.DayOff.create({ date, salesperson: name });
+      const member = members.find((m) => m.full_name === name);
+      await base44.entities.DayOff.create({
+        date,
+        salesperson: name,
+        dealership_id: user?.dealership_id,
+        user_id: member?.user_id || null,
+      });
     }
     refetchDaysOff();
   };
