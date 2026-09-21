@@ -6,13 +6,17 @@
       "type": "string",
       "description": "Dealership this day off belongs to"
     },
+    "user_id": {
+      "type": "string",
+      "description": "Linked salesperson user ID; authoritative identity when available"
+    },
     "date": {
       "type": "string",
       "description": "The date of the day off (YYYY-MM-DD)"
     },
     "salesperson": {
       "type": "string",
-      "description": "Salesperson name"
+      "description": "Salesperson display name"
     },
     "description": {
       "type": "string",
@@ -40,7 +44,7 @@
     "read": {
       "$or": [
         {
-          "data.salesperson": "{{user.data.salesperson_name}}"
+          "data.user_id": "{{user.id}}"
         },
         {
           "$and": [
