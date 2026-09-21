@@ -8,11 +8,11 @@
     },
     "user_id": {
       "type": "string",
-      "description": "User ID of the salesperson (for reliable RLS)"
+      "description": "User ID of the salesperson (authoritative identity)"
     },
     "salesperson": {
       "type": "string",
-      "description": "Salesperson name"
+      "description": "Salesperson display name"
     },
     "date": {
       "type": "string",
@@ -49,6 +49,8 @@
     }
   },
   "required": [
+    "dealership_id",
+    "user_id",
     "salesperson",
     "date",
     "saleType"
@@ -57,14 +59,31 @@
     "create": {
       "$or": [
         {
-          "user_condition": {
-            "role": "user"
-          }
+          "$and": [
+            {
+              "user_condition": {
+                "role": "user"
+              }
+            },
+            {
+              "data.user_id": "{{user.id}}"
+            },
+            {
+              "data.dealership_id": "{{user.data.dealership_id}}"
+            }
+          ]
         },
         {
-          "user_condition": {
-            "role": "admin"
-          }
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.dealership_id": "{{user.data.dealership_id}}"
+            }
+          ]
         }
       ]
     },
@@ -72,9 +91,6 @@
       "$or": [
         {
           "data.user_id": "{{user.id}}"
-        },
-        {
-          "data.salesperson": "{{user.data.salesperson_name}}"
         },
         {
           "$and": [
@@ -94,9 +110,6 @@
       "$or": [
         {
           "data.user_id": "{{user.id}}"
-        },
-        {
-          "data.salesperson": "{{user.data.salesperson_name}}"
         },
         {
           "$and": [
