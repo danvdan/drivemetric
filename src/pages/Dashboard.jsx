@@ -273,7 +273,7 @@ export default function Dashboard() {
 
       {/* Tabs */}
       <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1" style={{ scrollbarWidth: 'none' }}>
-        {["command", "daily", "tracker", "leaderboard", "weekly", "insights"].map((tab) => (
+        {["command", "daily", "performance", "history"].map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -432,7 +432,7 @@ export default function Dashboard() {
         </>
       )}
 
-      {activeTab === "tracker" && (
+      {activeTab === "history" && (
         <>
           <Card>
             <CardContent className="pt-6">
@@ -459,7 +459,7 @@ export default function Dashboard() {
         </>
       )}
 
-      {activeTab === "leaderboard" && (
+      {activeTab === "performance" && (
         <>
           <TeamLeaderboard monthSubs={monthSubs} monthSales={monthSales} members={members} />
           <TeamActivityTrends monthSubs={monthSubs} monthSales={monthSales} />
@@ -468,9 +468,9 @@ export default function Dashboard() {
 
       <SubmissionModal submission={selectedSubmission} onClose={() => setSelectedSubmission(null)} onDelete={(id) => deleteSubmission.mutate(id)} />
 
-      {activeTab === "insights" && <InsightsTab last7Subs={filteredLast7Subs} />}
+      {activeTab === "performance" && <InsightsTab last7Subs={filteredLast7Subs} />}
 
-      {activeTab === "weekly" && (
+      {activeTab === "history" && (
         <>
           <Card>
             <CardContent className="pt-6">
