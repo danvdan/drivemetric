@@ -142,38 +142,20 @@ export default function Commissions() {
   return (
     <div className="space-y-6 pb-16">
       {/* Header */}
-      <div
-        className="relative text-white rounded-2xl p-6 shadow-xl overflow-hidden"
-        style={{
-          background: "linear-gradient(135deg, #0f0f1a 0%, #1a0533 40%, #0c1a2e 100%)",
-          boxShadow: "0 0 60px rgba(6,182,212,0.15), 0 8px 32px rgba(0,0,0,0.4)",
-        }}
-      >
-        {/* Glow accents */}
-        <div className="absolute top-0 left-0 w-64 h-64 rounded-full pointer-events-none" style={{ background: "radial-gradient(circle, rgba(124,58,237,0.18) 0%, transparent 70%)", transform: "translate(-40%, -40%)" }} />
-        <div className="absolute bottom-0 right-0 w-80 h-80 rounded-full pointer-events-none" style={{ background: "radial-gradient(circle, rgba(6,182,212,0.14) 0%, transparent 70%)", transform: "translate(30%, 40%)" }} />
-
+      <div className="relative text-white rounded-2xl p-6 shadow-lg overflow-hidden bg-black">
         <div className="relative flex items-center justify-between flex-wrap gap-3">
           <div>
-            <h1 className="text-2xl font-black tracking-tight" style={{ textShadow: "0 0 30px rgba(6,182,212,0.5)" }}>
-              💰 Commission Tracker
+            <h1 className="text-2xl font-black tracking-tight flex items-center gap-2">
+              <span className="text-emerald-400">$</span> Commission Tracker
             </h1>
             <p className="text-slate-400 text-sm mt-0.5">{monthLabel} · Day {daysElapsed} of {totalDays}</p>
           </div>
           {isAdmin && (
             <div className="text-right">
-              <div
-                className="text-3xl font-black"
-                style={{
-                  background: "linear-gradient(90deg, #00ffff, #a855f7)",
-                  WebkitBackgroundClip: "text",
-                  WebkitTextFillColor: "transparent",
-                  filter: "drop-shadow(0 0 12px rgba(6,182,212,0.6))",
-                }}
-              >
+              <div className="text-3xl font-black text-emerald-400">
                 ${totalPayroll.toLocaleString()}
               </div>
-              <div className="text-slate-500 text-xs">Total MTD payroll</div>
+              <div className="text-slate-400 text-xs">Total MTD payroll</div>
             </div>
           )}
         </div>
