@@ -6,6 +6,10 @@
       "type": "string",
       "description": "Dealership this member belongs to"
     },
+    "user_id": {
+      "type": "string",
+      "description": "Linked Base44 user ID. Authoritative identity for rep data; name is display-only."
+    },
     "full_name": {
       "type": "string",
       "description": "Full display name"
