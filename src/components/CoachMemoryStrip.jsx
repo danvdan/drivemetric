@@ -11,12 +11,8 @@ export default function CoachMemoryStrip({ repName, userId }) {
     queryKey: ["coachMemoryMgr", repName, userId],
     queryFn: async () => {
       const all = await base44.entities.CoachMemory.list("-coaching_date", 60);
-      const firstName = repName.split(" ")[0].toLowerCase();
-      return all.filter(m => {
-        if (userId && m.user_id && m.user_id === userId) return true;
-        const sp = (m.salesperson || "").toLowerCase();
-        return sp === repName.toLowerCase() || sp === firstName;
-      });
+      if (userId) return all.filter((m) => m.user_id === userId);
+      return all.filter((m) => (m.salesperson || "").toLowerCase().trim() === repName.toLowerCase().trim());
     },
     enabled: !!repName,
   });
