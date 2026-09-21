@@ -418,6 +418,13 @@ export default function MyStats() {
         </ErrorBoundary>
       </div>
 
+      {/* Performance & history stays available without dominating the home screen */}
+      <details className="group rounded-2xl border border-slate-200 bg-white overflow-hidden">
+        <summary className="cursor-pointer list-none flex items-center justify-between gap-3 px-4 py-3.5 font-black text-sm text-slate-800 select-none">
+          <span>Performance & History</span>
+          <span className="text-xs font-bold text-slate-400">{monthSales}/{monthlyGoal} units MTD · View</span>
+        </summary>
+        <div className="space-y-4 px-4 pb-4 border-t border-slate-100 pt-4">
       {/* 7 — Monthly pace */}
       <PaceSpeedometer
         unitsSold={monthSales}
@@ -523,6 +530,8 @@ export default function MyStats() {
           </CardContent>
         </Card>
       )}
+        </div>
+      </details>
 
       {selectedSub && <MySubmissionDetail submission={selectedSub} onClose={() => setSelectedSub(null)} />}
 
