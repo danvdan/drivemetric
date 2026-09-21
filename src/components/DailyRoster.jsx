@@ -2,21 +2,20 @@ import { useNavigate } from "react-router-dom";
 import { CheckCircle2, Clock, Pencil } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-export default function DailyRoster({ salespeople, submissions, daysOff, selectedDate, onToggleDayOff, onViewSubmission }) {
+export default function DailyRoster({ salespeople, members = [], submissions, daysOff, selectedDate, onToggleDayOff, onViewSubmission }) {
   const navigate = useNavigate();
 
+  const memberByName = Object.fromEntries(members.map((m) => [m.full_name, m]));
   const subMap = {};
-  submissions.forEach((s) => { subMap[s.salesperson?.trim().toLowerCase()] = s; });
+  submissions.forEach((s) => {
+    const identity = s.user_id ? `u:${s.user_id}` : `n:${(s.salesperson || "").trim().toLowerCase()}`;
+    subMap[identity] = s;
+  });
 
   const findSub = (name) => {
-    const key = name?.trim().toLowerCase();
-    if (subMap[key]) return subMap[key];
-    // Fallback: match by first name
-    const firstName = name?.split(" ")[0]?.trim().toLowerCase();
-    if (firstName && subMap[firstName]) return subMap[firstName];
-    // Also check if any submission's first name matches this person's first name
-    const match = submissions.find((s) => s.salesperson?.split(" ")[0]?.trim().toLowerCase() === firstName);
-    return match || undefined;
+    const member = memberByName[name];
+    const identity = member?.user_id ? `u:${member.user_id}` : `n:${name?.trim().toLowerCase()}`;
+    return subMap[identity];
   };
 
   return (
