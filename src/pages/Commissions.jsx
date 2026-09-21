@@ -82,10 +82,13 @@ export default function Commissions() {
     if (!isAdmin && !repName) return [];
     const list = isAdmin ? SALESPEOPLE : (repName ? [repName] : []);
     return list.map((rep) => {
-      const firstName = rep.split(" ")[0].toLowerCase();
+      const member = isAdmin
+        ? allMembers.find((m) => m.full_name === rep)
+        : allMembers.find((m) => m.user_id === user?.id) || allMembers.find((m) => m.full_name === rep);
       const repSales = sales.filter((s) => {
-        const sp = (s.salesperson || "").toLowerCase();
-        return sp === rep.toLowerCase() || sp === firstName;
+        if (!isAdmin) return s.user_id === user?.id;
+        if (member?.user_id) return s.user_id === member.user_id;
+        return (s.salesperson || "").toLowerCase().trim() === rep.toLowerCase().trim();
       });
       const payPlan = payPlans.find((p) => (p.salesperson || "").toLowerCase() === rep.toLowerCase());
       const breakdown = calcTotalCommission({
@@ -98,7 +101,7 @@ export default function Commissions() {
       });
       return { rep, repSales, payPlan, total: breakdown.total };
     }).sort((a, b) => b.total - a.total);
-  }, [sales, payPlans, payPlanConfig, isAdmin, repName, SALESPEOPLE]);
+  }, [sales, payPlans, payPlanConfig, isAdmin, repName, SALESPEOPLE, allMembers, user?.id]);
 
   // Per-rep working days (calendar days minus their logged days off + profile defaults)
   // — used for MTD pacing and month-end forecasts instead of raw calendar days
