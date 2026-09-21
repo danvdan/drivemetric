@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { TrendingUp } from "lucide-react";
+import { localDateString } from "@/lib/localDate";
 
 export default function TeamActivityTrends({ monthSubs = [], monthSales = [] }) {
   const chartData = useMemo(() => {
@@ -10,7 +11,7 @@ export default function TeamActivityTrends({ monthSubs = [], monthSales = [] }) 
     for (let i = 13; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
-      dates.push(d.toISOString().split("T")[0]);
+      dates.push(localDateString(d));
     }
 
     return dates.map((date) => {
