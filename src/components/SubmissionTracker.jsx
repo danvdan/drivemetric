@@ -18,28 +18,26 @@ function fmtDay(dateStr) {
   return new Date(dateStr + "T00:00:00").getDate();
 }
 
-export default function SubmissionTracker({ salespeople, weekSubs, weekRange }) {
+export default function SubmissionTracker({ salespeople, members = [], weekSubs, weekRange }) {
   const weekDates = useMemo(() => getWeekDates(weekRange.start), [weekRange.start]);
   const todayStr = localDateString();
 
-  // Map: { "salesperson|date" → submission }
+  const memberByName = useMemo(() => Object.fromEntries(members.map((m) => [m.full_name, m])), [members]);
+
+  // Map: { "identity|date" → submission }. user_id wins; exact full name is legacy fallback.
   const subMap = useMemo(() => {
     const map = {};
     weekSubs.forEach((s) => {
-      const key = `${(s.salesperson || "").trim().toLowerCase()}|${s.date}`;
-      map[key] = s;
+      const identity = s.user_id ? `u:${s.user_id}` : `n:${(s.salesperson || "").trim().toLowerCase()}`;
+      map[`${identity}|${s.date}`] = s;
     });
     return map;
   }, [weekSubs]);
 
   const findSub = (name, date) => {
-    const key = `${name.trim().toLowerCase()}|${date}`;
-    if (subMap[key]) return subMap[key];
-    const firstName = name.split(" ")[0]?.trim().toLowerCase();
-    const match = weekSubs.find(
-      (s) => s.date === date && (s.salesperson || "").split(" ")[0]?.trim().toLowerCase() === firstName
-    );
-    return match || null;
+    const member = memberByName[name];
+    const identity = member?.user_id ? `u:${member.user_id}` : `n:${name.trim().toLowerCase()}`;
+    return subMap[`${identity}|${date}`] || null;
   };
 
   const compliance = useMemo(() => {
