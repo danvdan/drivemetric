@@ -348,6 +348,7 @@ export default function Dashboard() {
 
           <DailyRoster
             salespeople={filteredSalespeople}
+            members={members}
             submissions={filteredDailySubs}
             daysOff={offToday}
             selectedDate={selectedDate}
@@ -455,6 +456,7 @@ export default function Dashboard() {
 
           <SubmissionTracker
             salespeople={filteredSalespeople}
+            members={members}
             weekSubs={allWeekSubs}
             weekRange={weekRange}
           />
