@@ -22,8 +22,9 @@ export function useTeamMembers({ activeOnly = true } = {}) {
 
   const names = members.map((m) => m.full_name);
   const byName = Object.fromEntries(members.map((m) => [m.full_name, m]));
+  const byUserId = Object.fromEntries(members.filter((m) => m.user_id).map((m) => [m.user_id, m]));
 
-  return { members, names, byName, isLoading, refetch };
+  return { members, names, byName, byUserId, isLoading, refetch };
 }
 
 export function useDealershipSettings() {
