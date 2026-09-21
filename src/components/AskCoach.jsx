@@ -37,20 +37,11 @@ export default function AskCoach({ repName }) {
         base44.entities.EndOfDaySubmission.list("-date", 30),
         base44.entities.CarSale.list("-date", 30),
       ]);
-      const firstName = repName.split(" ")[0].toLowerCase();
-      const mySubs = subs.filter(s => {
-        if (s.user_id && user?.id && s.user_id === user.id) return true;
-        const sp = (s.salesperson || "").toLowerCase();
-        return sp === repName.toLowerCase() || sp === firstName;
-      });
-      const mySales = sales.filter(s => {
-        if (s.user_id && user?.id && s.user_id === user.id) return true;
-        const sp = (s.salesperson || "").toLowerCase();
-        return sp === repName.toLowerCase() || sp === firstName;
-      });
+      const mySubs = subs.filter((s) => s.user_id === user?.id);
+      const mySales = sales.filter((s) => s.user_id === user?.id);
 
       const now = new Date();
-      const monthStart = localDateString(undefined, new Date(now.getFullYear(), now.getMonth(), 1));
+      const monthStart = localDateString(new Date(now.getFullYear(), now.getMonth(), 1));
       const monthSubs = mySubs.filter(s => s.date >= monthStart);
       const monthSales = mySales.filter(s => !s.voided && s.date >= monthStart);
 
@@ -70,34 +61,29 @@ export default function AskCoach({ repName }) {
 
   // Coaching memory for AI context (shared query key — react-query dedupes with MyStats).
   const { data: memories = [] } = useQuery({
-    queryKey: ["coachMemory", repName, user?.id],
+    queryKey: ["coachMemory", user?.id],
     queryFn: async () => {
       const all = await base44.entities.CoachMemory.list("-coaching_date", 60);
-      const firstName = repName.split(" ")[0].toLowerCase();
-      return all.filter(m => {
-        if (m.user_id && user?.id && m.user_id === user.id) return true;
-        const sp = (m.salesperson || "").toLowerCase();
-        return sp === repName.toLowerCase() || sp === firstName;
-      });
+      return all.filter((m) => m.user_id === user.id);
     },
-    enabled: !!repName && !!user?.id,
+    enabled: !!user?.id,
   });
 
   const memoryContext = formatMemoryContext(memories);
 
   // Live Pulse context — current-day activity + time-aware verdict
-  const { byName: teamByMember } = useTeamMembers();
-  const teamMember = teamByMember[repName];
+  const { byName: teamByMember, byUserId: teamByUserId } = useTeamMembers();
+  const teamMember = teamByUserId[user?.id] || teamByMember[repName];
   const { settings } = useDealershipSettings();
   const { pulse } = useMyPulse(localDateString());
   const today = localDateString();
   const { data: todaySub } = useQuery({
-    queryKey: ["submission", repName, today],
+    queryKey: ["submission", user?.id, today],
     queryFn: async () => {
-      const all = await base44.entities.EndOfDaySubmission.filter({ salesperson: repName, date: today });
+      const all = await base44.entities.EndOfDaySubmission.filter({ user_id: user.id, date: today });
       return all[0] || null;
     },
-    enabled: !!repName,
+    enabled: !!user?.id,
   });
   const liveActivity = currentDayActivity(pulse, todaySub);
   const liveContext = liveContextString(
