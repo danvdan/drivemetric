@@ -45,8 +45,12 @@ function getWeekRange(dateStr) {
   return { start: localDateString(mon), end: localDateString(sun) };
 }
 
-function firstNameKey(name) {
-  return (name || "").split(" ")[0].toLowerCase();
+function identityKey(recordOrName) {
+  if (typeof recordOrName === "object" && recordOrName?.user_id) return `u:${recordOrName.user_id}`;
+  const name = typeof recordOrName === "string"
+    ? recordOrName
+    : (recordOrName?.salesperson || recordOrName?.full_name || "");
+  return `n:${name.toLowerCase().trim()}`;
 }
 
 function StatCard({ title, value, icon, color = "text-slate-700" }) {
@@ -175,21 +179,21 @@ export default function Dashboard() {
     },
   });
 
-  const dailySalesByFirst = useMemo(() => {
+  const dailySalesByIdentity = useMemo(() => {
     const m = {};
-    dailySales.forEach((s) => { const k = firstNameKey(s.salesperson); m[k] = (m[k] || 0) + 1; });
+    dailySales.forEach((s) => { const k = identityKey(s); m[k] = (m[k] || 0) + 1; });
     return m;
   }, [dailySales]);
 
-  const weekSalesByFirst = useMemo(() => {
+  const weekSalesByIdentity = useMemo(() => {
     const m = {};
-    weekSales.forEach((s) => { const k = firstNameKey(s.salesperson); m[k] = (m[k] || 0) + 1; });
+    weekSales.forEach((s) => { const k = identityKey(s); m[k] = (m[k] || 0) + 1; });
     return m;
   }, [weekSales]);
 
   const weekSaleDaySet = useMemo(() => {
     const s = new Set();
-    weekSales.forEach((sale) => { s.add(`${firstNameKey(sale.salesperson)}|${sale.date}`); });
+    weekSales.forEach((sale) => { s.add(`${identityKey(sale)}|${sale.date}`); });
     return s;
   }, [weekSales]);
 
@@ -233,28 +237,26 @@ export default function Dashboard() {
   const weeklySummary = useMemo(() => {
     const map = {};
     filteredWeekSubs.forEach((s) => {
-      if (!map[s.salesperson]) {
-        map[s.salesperson] = { tasksCompleted: 0, appointmentsBooked: 0, callsMade: 0, testDrives: 0, days: 0, cars: 0, totalScore: 0, goalDays: 0, goalSet: 0 };
+      const key = identityKey(s);
+      if (!map[key]) {
+        map[key] = { name: s.salesperson, user_id: s.user_id || null, tasksCompleted: 0, appointmentsBooked: 0, callsMade: 0, testDrives: 0, days: 0, cars: 0, totalScore: 0, goalDays: 0, goalSet: 0 };
       }
-      if (s.tasksCompleted) map[s.salesperson].tasksCompleted += 1;
-      map[s.salesperson].appointmentsBooked += Number(s.appointmentsBooked) || 0;
-      map[s.salesperson].callsMade += Number(s.callsMade) || 0;
-      map[s.salesperson].testDrives += Number(s.testDrives) || 0;
-      map[s.salesperson].days += 1;
-      map[s.salesperson].totalScore += Number(s.score) || 0;
+      if (s.tasksCompleted) map[key].tasksCompleted += 1;
+      map[key].appointmentsBooked += Number(s.appointmentsBooked) || 0;
+      map[key].callsMade += Number(s.callsMade) || 0;
+      map[key].testDrives += Number(s.testDrives) || 0;
+      map[key].days += 1;
+      map[key].totalScore += Number(s.score) || 0;
       if (s.dailySalesGoal > 0) {
-        map[s.salesperson].goalSet += 1;
-        if (weekSaleDaySet.has(`${firstNameKey(s.salesperson)}|${s.date}`)) map[s.salesperson].goalDays += 1;
+        map[key].goalSet += 1;
+        if (weekSaleDaySet.has(`${key}|${s.date}`)) map[key].goalDays += 1;
       }
     });
-    // Units sold this week come from non-voided CarSale records (first-name matched).
-    for (const [name, d] of Object.entries(map)) {
-      d.cars = weekSalesByFirst[firstNameKey(name)] || 0;
+    for (const [key, d] of Object.entries(map)) {
+      d.cars = weekSalesByIdentity[key] || 0;
     }
-    return Object.entries(map)
-      .map(([name, d]) => ({ name, ...d }))
-      .sort((a, b) => b.totalScore - a.totalScore);
-  }, [filteredWeekSubs, weekSalesByFirst, weekSaleDaySet]);
+    return Object.values(map).sort((a, b) => b.totalScore - a.totalScore);
+  }, [filteredWeekSubs, weekSalesByIdentity, weekSaleDaySet]);
 
   if (user && user.role !== "admin") return <Navigate to="/my-dashboard" replace />;
 
