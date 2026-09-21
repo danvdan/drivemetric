@@ -18,12 +18,10 @@ export default function CoachDashboard() {
 
   const { byName: teamByMember } = useTeamMembers();
   const activeFullNames = new Set();
-  const activeFirstNames = new Set();
+  const activeUserIds = new Set();
   Object.values(teamByMember).filter(m => m.active !== false).forEach(m => {
-    if (m.full_name) {
-      activeFullNames.add(m.full_name.toLowerCase().trim());
-      activeFirstNames.add(m.full_name.split(" ")[0].toLowerCase().trim());
-    }
+    if (m.full_name) activeFullNames.add(m.full_name.toLowerCase().trim());
+    if (m.user_id) activeUserIds.add(m.user_id);
   });
 
   const { data: rawInsights = [], isLoading } = useQuery({
@@ -34,12 +32,12 @@ export default function CoachDashboard() {
     },
   });
 
-  // Only show insights for currently active team members (case-insensitive, first-name aware)
+  // Only show insights for currently active team members. user_id is authoritative;
+  // exact full-name matching remains only for legacy/unlinked members.
   const insights = rawInsights.filter(i => {
-    if (activeFullNames.size === 0) return true;
+    if (i.user_id && activeUserIds.has(i.user_id)) return true;
     const sp = (i.salesperson || "").toLowerCase().trim();
-    if (!sp) return false;
-    return activeFullNames.has(sp) || activeFirstNames.has(sp) || activeFirstNames.has(sp.split(" ")[0]);
+    return !!sp && activeFullNames.has(sp);
   });
 
   const generateAll = async () => {
