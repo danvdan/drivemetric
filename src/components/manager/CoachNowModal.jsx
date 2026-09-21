@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Send, Sparkles, RefreshCw, Phone, CalendarCheck, Target, Heart, MessageCircle, Pencil } from "lucide-react";
+import { localDateString } from "@/lib/localDate";
 
 export default function CoachNowModal({ repName, data, open, onClose, onSent }) {
   const { user } = useAuth();
@@ -16,8 +17,8 @@ export default function CoachNowModal({ repName, data, open, onClose, onSent }) 
 
   if (!data) return null;
 
-  const todayCalls = data.todaySub?.callsMade ?? 0;
-  const todayAppts = data.todaySub?.appointmentsBooked ?? 0;
+  const todayCalls = data.live?.calls ?? data.todaySub?.callsMade ?? 0;
+  const todayAppts = data.live?.appts ?? data.todaySub?.appointmentsBooked ?? 0;
   const objection = data.recentObjections?.[0] || "";
   const firstName = repName?.split(" ")[0] || "you";
 
@@ -69,7 +70,7 @@ export default function CoachNowModal({ repName, data, open, onClose, onSent }) 
         checkout_id: data.lastSub?.id || null,
         message: message.trim(),
         status: "sent",
-        sent_date: new Date().toISOString().split("T")[0],
+        sent_date: localDateString(),
       });
       onSent?.();
       onClose?.();
