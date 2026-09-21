@@ -15,14 +15,7 @@ export default function CoachingNotifications({ repName }) {
     queryKey: ["coachingReplies", repName, user?.id],
     queryFn: async () => {
       const all = await base44.entities.CoachingReply.list("-sent_date", 50);
-      return all.filter(r => {
-        if (r.status === "dismissed") return false;
-        // Match by user_id first (most reliable), then by name
-        if (r.user_id && user?.id && r.user_id === user.id) return true;
-        const sp = (r.team_member_name || "").toLowerCase().trim();
-        const rn = repName.toLowerCase().trim();
-        return sp === rn || sp === rn.split(" ")[0];
-      });
+      return all.filter((r) => r.status !== "dismissed" && r.user_id === user?.id);
     },
     enabled: !!repName,
   });
