@@ -90,12 +90,7 @@ Return JSON:
     queryKey: ["coachMemory", context?.repName, user?.id],
     queryFn: async () => {
       const all = await base44.entities.CoachMemory.list("-coaching_date", 60);
-      const firstName = (context?.repName || "").split(" ")[0].toLowerCase();
-      return all.filter((m) => {
-        if (m.user_id && user?.id && m.user_id === user.id) return true;
-        const sp = (m.salesperson || "").toLowerCase();
-        return sp === (context?.repName || "").toLowerCase() || sp === firstName;
-      });
+      return all.filter((m) => m.user_id === user?.id);
     },
     enabled: !!context?.repName && !!user?.id,
   });
