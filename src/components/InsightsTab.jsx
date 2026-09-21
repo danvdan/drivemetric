@@ -7,6 +7,7 @@ import {
   BarChart, Bar, Cell
 } from "recharts";
 import { TrendingUp, ArrowRight } from "lucide-react";
+import { localDateString } from "@/lib/localDate";
 
 function FunnelStep({ label, value, pct, isFirst }) {
   return (
@@ -29,13 +30,13 @@ export default function InsightsTab({ last7Subs }) {
   const last7Start = useMemo(() => {
     const d = new Date();
     d.setDate(d.getDate() - 6);
-    return d.toISOString().split("T")[0];
+    return localDateString(d);
   }, []);
 
   const last30Start = useMemo(() => {
     const d = new Date();
     d.setDate(d.getDate() - 29);
-    return d.toISOString().split("T")[0];
+    return localDateString(d);
   }, []);
 
   // Units sold come from non-voided CarSale records (source of truth).
@@ -47,10 +48,10 @@ export default function InsightsTab({ last7Subs }) {
     },
   });
 
-  const last7SalesByFirst = useMemo(() => {
+  const last7SalesByIdentity = useMemo(() => {
     const m = {};
     last7Sales.forEach((s) => {
-      const k = (s.salesperson || "").split(" ")[0].toLowerCase();
+      const k = s.user_id ? `u:${s.user_id}` : `n:${(s.salesperson || "").toLowerCase().trim()}`;
       m[k] = (m[k] || 0) + 1;
     });
     return m;
@@ -77,21 +78,21 @@ export default function InsightsTab({ last7Subs }) {
   const efficiencyData = useMemo(() => {
     const map = {};
     last7Subs.forEach((s) => {
-      if (!map[s.salesperson]) map[s.salesperson] = { name: s.salesperson, calls: 0, appts: 0, drives: 0, sold: 0 };
-      map[s.salesperson].calls += Number(s.callsMade) || 0;
-      map[s.salesperson].appts += Number(s.appointmentsBooked) || 0;
-      map[s.salesperson].drives += Number(s.testDrives) || 0;
+      const key = s.user_id ? `u:${s.user_id}` : `n:${(s.salesperson || "").toLowerCase().trim()}`;
+      if (!map[key]) map[key] = { name: s.salesperson, user_id: s.user_id || null, calls: 0, appts: 0, drives: 0, sold: 0 };
+      map[key].calls += Number(s.callsMade) || 0;
+      map[key].appts += Number(s.appointmentsBooked) || 0;
+      map[key].drives += Number(s.testDrives) || 0;
     });
-    // Fill sold from non-voided CarSale records (first-name matched).
-    for (const p of Object.values(map)) {
-      p.sold = last7SalesByFirst[(p.name || "").split(" ")[0].toLowerCase()] || 0;
+    for (const [key, p] of Object.entries(map)) {
+      p.sold = last7SalesByIdentity[key] || 0;
     }
     return Object.values(map).map((p) => ({
       ...p,
       apptRate: p.calls > 0 ? Math.round((p.appts / p.calls) * 100) : 0,
       driveRate: p.appts > 0 ? Math.round((p.drives / p.appts) * 100) : 0,
     })).sort((a, b) => b.apptRate - a.apptRate);
-  }, [last7Subs, last7SalesByFirst]);
+  }, [last7Subs, last7SalesByIdentity]);
 
   // Checklist weak spots (last 30 days)
   const checklistStats = useMemo(() => {
