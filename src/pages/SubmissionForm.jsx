@@ -15,11 +15,10 @@ import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from 
 
 import { localDateString } from "@/lib/localDate";
 import { useMyPulse, syncPulseFromCheckout } from "@/hooks/usePulse";
-const TODAY = localDateString();
 
 const EMPTY_FORM = {
   salesperson: "",
-  date: TODAY,
+  date: "",
   callsMade: "",
   testDrives: "",
   appointmentsBooked: "",
@@ -105,9 +104,10 @@ export default function SubmissionForm() {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
   const repName = user?.salesperson_name || "";
-  const { names: teamNames } = useTeamMembers();
+  const today = localDateString();
+  const { names: teamNames, members: teamMembers } = useTeamMembers();
 
-  const [form, setForm] = useState({ ...EMPTY_FORM, date: TODAY });
+  const [form, setForm] = useState({ ...EMPTY_FORM, date: today });
   const [editingId, setEditingId] = useState(null);
   const [submitted, setSubmitted] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -139,12 +139,18 @@ export default function SubmissionForm() {
   }, []);
 
   const salesperson = isAdmin ? form.salesperson : (repName || form.salesperson);
+  const selectedMember = isAdmin
+    ? teamMembers.find((m) => m.full_name === salesperson)
+    : teamMembers.find((m) => m.user_id === user?.id) || teamMembers.find((m) => m.full_name === salesperson);
+  const selectedUserId = isAdmin ? selectedMember?.user_id : user?.id;
 
   const { data: existing } = useQuery({
-    queryKey: ["submission", salesperson, form.date],
-    queryFn: () => base44.entities.EndOfDaySubmission.filter({ salesperson, date: form.date }),
-    // For non-admins, don't query until we actually have their name resolved
-    enabled: !!salesperson && !!form.date && (isAdmin ? true : !!repName),
+    queryKey: ["submission", selectedUserId || salesperson, form.date],
+    queryFn: () => selectedUserId
+      ? base44.entities.EndOfDaySubmission.filter({ user_id: selectedUserId, date: form.date })
+      : base44.entities.EndOfDaySubmission.filter({ salesperson, date: form.date }),
+    // For non-admins, don't query until we actually have their identity resolved.
+    enabled: !!salesperson && !!form.date && (isAdmin ? true : !!user?.id),
   });
 
   // Live Pulse for today (pre-fills the checkout with the rep's live numbers)
@@ -156,7 +162,7 @@ export default function SubmissionForm() {
       setEditingId(rec.id);
       setForm({
         salesperson: rec.salesperson || "",
-        date: rec.date || TODAY,
+        date: rec.date || today,
         callsMade: rec.callsMade ?? "",
         testDrives: rec.testDrives ?? "",
         appointmentsBooked: rec.appointmentsBooked ?? "",
@@ -218,13 +224,11 @@ export default function SubmissionForm() {
       const score = calcScore(form);
       const status = calcStatus(score, form);
 
-      // Determine user_id for RLS: non-admins use their own ID; admins look up the selected rep's user ID
-      let targetUserId = user?.id;
-      if (isAdmin && effectiveSalesperson) {
-        try {
-          const matchingUsers = await base44.entities.User.filter({ salesperson_name: effectiveSalesperson });
-          if (matchingUsers.length > 0) targetUserId = matchingUsers[0].id;
-        } catch (_) { /* fallback to admin's own ID */ }
+      // user_id is authoritative. Managers may only submit for a TeamMember that is linked
+      // to a user in this dealership; never fall back to the manager's own ID.
+      const targetUserId = isAdmin ? selectedMember?.user_id : user?.id;
+      if (!targetUserId) {
+        throw new Error(`${effectiveSalesperson || "This rep"} is not linked to a DriveMetric user yet. Link the rep account before submitting their checkout.`);
       }
 
       const payload = {
@@ -282,9 +286,9 @@ export default function SubmissionForm() {
           }
         }
       }
-      return result;
+      return { result, targetUserId, effectiveSalesperson };
     },
-    onSuccess: async () => {
+    onSuccess: async (saved) => {
       queryClient.invalidateQueries({ queryKey: ["submission"] });
       queryClient.invalidateQueries({ queryKey: ["endOfDaySubmissions"] });
       queryClient.invalidateQueries({ queryKey: ["coachMemory"] });
@@ -292,11 +296,11 @@ export default function SubmissionForm() {
       toast({ title: editingId ? "Updated!" : "Submitted!", description: "Your checkout is saved." });
       // Reconcile active coaching commitments against this submission (no LLM)
       try {
-        const effectiveSalesperson = isAdmin ? form.salesperson : repName;
+        const effectiveSalesperson = saved?.effectiveSalesperson || (isAdmin ? form.salesperson : repName);
         await base44.functions.invoke("reconcileCommitments", {
           submission: {
             salesperson: effectiveSalesperson,
-            user_id: user?.id,
+            user_id: saved?.targetUserId,
             dealership_id: user?.dealership_id,
             date: form.date,
             callsMade: Number(form.callsMade) || 0,
@@ -311,9 +315,9 @@ export default function SubmissionForm() {
       }
       // Sync Live Pulse to the final checkout numbers (CarSale stays authoritative for units).
       try {
-        const effectiveSalesperson = isAdmin ? form.salesperson : repName;
+        const effectiveSalesperson = saved?.effectiveSalesperson || (isAdmin ? form.salesperson : repName);
         const unitsToday = form.soldCarToday ? salesList.length : 0;
-        await syncPulseFromCheckout({ user, salesperson: effectiveSalesperson, date: form.date, checkout: form, unitsToday });
+        await syncPulseFromCheckout({ user, targetUserId: saved?.targetUserId, salesperson: effectiveSalesperson, date: form.date, checkout: form, unitsToday });
         queryClient.invalidateQueries({ queryKey: ["dailyPulse"] });
       } catch (e) {
         console.error("pulse sync failed:", e);
