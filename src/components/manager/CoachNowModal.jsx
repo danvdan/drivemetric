@@ -20,6 +20,7 @@ export default function CoachNowModal({ repName, data, open, onClose, onSent }) 
   const todayCalls = data.live?.calls ?? data.todaySub?.callsMade ?? 0;
   const todayAppts = data.live?.appts ?? data.todaySub?.appointmentsBooked ?? 0;
   const objection = data.recentObjections?.[0] || "";
+  const linkedUserId = data.member?.user_id || null;
   const firstName = repName?.split(" ")[0] || "you";
 
   const templates = {
@@ -59,13 +60,13 @@ export default function CoachNowModal({ repName, data, open, onClose, onSent }) 
   };
 
   const handleSend = async () => {
-    if (!message.trim() || sending) return;
+    if (!message.trim() || sending || !linkedUserId) return;
     setSending(true);
     try {
       await base44.entities.CoachingReply.create({
         dealership_id: user?.dealership_id,
         manager_user_id: user?.id,
-        user_id: data.member?.user_id || null,
+        user_id: linkedUserId,
         team_member_name: repName,
         checkout_id: data.lastSub?.id || null,
         message: message.trim(),
@@ -152,6 +153,12 @@ export default function CoachNowModal({ repName, data, open, onClose, onSent }) 
             </div>
           </div>
 
+          {!linkedUserId && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+              This rep is not linked to a DriveMetric user account yet. You can review their data here, but coaching cannot be delivered until the account is linked.
+            </div>
+          )}
+
           <Textarea
             value={message}
             onChange={(e) => setMessage(e.target.value)}
@@ -167,7 +174,7 @@ export default function CoachNowModal({ repName, data, open, onClose, onSent }) 
             {drafting ? <><RefreshCw className="w-4 h-4 animate-spin" /> Drafting…</> : <><Sparkles className="w-4 h-4" /> AI Draft (from real data)</>}
           </button>
 
-          <Button onClick={handleSend} disabled={sending || !message.trim()} className="w-full bg-black text-white hover:bg-slate-800 font-black">
+          <Button onClick={handleSend} disabled={sending || !message.trim() || !linkedUserId} className="w-full bg-black text-white hover:bg-slate-800 font-black">
             {sending ? <><RefreshCw className="w-4 h-4 animate-spin" /> Sending…</> : <><Send className="w-4 h-4" /> Send to {firstName}</>}
           </Button>
         </div>
