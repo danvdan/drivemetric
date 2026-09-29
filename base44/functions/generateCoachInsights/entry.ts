@@ -85,23 +85,20 @@ export default async function(req) {
       if (m.full_name) memberByName[m.full_name] = m;
     }
 
-    const memberByFirstName = {};
     const memberByFullName = {};
+    const memberByUserId = {};
     for (const m of activeMembers) {
       const fullName = m.full_name;
       if (!fullName) continue;
-      const firstName = fullName.split(' ')[0];
       memberByFullName[fullName.toLowerCase().trim()] = fullName;
-      const firstNameKey = firstName.toLowerCase().trim();
-      if (!memberByFirstName[firstNameKey]) memberByFirstName[firstNameKey] = fullName;
+      if (m.user_id) memberByUserId[m.user_id] = fullName;
     }
 
-    function matchMember(subName) {
-      const lower = (subName || '').toLowerCase().trim();
+    function matchMember(record) {
+      if (record?.user_id && memberByUserId[record.user_id]) return memberByUserId[record.user_id];
+      const lower = (record?.salesperson || '').toLowerCase().trim();
       if (!lower) return null;
-      if (memberByFullName[lower]) return memberByFullName[lower];
-      if (memberByFirstName[lower]) return memberByFirstName[lower];
-      return null;
+      return memberByFullName[lower] || null;
     }
 
     // Service role bypasses RLS — scope the User index to THIS dealership so a
@@ -140,7 +137,7 @@ export default async function(req) {
 
     const grouped = {};
     for (const s of recent) {
-      const matchedName = matchMember(s.salesperson);
+      const matchedName = matchMember(s);
       if (!matchedName) continue;
       if (targetSalesperson && matchedName !== targetSalesperson && s.salesperson !== targetSalesperson) continue;
       if (!grouped[matchedName]) grouped[matchedName] = [];
@@ -153,7 +150,7 @@ export default async function(req) {
       if (sale.voided) continue;
       if (sale.dealership_id !== dealershipId) continue;
       if (sale.date < cutoffStr) continue;
-      const member = matchMember(sale.salesperson);
+      const member = matchMember(sale);
       if (!member) continue;
       if (targetSalesperson && member !== targetSalesperson && sale.salesperson !== targetSalesperson) continue;
       salesByMember[member] = (salesByMember[member] || 0) + 1;
@@ -204,13 +201,10 @@ export default async function(req) {
       const objections = subs.filter(s => s.objections).map(s => s.objections).join(' | ');
       const recentScores = subs.slice(0, 7).map(s => s.score || 0);
 
-      const targetUserId = lookupUserId(salesperson);
-      const memFirstName = salesperson.split(' ')[0].toLowerCase();
+      const targetUserId = member?.user_id || lookupUserId(salesperson);
       const myMems = allMemories.filter(m =>
         m.dealership_id === dealershipId &&
-        (m.user_id === targetUserId ||
-          (m.salesperson || '').toLowerCase() === salesperson.toLowerCase() ||
-          (m.salesperson || '').toLowerCase() === memFirstName)
+        (targetUserId ? m.user_id === targetUserId : (m.salesperson || '').toLowerCase().trim() === salesperson.toLowerCase().trim())
       );
       const memoryContext = formatMemoryContext(myMems);
 
