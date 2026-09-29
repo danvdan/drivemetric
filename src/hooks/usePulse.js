@@ -110,14 +110,15 @@ export function useMyPulse(date) {
  * final checkout numbers (units_sold recomputed from non-voided CarSale for the day).
  * Called from SubmissionForm onSuccess.
  */
-export async function syncPulseFromCheckout({ user, salesperson, date, checkout, unitsToday }) {
+export async function syncPulseFromCheckout({ user, targetUserId, salesperson, date, checkout, unitsToday }) {
   try {
+    if (!targetUserId) throw new Error("Cannot sync Pulse without a linked rep user ID.");
     const existing = await base44.entities.DailyPulse.filter({ date });
-    const mine = existing.find((p) => p.user_id === user.id) || existing.find((p) => p.salesperson === salesperson);
+    const mine = existing.find((p) => p.user_id === targetUserId);
     const now = new Date().toISOString();
     const payload = {
       dealership_id: user.dealership_id,
-      user_id: user.id,
+      user_id: targetUserId,
       salesperson,
       date,
       calls: Number(checkout.callsMade) || 0,
