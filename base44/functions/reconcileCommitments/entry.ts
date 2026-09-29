@@ -30,17 +30,14 @@ export default async function(req) {
     const targetDealership = subDealership || callerDealership;
     const targetUserId = submission.user_id || null;
     const subDate = submission.date;
+    if (!targetUserId) {
+      return Response.json({ error: 'Submission is missing authoritative user_id' }, { status: 400 });
+    }
 
-    // Fetch active, pending commitments for this rep. Service role bypasses RLS;
-    // we scope by dealership_id + user_id (or salesperson) to stay within the tenant.
+    // Fetch active, pending commitments for this rep. Service role bypasses RLS,
+    // so dealership_id + user_id are both mandatory here.
     const all = await base44.asServiceRole.entities.CoachMemory.filter({ dealership_id: targetDealership }, '-coaching_date', 200);
-    const firstName = (submission.salesperson || '').split(' ')[0].toLowerCase();
-    const mine = all.filter(m => {
-      if (m.dealership_id !== targetDealership) return false;
-      if (targetUserId && m.user_id === targetUserId) return true;
-      const sp = (m.salesperson || '').toLowerCase().trim();
-      return sp === (submission.salesperson || '').toLowerCase() || sp === firstName;
-    });
+    const mine = all.filter(m => m.dealership_id === targetDealership && m.user_id === targetUserId);
 
     const active = mine.filter(m =>
       m.active !== false &&
@@ -54,10 +51,7 @@ export default async function(req) {
     const daySales = await base44.asServiceRole.entities.CarSale.filter(
       { dealership_id: targetDealership, date: subDate }
     );
-    const unitsSold = daySales.filter(s =>
-      !s.voided &&
-      (s.salesperson || '').toLowerCase().trim() === (submission.salesperson || '').toLowerCase().trim()
-    ).length;
+    const unitsSold = daySales.filter(s => !s.voided && s.user_id === targetUserId).length;
 
     // Metric → actual value from the submission
     function actualFor(metric) {
@@ -116,7 +110,7 @@ export default async function(req) {
       if (!existingWin) {
         await base44.asServiceRole.entities.CoachMemory.create({
           dealership_id: targetDealership,
-          user_id: (mine[0] && mine[0].user_id) || targetUserId || null,
+          user_id: targetUserId,
           salesperson: submission.salesperson,
           coaching_date: subDate,
           memory_type: 'win',
