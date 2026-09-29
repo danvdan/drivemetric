@@ -11,7 +11,7 @@ export default function NeedsAttention({ attentionList, onCoach }) {
   const [nudged, setNudged] = useState(null);
 
   const nudge = async (a) => {
-    if (nudging) return;
+    if (nudging || !a.userId) return;
     setNudging(a.name);
     try {
       await base44.entities.CoachingReply.create({
@@ -75,10 +75,10 @@ export default function NeedsAttention({ attentionList, onCoach }) {
               {(a.pulseStale || a.pulseMissing) && (
                 <button
                   onClick={() => nudge(a)}
-                  disabled={nudging === a.name}
+                  disabled={nudging === a.name || !a.userId}
                   className="text-[10px] font-black rounded-md border border-amber-300 bg-amber-100 text-amber-800 px-2 py-1.5 disabled:opacity-50"
                 >
-                  {nudged === a.name ? "NUDGED ✓" : nudging === a.name ? "SENDING…" : "NUDGE"}
+                  {!a.userId ? "LINK ACCOUNT" : nudged === a.name ? "NUDGED ✓" : nudging === a.name ? "SENDING…" : "NUDGE"}
                 </button>
               )}
             </div>
