@@ -13,7 +13,7 @@ function todayString() {
 
 export default function LogSaleModal({ onClose, onSaved }) {
   const { user } = useAuth();
-  const { names } = useTeamMembers();
+  const { names, members } = useTeamMembers();
   const [spDrawerOpen, setSpDrawerOpen] = useState(false);
   const [form, setForm] = useState({
     salesperson: "",
@@ -24,26 +24,34 @@ export default function LogSaleModal({ onClose, onSaved }) {
     notes: "",
   });
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const set = (k, v) => { setError(""); setForm((f) => ({ ...f, [k]: v })); };
 
   const handleSave = async () => {
     if (!form.salesperson) return;
     setSaving(true);
-    // Look up the selected rep's user_id so RLS grants them access
-    let targetUserId = user?.id;
+    setError("");
+    const member = members.find((m) => m.full_name === form.salesperson);
+    const targetUserId = member?.user_id;
+    if (!targetUserId) {
+      setError(`${form.salesperson} is not linked to a DriveMetric user yet. Link the rep account before logging a sale.`);
+      setSaving(false);
+      return;
+    }
     try {
-      const matchingUsers = await base44.entities.User.filter({ salesperson_name: form.salesperson });
-      if (matchingUsers.length > 0) targetUserId = matchingUsers[0].id;
-    } catch (_) { /* fallback to admin's own ID */ }
-    await base44.entities.CarSale.create({
-      ...form,
-      user_id: targetUserId,
-      dealership_id: user?.dealership_id,
-    });
-    setSaving(false);
-    onSaved();
-    onClose();
+      await base44.entities.CarSale.create({
+        ...form,
+        user_id: targetUserId,
+        dealership_id: user?.dealership_id,
+      });
+      onSaved();
+      onClose();
+    } catch (e) {
+      setError(e?.message || "Could not log this sale.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -125,6 +133,7 @@ export default function LogSaleModal({ onClose, onSaved }) {
           </div>
         </div>
 
+        {error && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">{error}</div>}
         <Button className="w-full bg-black text-white" disabled={!form.salesperson || saving} onClick={handleSave}>
           {saving ? "Saving..." : "Log Sale"}
         </Button>
