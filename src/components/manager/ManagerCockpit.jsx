@@ -45,7 +45,7 @@ Return only the manager action, no heading.`,
   });
 
   const nudgeTop = async () => {
-    if (!topAttention || nudging) return;
+    if (!topAttention || nudging || !topAttention.userId) return;
     setNudging(true);
     try {
       await base44.entities.CoachingReply.create({
@@ -145,8 +145,8 @@ Return only the manager action, no heading.`,
                 <div className="grid grid-cols-2 gap-2 mt-3">
                   <button onClick={() => onCoach?.(topAttention.name)} className="rounded-lg bg-yellow-400 text-black text-xs font-black py-2.5">COACH NOW</button>
                   {(topAttention.pulseStale || topAttention.pulseMissing) ? (
-                    <button onClick={nudgeTop} disabled={nudging} className="rounded-lg border border-amber-400/40 bg-amber-400/10 text-amber-300 text-xs font-black py-2.5 disabled:opacity-50">
-                      {nudged ? "NUDGED ✓" : nudging ? "SENDING…" : "NUDGE"}
+                    <button onClick={nudgeTop} disabled={nudging || !topAttention.userId} className="rounded-lg border border-amber-400/40 bg-amber-400/10 text-amber-300 text-xs font-black py-2.5 disabled:opacity-50">
+                      {!topAttention.userId ? "LINK ACCOUNT" : nudged ? "NUDGED ✓" : nudging ? "SENDING…" : "NUDGE"}
                     </button>
                   ) : (
                     <button onClick={() => onCoach?.(topAttention.name)} className="rounded-lg border border-white/15 bg-white/5 text-white text-xs font-black py-2.5">OPEN REP</button>
