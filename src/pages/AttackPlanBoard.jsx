@@ -3,13 +3,13 @@ import { localDateString } from "@/lib/localDate";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/AuthContext";
+import { useTeamMembers } from "@/hooks/useTeamMembers";
 import { Navigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Target, CheckCircle2, AlertTriangle, RefreshCw, ChevronDown, ChevronUp } from "lucide-react";
 
-const TODAY = localDateString();
 
 function AttackPlanCard({ submission, review, onReview }) {
   const [expanded, setExpanded] = useState(false);
@@ -150,10 +150,14 @@ export default function AttackPlanBoard() {
   const [dateFilter, setDateFilter] = useState(null);
 
   const dealershipId = user?.dealership_id;
+  const { members } = useTeamMembers();
 
   const { data: submissions = [] } = useQuery({
     queryKey: ["attackPlanSubmissions", dealershipId],
-    queryFn: () => base44.entities.EndOfDaySubmission.list("-date", 100),
+    queryFn: async () => {
+      const all = await base44.entities.EndOfDaySubmission.list("-date", 100);
+      return all.filter((s) => s.dealership_id === dealershipId);
+    },
   });
 
   // No date selected → show submissions from the last 7 days (the useful window
@@ -179,14 +183,9 @@ export default function AttackPlanBoard() {
 
   const handleReview = async ({ submission, note, status, aiPlan }) => {
     const existing = reviewMap[submission.id];
-    // Look up the salesperson's user_id for reliable RLS access
-    let targetUserId = submission.user_id || null;
-    if (!targetUserId) {
-      try {
-        const matchingUsers = await base44.entities.User.filter({ salesperson_name: submission.salesperson });
-        if (matchingUsers.length > 0) targetUserId = matchingUsers[0].id;
-      } catch (_) { /* fallback to null */ }
-    }
+    // user_id is authoritative; exact TeamMember match is the only legacy fallback.
+    const member = members.find((m) => m.full_name === submission.salesperson);
+    const targetUserId = submission.user_id || member?.user_id || null;
     const payload = {
       dealership_id: dealershipId,
       user_id: targetUserId,
