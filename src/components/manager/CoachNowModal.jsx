@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Send, Sparkles, RefreshCw, Phone, CalendarCheck, Target, Heart, MessageCircle, Pencil } from "lucide-react";
 import { localDateString } from "@/lib/localDate";
+import { trackUsage } from "@/lib/usageTracking";
 
 export default function CoachNowModal({ repName, data, open, onClose, onSent }) {
   const { user } = useAuth();
@@ -73,6 +74,7 @@ export default function CoachNowModal({ repName, data, open, onClose, onSent }) 
         status: "sent",
         sent_date: localDateString(),
       });
+      void trackUsage(user, "manager_coaching_sent", { rep_user_id: linkedUserId, rep: repName });
       onSent?.();
       onClose?.();
     } catch (e) {
