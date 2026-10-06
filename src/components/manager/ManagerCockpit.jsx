@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { localDateString } from "@/lib/localDate";
+import { trackUsage } from "@/lib/usageTracking";
 import { Activity, Brain, CalendarCheck, Car, Flame, Phone, RefreshCw, Siren, Wifi, WifiOff } from "lucide-react";
 
 export default function ManagerCockpit({ floorStats, attentionList = [], heatMap = [], summaryContext, onCoach }) {
@@ -57,6 +58,7 @@ Return only the manager action, no heading.`,
         status: "sent",
         sent_date: localDateString(),
       });
+      void trackUsage(user, "manager_coaching_sent", { kind: "pulse_nudge", rep_user_id: topAttention.userId, rep: topAttention.name });
       setNudged(true);
       setTimeout(() => setNudged(false), 1800);
     } catch (e) {
