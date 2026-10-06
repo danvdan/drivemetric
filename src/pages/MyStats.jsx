@@ -25,6 +25,7 @@ import CoachingHistory from "@/components/CoachingHistory";
 import Achievements from "@/components/Achievements";
 import { formatMemoryContext } from "@/lib/coachMemory";
 import ErrorBoundary from "@/components/ErrorBoundary";
+import { trackUsageOnce } from "@/lib/usageTracking";
 
 import { localDateString } from "@/lib/localDate";
 import { useMyPulse } from "@/hooks/usePulse";
@@ -68,6 +69,10 @@ function getSalespersonName(user) {
 export default function MyStats() {
   const { user } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (user?.role !== "admin") trackUsageOnce(user, "rep_home_view");
+  }, [user?.id, user?.role]);
   const queryClient = useQueryClient();
   const repName = getSalespersonName(user);
   const [selectedSub, setSelectedSub] = useState(null);
