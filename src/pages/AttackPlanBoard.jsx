@@ -160,13 +160,6 @@ export default function AttackPlanBoard() {
     },
   });
 
-  // No date selected → show submissions from the last 7 days (the useful window
-  // for reviewing attack plans). Picking a date narrows to that single day.
-  const sevenDaysAgo = localDateString(new Date(Date.now() - 6 * 86400000));
-  const scopedSubmissions = dateFilter
-    ? submissions.filter((s) => s.date === dateFilter)
-    : submissions.filter((s) => s.date >= sevenDaysAgo);
-
   const { data: reviews = [] } = useQuery({
     queryKey: ["attackPlanReviews", dateFilter, dealershipId],
     queryFn: async () => {
@@ -180,6 +173,14 @@ export default function AttackPlanBoard() {
   for (const r of reviews) {
     reviewMap[r.checkout_id] = r;
   }
+
+  // Keep a meaningful review window. Seven days was hiding real, still-relevant
+  // attack plans before managers had a chance to review them.
+  const thirtyDaysAgo = localDateString(new Date(Date.now() - 29 * 86400000));
+  const planSubmissions = submissions.filter((s) => (s.tomorrowAttackPlan || "").trim());
+  const scopedSubmissions = dateFilter
+    ? planSubmissions.filter((s) => s.date === dateFilter)
+    : planSubmissions.filter((s) => s.date >= thirtyDaysAgo);
 
   const handleReview = async ({ submission, note, status, aiPlan }) => {
     const existing = reviewMap[submission.id];
@@ -206,7 +207,7 @@ export default function AttackPlanBoard() {
 
   if (user?.role !== "admin") return <Navigate to="/" replace />;
 
-  const withPlans = scopedSubmissions.filter((s) => s.tomorrowAttackPlan);
+  const withPlans = scopedSubmissions;
   const pending = withPlans.filter((s) => !reviewMap[s.id]);
   const reviewed = withPlans.filter((s) => !!reviewMap[s.id]);
 
@@ -219,7 +220,7 @@ export default function AttackPlanBoard() {
             <Target className="w-8 h-8 text-yellow-400" />
             <div>
               <h1 className="text-2xl font-black">Attack Plan Board</h1>
-              <p className="text-slate-300 text-sm">Review tomorrow's plans. Upgrade weak ones with AI.</p>
+              <p className="text-slate-300 text-sm">Review tomorrow's plans. Default view keeps 30 days visible so plans don't disappear before review.</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -264,7 +265,7 @@ export default function AttackPlanBoard() {
       {withPlans.length === 0 ? (
         <div className="text-center py-16 text-slate-400">
           <Target className="w-12 h-12 mx-auto mb-3 opacity-20" />
-          <p className="font-semibold">No submissions with attack plans for this date.</p>
+          <p className="font-semibold">{dateFilter ? "No attack plans submitted on this date." : "No attack plans submitted in the last 30 days."}</p>
         </div>
       ) : (
         <>
