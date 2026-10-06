@@ -15,6 +15,7 @@ import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from 
 
 import { localDateString } from "@/lib/localDate";
 import { useMyPulse, syncPulseFromCheckout } from "@/hooks/usePulse";
+import { trackUsage, trackUsageOnce } from "@/lib/usageTracking";
 
 const EMPTY_FORM = {
   salesperson: "",
@@ -112,6 +113,10 @@ export default function SubmissionForm() {
   const [submitted, setSubmitted] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [salesList, setSalesList] = useState([{ saleType: "New", isServiceDrive: false, isBuyIn: false, notes: "" }]);
+
+  useEffect(() => {
+    trackUsageOnce(user, "checkout_opened", { actor_role: user?.role || "unknown" });
+  }, [user?.id, user?.role]);
 
   // Track whether we've seeded the name from the user object
   const nameSeeded = useRef(false);
@@ -294,6 +299,7 @@ export default function SubmissionForm() {
       queryClient.invalidateQueries({ queryKey: ["coachMemory"] });
       queryClient.invalidateQueries({ queryKey: ["todaysMove"] });
       toast({ title: editingId ? "Updated!" : "Submitted!", description: "Your checkout is saved." });
+      void trackUsage(user, "checkout_completed", { editing: !!editingId, salesperson: saved?.effectiveSalesperson || "" });
       // Reconcile active coaching commitments against this submission (no LLM)
       try {
         const effectiveSalesperson = saved?.effectiveSalesperson || (isAdmin ? form.salesperson : repName);
