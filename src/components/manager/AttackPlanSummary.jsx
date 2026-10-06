@@ -6,9 +6,9 @@ export default function AttackPlanSummary({ summary }) {
   const { pending, helpRequests, aiUpgrades, items } = summary;
 
   const counts = [
-    { label: "Awaiting Review", value: pending, icon: AlertTriangle, color: "text-amber-500" },
-    { label: "Help Requests", value: helpRequests, icon: Target, color: "text-red-500" },
-    { label: "AI Upgrade Available", value: aiUpgrades, icon: Sparkles, color: "text-yellow-500" },
+    { label: "Awaiting Review", value: pending, icon: AlertTriangle, color: "text-amber-500", path: "/attack-plans" },
+    { label: "Help Requests", value: helpRequests, icon: Target, color: "text-red-500", path: "/" },
+    { label: "AI Upgrade Available", value: aiUpgrades, icon: Sparkles, color: "text-yellow-500", path: "/attack-plans" },
   ];
 
   return (
@@ -32,7 +32,7 @@ export default function AttackPlanSummary({ summary }) {
           return (
             <button
               key={c.label}
-              onClick={() => navigate("/attack-plans")}
+              onClick={() => navigate(c.path)}
               className="rounded-2xl border border-slate-200 bg-card p-4 text-center hover:shadow-md transition-all"
             >
               <Icon className={`w-5 h-5 mx-auto mb-1.5 ${c.color}`} />
