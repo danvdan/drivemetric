@@ -52,7 +52,9 @@ export default function UsageAnalytics() {
   });
 
   const activeLinked = members.filter((m) => m.active !== false && m.user_id);
+  const activeUserIds = new Set(activeLinked.map((m) => m.user_id));
   const todayEvents = events.filter((e) => e.date === today);
+  const todayRepEvents = todayEvents.filter((e) => activeUserIds.has(e.user_id));
   const weekEvents = events.filter((e) => e.date >= sevenStart);
   const todaySubs = submissions.filter((s) => s.date === today);
   const todayPulses = pulses.filter((p) => p.date === today);
@@ -92,7 +94,7 @@ export default function UsageAnalytics() {
     : today;
 
   const cards = [
-    { label: "Active Today", value: `${uniqueUsers(todayEvents)}/${activeLinked.length}`, icon: Users },
+    { label: "Active Today", value: `${uniqueUsers(todayRepEvents)}/${activeLinked.length}`, icon: Users },
     { label: "Pulse Today", value: `${uniqueUsers(todayPulses)}/${activeLinked.length}`, icon: Radio },
     { label: "Checkouts Today", value: `${uniqueUsers(todaySubs)}/${activeLinked.length}`, icon: CheckCircle2 },
     { label: "Coach Questions", value: eventCount("coach_question_asked"), icon: Brain, suffix: "7d" },
