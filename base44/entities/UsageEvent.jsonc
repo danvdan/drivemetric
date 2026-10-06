@@ -1,0 +1,118 @@
+{
+  "name": "UsageEvent",
+  "type": "object",
+  "properties": {
+    "dealership_id": {
+      "type": "string",
+      "description": "Dealership this usage event belongs to"
+    },
+    "user_id": {
+      "type": "string",
+      "description": "User who performed the action"
+    },
+    "salesperson": {
+      "type": "string",
+      "description": "Display name at time of event"
+    },
+    "date": {
+      "type": "string",
+      "description": "Local event date YYYY-MM-DD"
+    },
+    "occurred_at": {
+      "type": "string",
+      "description": "ISO timestamp when the event occurred"
+    },
+    "event_type": {
+      "type": "string",
+      "description": "Stable product usage event key"
+    },
+    "context": {
+      "type": "string",
+      "description": "Optional lightweight workflow context",
+      "maxLength": 1000
+    }
+  },
+  "required": [
+    "dealership_id",
+    "user_id",
+    "date",
+    "occurred_at",
+    "event_type"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "user"
+              }
+            },
+            {
+              "data.user_id": "{{user.id}}"
+            },
+            {
+              "data.dealership_id": "{{user.data.dealership_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.dealership_id": "{{user.data.dealership_id}}"
+            }
+          ]
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.dealership_id": "{{user.data.dealership_id}}"
+            }
+          ]
+        }
+      ]
+    },
+    "update": {
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.dealership_id": "{{user.data.dealership_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.dealership_id": "{{user.data.dealership_id}}"
+        }
+      ]
+    }
+  }
+}
