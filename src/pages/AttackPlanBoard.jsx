@@ -237,7 +237,7 @@ export default function AttackPlanBoard() {
                 onClick={() => setDateFilter(null)}
                 className="text-xs text-slate-300 underline hover:text-white"
               >
-                All dates
+                Last 30 days
               </button>
             )}
           </div>
