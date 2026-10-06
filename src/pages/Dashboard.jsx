@@ -25,6 +25,7 @@ import CoachNowModal from "@/components/manager/CoachNowModal";
 import TeamHeatMap from "@/components/manager/TeamHeatMap";
 import AttackPlanSummary from "@/components/manager/AttackPlanSummary";
 import CheckoutAccountability from "@/components/manager/CheckoutAccountability";
+import UsageAnalytics from "@/components/manager/UsageAnalytics";
 
 
 
@@ -458,6 +459,7 @@ export default function Dashboard() {
 
       {activeTab === "performance" && (
         <>
+          <UsageAnalytics />
           <TeamLeaderboard monthSubs={monthSubs} monthSales={monthSales} members={members} />
           <TeamActivityTrends monthSubs={monthSubs} monthSales={monthSales} />
         </>
