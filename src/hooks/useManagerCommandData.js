@@ -27,6 +27,12 @@ export function useManagerCommandData() {
     return localDateString(d);
   }, []);
 
+  const planWindowStart = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 29);
+    return localDateString(d);
+  }, []);
+
   const { data: last7Subs = [] } = useQuery({
     queryKey: ["endOfDaySubmissions", "last7"],
     queryFn: async () => {
@@ -70,6 +76,19 @@ export function useManagerCommandData() {
     enabled: !!dealershipId,
   });
 
+  const { data: attackPlanSubs = [] } = useQuery({
+    queryKey: ["attackPlanSubmissions", "30d", dealershipId, planWindowStart],
+    queryFn: async () => {
+      const all = await base44.entities.EndOfDaySubmission.list("-date", 300);
+      return all.filter(s =>
+        s.dealership_id === dealershipId &&
+        s.date >= planWindowStart &&
+        (s.tomorrowAttackPlan || "").trim()
+      );
+    },
+    enabled: !!dealershipId,
+  });
+
   const { data: memories = [] } = useQuery({
     queryKey: ["coachMemory", "all", dealershipId],
     queryFn: async () => {
@@ -95,11 +114,11 @@ export function useManagerCommandData() {
   });
 
   return useMemo(() => buildCommandData({
-    members, settings, todaySubs, last7Subs, monthSubs, monthSales, daysOff, reviews, memories, insights, pulses, last7Start, today,
-  }), [members, settings, todaySubs, last7Subs, monthSubs, monthSales, daysOff, reviews, memories, insights, pulses, last7Start, today]);
+    members, settings, todaySubs, last7Subs, monthSubs, monthSales, daysOff, reviews, attackPlanSubs, memories, insights, pulses, last7Start, today,
+  }), [members, settings, todaySubs, last7Subs, monthSubs, monthSales, daysOff, reviews, attackPlanSubs, memories, insights, pulses, last7Start, today]);
 }
 
-function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, monthSales, daysOff, reviews, memories, insights, pulses, last7Start, today }) {
+function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, monthSales, daysOff, reviews, attackPlanSubs, memories, insights, pulses, last7Start, today }) {
   const now = new Date();
   const activeMembers = members.filter(m => m.active !== false);
   const offTodayByName = {};
@@ -161,9 +180,11 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
     // Latest checkout + attack plan + objections
     const lastSub = myMonthSubs[0] || myLast7[0] || null;
     const recentObjections = myMonthSubs.filter(s => s.objections).slice(0, 3).map(s => s.objections);
-    const latestPlan = lastSub?.tomorrowAttackPlan || null;
-    const managerHelpNeeded = myMonthSubs.some(s => s.managerHelpNeeded);
-    const planAwaitingReview = lastSub && (lastSub.tomorrowAttackPlan) && !reviewByCheckout[lastSub.id];
+    const latestPlanSub = myMonthSubs.find(s => (s.tomorrowAttackPlan || "").trim()) || myLast7.find(s => (s.tomorrowAttackPlan || "").trim()) || null;
+    const latestPlan = latestPlanSub?.tomorrowAttackPlan || null;
+    // Manager-help is a current checkout state, not a month-long sticky flag.
+    const managerHelpNeeded = !!lastSub?.managerHelpNeeded;
+    const planAwaitingReview = !!latestPlanSub && !reviewByCheckout[latestPlanSub.id];
 
     // Coaching memory for this rep
     const myMems = recordsForMember(memories, m);
@@ -171,7 +192,7 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
     const activeCommitment = myMems.find(mm => mm.active !== false && (mm.result_status || "pending") === "pending" && mm.memory_type === "commitment");
     const lastResult = myMems.find(mm => mm.result_status && mm.result_status !== "pending");
     const latestInsight = recordsForMember(insights, m)[0] || null;
-    const latestReview = lastSub ? reviewByCheckout[lastSub.id] : null;
+    const latestReview = latestPlanSub ? reviewByCheckout[latestPlanSub.id] : null;
     const managerFeedback = myMonthSubs.find(s => s.managerReply)?.managerReply || latestReview?.manager_note || null;
 
     // Repeating objection detection
@@ -257,19 +278,19 @@ function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, 
   else if (teamPacePct < 50) paceLabel = "Struggling";
 
   // ---- Attack plan summary ----
-  const planItems = [];
-  let pendingCount = 0, helpCount = 0, aiUpgrades = 0;
-  for (const m of activeMembers) {
-    const r = byRep[m.full_name];
-    if (!r?.lastSub) continue;
-    if (r.lastSub.tomorrowAttackPlan || r.lastSub.managerHelpNeeded) {
-      const hasReview = !!reviewByCheckout[r.lastSub.id];
-      if (!hasReview) pendingCount++;
-      if (r.lastSub.managerHelpNeeded) helpCount++;
-      if (r.lastSub.tomorrowAttackPlan && !reviewByCheckout[r.lastSub.id]?.ai_improved_plan) aiUpgrades++;
-      planItems.push({ name: m.full_name, submissionId: r.lastSub.id, hasReview, needsHelp: r.lastSub.managerHelpNeeded });
-    }
-  }
+  // Count actual submitted plans in the same 30-day window as the Attack Plan Board.
+  // Manager-help requests remain a separate signal and never inflate plan counts.
+  const openPlans = attackPlanSubs.filter(s => !reviewByCheckout[s.id]);
+  const pendingCount = openPlans.length;
+  const aiUpgrades = openPlans.length;
+  const helpCount = activeMembers.filter(m => byRep[m.full_name]?.managerHelpNeeded).length;
+  const planItems = openPlans.slice(0, 6).map(s => ({
+    name: s.salesperson,
+    submissionId: s.id,
+    hasReview: false,
+    needsHelp: !!s.managerHelpNeeded,
+    date: s.date,
+  }));
 
   // Near end of day?
   const dueTime = settings?.checkout_due_time || "18:00";
