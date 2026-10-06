@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Lightbulb, ChevronRight } from "lucide-react";
+import { trackUsageOnce } from "@/lib/usageTracking";
 
 export default function CoachingNotifications({ repName }) {
   const { user } = useAuth();
@@ -19,6 +20,10 @@ export default function CoachingNotifications({ repName }) {
     },
     enabled: !!repName,
   });
+
+  useEffect(() => {
+    if (replies.length > 0) trackUsageOnce(user, "manager_coaching_viewed", { visible: replies.length });
+  }, [replies.length, user?.id]);
 
   const dismiss = async (id) => {
     try {
