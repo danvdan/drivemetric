@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Target, CheckCircle2, AlertTriangle, RefreshCw, ChevronDown, ChevronUp } from "lucide-react";
+import { trackUsage } from "@/lib/usageTracking";
 
 
 function AttackPlanCard({ submission, review, onReview }) {
@@ -202,6 +203,7 @@ export default function AttackPlanBoard() {
     } else {
       await base44.entities.AttackPlanReview.create(payload);
     }
+    void trackUsage(user, "attack_plan_reviewed", { checkout_id: submission.id, rep_user_id: targetUserId, status });
     queryClient.invalidateQueries({ queryKey: ["attackPlanReviews"] });
   };
 
