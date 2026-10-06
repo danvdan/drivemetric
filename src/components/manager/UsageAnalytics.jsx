@@ -56,15 +56,20 @@ export default function UsageAnalytics() {
   const todayEvents = events.filter((e) => e.date === today);
   const todayRepEvents = todayEvents.filter((e) => activeUserIds.has(e.user_id));
   const weekEvents = events.filter((e) => e.date >= sevenStart);
-  const todaySubs = submissions.filter((s) => s.date === today);
-  const todayPulses = pulses.filter((p) => p.date === today);
+  const todaySubs = submissions.filter((s) => s.date === today && activeUserIds.has(s.user_id));
+  const todayPulses = pulses.filter((p) => p.date === today && activeUserIds.has(p.user_id));
+  const todayActiveUsers = new Set([
+    ...todayRepEvents.map((e) => e.user_id),
+    ...todaySubs.map((s) => s.user_id),
+    ...todayPulses.map((p) => p.user_id),
+  ].filter(Boolean));
 
   const eventCount = (type) => weekEvents.filter((e) => e.event_type === type).length;
   const eventUsers = (type) => uniqueUsers(weekEvents.filter((e) => e.event_type === type));
 
   const workflowRows = [
     { label: "Home opened", count: eventCount("rep_home_view"), users: eventUsers("rep_home_view") },
-    { label: "Pulse updates", count: eventCount("pulse_updated") + eventCount("pulse_confirmed"), users: uniqueUsers(weekEvents.filter((e) => e.event_type === "pulse_updated" || e.event_type === "pulse_confirmed")) },
+    { label: "Pulse days recorded", count: pulses.length, users: uniqueUsers(pulses) },
     { label: "Checkout opened", count: eventCount("checkout_opened"), users: eventUsers("checkout_opened") },
     { label: "Checkout completed", count: submissions.length, users: uniqueUsers(submissions) },
     { label: "Ask Coach questions", count: eventCount("coach_question_asked"), users: eventUsers("coach_question_asked") },
@@ -94,7 +99,7 @@ export default function UsageAnalytics() {
     : today;
 
   const cards = [
-    { label: "Active Today", value: `${uniqueUsers(todayRepEvents)}/${activeLinked.length}`, icon: Users },
+    { label: "Active Today", value: `${todayActiveUsers.size}/${activeLinked.length}`, icon: Users },
     { label: "Pulse Today", value: `${uniqueUsers(todayPulses)}/${activeLinked.length}`, icon: Radio },
     { label: "Checkouts Today", value: `${uniqueUsers(todaySubs)}/${activeLinked.length}`, icon: CheckCircle2 },
     { label: "Coach Questions", value: eventCount("coach_question_asked"), icon: Brain, suffix: "7d" },
