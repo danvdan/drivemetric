@@ -11,6 +11,7 @@ import { useTeamMembers, useDealershipSettings } from "@/hooks/useTeamMembers";
 import { useMyPulse } from "@/hooks/usePulse";
 import { currentDayActivity } from "@/lib/livePulse";
 import { liveContextString } from "@/lib/liveCoaching";
+import { trackUsage } from "@/lib/usageTracking";
 
 const QUICK_PROMPTS = [
   "What should I do right now?",
@@ -152,6 +153,7 @@ Return JSON:
       const answerText = result?.answer || "";
       setAnswer(answerText);
       setHistory(prev => [...prev, { question: q, answer: answerText }]);
+      void trackUsage(user, "coach_question_asked", { prompt: q });
 
       // Persist measurable commitments to memory (deduped within session).
       const commitments = result?.commitments;
