@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { localDateString } from "@/lib/localDate";
+import { trackUsage } from "@/lib/usageTracking";
 
 export default function NeedsAttention({ attentionList, onCoach }) {
   const { user } = useAuth();
@@ -23,6 +24,7 @@ export default function NeedsAttention({ attentionList, onCoach }) {
         status: "sent",
         sent_date: localDateString(),
       });
+      void trackUsage(user, "manager_coaching_sent", { kind: "pulse_nudge", rep_user_id: a.userId, rep: a.name });
       setNudged(a.name);
       setTimeout(() => setNudged((n) => n === a.name ? null : n), 1800);
     } catch (e) {
