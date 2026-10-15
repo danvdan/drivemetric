@@ -23,7 +23,8 @@
       "enum": [
         "Sales Rep",
         "Manager",
-        "Admin"
+        "Admin",
+        "Staff"
       ],
       "default": "Sales Rep"
     },
