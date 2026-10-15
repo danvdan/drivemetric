@@ -31,7 +31,13 @@ export default function AutoLinkMember({ user, setUser }) {
             salesperson_name: result.member.full_name,
             dealership_id: result.member.dealership_id,
           });
+        } else if (result.error) {
+          // An existing-team identity/link conflict is not a sales opportunity.
+          // Never ask someone to pay to solve an account-link problem.
+          setMessage(result.message || "Your DriveMetric team account needs manager attention.");
+          setStatus("link_required");
         } else if (result.billing_enabled === true) {
+          // No existing team match: this is a genuinely new dealer/solo user.
           setStatus("pricing");
         } else {
           setMessage(result.message || "Your account is not linked to a DriveMetric team member yet.");
