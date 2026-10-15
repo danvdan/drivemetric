@@ -48,7 +48,7 @@ export default function TeamManagement() {
           <Users className="w-8 h-8" />
           <div>
             <h1 className="text-2xl font-black">Team Management</h1>
-            <p className="text-slate-300 text-sm">{activeMembers.length} active rep{activeMembers.length !== 1 ? "s" : ""}</p>
+            <p className="text-slate-300 text-sm">{activeMembers.length} active team member{activeMembers.length !== 1 ? "s" : ""}</p>
           </div>
         </div>
         <div className="flex gap-2 flex-wrap">
@@ -70,7 +70,7 @@ export default function TeamManagement() {
             className="border-white/30 text-white hover:bg-white/10"
             onClick={() => setShowInvite(true)}
           >
-            + Invite App User
+            + Add & Invite Staff
           </Button>
         </div>
       </div>
@@ -94,7 +94,7 @@ export default function TeamManagement() {
         </Card>
       ) : (
         <div className="space-y-2">
-          <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide px-1">Active Reps</div>
+          <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide px-1">Active Team</div>
           {activeMembers.map((member) => (
             <TeamMemberRow
               key={member.id}
