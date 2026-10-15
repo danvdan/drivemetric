@@ -120,7 +120,7 @@ export function useManagerCommandData() {
 
 function buildCommandData({ members, settings, todaySubs, last7Subs, monthSubs, monthSales, daysOff, reviews, attackPlanSubs, memories, insights, pulses, last7Start, today }) {
   const now = new Date();
-  const activeMembers = members.filter(m => m.active !== false);
+  const activeMembers = members.filter(m => m.active !== false && (m.role || "Sales Rep") === "Sales Rep");
   const offTodayByName = {};
   const reviewByCheckout = {};
   reviews.forEach(r => { reviewByCheckout[r.checkout_id] = r; });
