@@ -53,6 +53,11 @@ export default function AccessGate({ user, children }) {
     );
   }
 
+  if (state.result?.allowed && state.result?.user_repaired) {
+    window.location.reload();
+    return null;
+  }
+
   if (state.result?.allowed) return children;
 
   if (state.result?.billing_enabled === true) {
