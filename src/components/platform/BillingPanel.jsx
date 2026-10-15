@@ -21,16 +21,22 @@ export default function BillingPanel() {
   const [busy, setBusy] = useState("");
   const [editPrice, setEditPrice] = useState(null);
   const [newAmount, setNewAmount] = useState("");
+  const [billingEnabled, setBillingEnabled] = useState(false);
+  const [platformConfigId, setPlatformConfigId] = useState(null);
 
   const load = async () => {
     setLoading(true);
     try {
-      const [s, p] = await Promise.all([
+      const [s, p, configs] = await Promise.all([
         base44.functions.invoke("manageBilling", { action: "list_subscriptions" }),
         base44.functions.invoke("manageBilling", { action: "list_prices" }),
+        base44.entities.PlatformConfig.list("-updated_date", 5),
       ]);
       setSubs((s?.data || s)?.subscriptions || []);
       setPrices(p?.data || p);
+      const config = configs?.[0] || null;
+      setPlatformConfigId(config?.id || null);
+      setBillingEnabled(config?.billing_enabled === true);
     } catch {
       /* ignore */
     } finally {
@@ -51,6 +57,20 @@ export default function BillingPanel() {
       await load();
     } catch (e) {
       alert(e?.message || "Failed");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const toggleBilling = async () => {
+    if (!platformConfigId || busy) return;
+    const next = !billingEnabled;
+    setBusy("billing");
+    try {
+      await base44.entities.PlatformConfig.update(platformConfigId, { billing_enabled: next });
+      setBillingEnabled(next);
+    } catch (e) {
+      alert(e?.message || "Could not update billing mode");
     } finally {
       setBusy("");
     }
@@ -81,6 +101,24 @@ export default function BillingPanel() {
   return (
     <div className="space-y-4">
       <h2 className="text-lg font-bold dark:text-white">Billing & pricing</h2>
+
+      <Card className="p-4 flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <div className="font-bold dark:text-white">Paid onboarding</div>
+          <div className="text-sm text-slate-500 mt-0.5">
+            {billingEnabled
+              ? "ON — unmatched new users can choose a plan and enter Stripe checkout."
+              : "OFF — unmatched users are told to contact their manager. No card prompt is shown."}
+          </div>
+        </div>
+        <Button
+          variant={billingEnabled ? "destructive" : "default"}
+          onClick={toggleBilling}
+          disabled={!platformConfigId || busy === "billing"}
+        >
+          {busy === "billing" ? <Loader2 className="w-4 h-4 animate-spin" /> : billingEnabled ? "Pause paid onboarding" : "Enable paid onboarding"}
+        </Button>
+      </Card>
 
       <div className="grid sm:grid-cols-2 gap-3">
         {prices &&
