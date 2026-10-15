@@ -191,7 +191,9 @@ export default function Dashboard() {
     return s;
   }, [weekSales]);
 
-  const { names: SALESPEOPLE, members } = useTeamMembers();
+  const { members } = useTeamMembers();
+  const salesMembers = useMemo(() => members.filter((m) => (m.role || "Sales Rep") === "Sales Rep"), [members]);
+  const SALESPEOPLE = useMemo(() => salesMembers.map((m) => m.full_name), [salesMembers]);
 
   const offToday = getDaysOffForDate();
 
@@ -460,7 +462,7 @@ export default function Dashboard() {
       {activeTab === "performance" && (
         <>
           <UsageAnalytics />
-          <TeamLeaderboard monthSubs={monthSubs} monthSales={monthSales} members={members} />
+          <TeamLeaderboard monthSubs={monthSubs} monthSales={monthSales} members={salesMembers} />
           <TeamActivityTrends monthSubs={monthSubs} monthSales={monthSales} />
         </>
       )}
