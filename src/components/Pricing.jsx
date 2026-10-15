@@ -14,7 +14,7 @@ const fmt = (cents) => `$${Math.round(cents / 100)}`;
  * roster choose a plan and pay via Stripe. Dealer plan provisions a team
  * dealership (admin); Individual plan provisions a solo workspace (user).
  */
-export default function Pricing({ user }) {
+export default function Pricing({ user, existingWorkspace = false }) {
   const [plan, setPlan] = useState("dealer");
   const [form, setForm] = useState({
     name: "",
@@ -45,7 +45,7 @@ export default function Pricing({ user }) {
   const handleCheckout = async () => {
     setError("");
     if (!form.managerName.trim()) { setError("Your name is required."); return; }
-    if (plan === "dealer" && !form.name.trim()) { setError("Dealership name is required."); return; }
+    if (plan === "dealer" && !existingWorkspace && !form.name.trim()) { setError("Dealership name is required."); return; }
 
     // Checkout can't run inside the builder preview iframe
     if (window.self !== window.top) {
@@ -74,8 +74,12 @@ export default function Pricing({ user }) {
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
       <div className="w-full max-w-3xl space-y-6">
         <div className="text-center space-y-2">
-          <h1 className="text-3xl font-black">Choose your plan</h1>
-          <p className="text-slate-500 text-sm">Subscribe to start tracking. Cancel anytime.</p>
+          <h1 className="text-3xl font-black">{existingWorkspace ? "Subscription required" : "Choose your plan"}</h1>
+          <p className="text-slate-500 text-sm">
+            {existingWorkspace
+              ? "This workspace is not part of the free pilot and needs an active subscription to continue."
+              : "Subscribe to start tracking. Cancel anytime."}
+          </p>
         </div>
 
         <div className="grid md:grid-cols-2 gap-4">
@@ -140,15 +144,17 @@ export default function Pricing({ user }) {
           </div>
           {plan === "dealer" && (
             <>
-              <div>
-                <Label>Dealership Name *</Label>
-                <Input
-                  className="mt-1"
-                  placeholder="e.g. Honda Red Deer"
-                  value={form.name}
-                  onChange={set("name")}
-                />
-              </div>
+              {!existingWorkspace && (
+                <div>
+                  <Label>Dealership Name *</Label>
+                  <Input
+                    className="mt-1"
+                    placeholder="e.g. Honda Red Deer"
+                    value={form.name}
+                    onChange={set("name")}
+                  />
+                </div>
+              )}
               <div>
                 <Label>Brand / Make</Label>
                 <Input
