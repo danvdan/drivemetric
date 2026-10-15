@@ -15,7 +15,7 @@ export default function TeamLeaderboard({ monthSubs = [], monthSales = [], membe
     const map = {};
 
     // Initialize from team members so reps with zero activity still appear
-    members.forEach((m) => {
+    members.filter((m) => (m.role || "Sales Rep") === "Sales Rep").forEach((m) => {
       const key = identityKey(m);
       map[key] = {
         name: m.full_name,
