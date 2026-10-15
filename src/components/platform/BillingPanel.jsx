@@ -23,20 +23,28 @@ export default function BillingPanel() {
   const [newAmount, setNewAmount] = useState("");
   const [billingEnabled, setBillingEnabled] = useState(false);
   const [platformConfigId, setPlatformConfigId] = useState(null);
+  const [pilotDealershipNames, setPilotDealershipNames] = useState([]);
 
   const load = async () => {
     setLoading(true);
     try {
-      const [s, p, configs] = await Promise.all([
+      const [s, p, configs, dealerships] = await Promise.all([
         base44.functions.invoke("manageBilling", { action: "list_subscriptions" }),
         base44.functions.invoke("manageBilling", { action: "list_prices" }),
         base44.entities.PlatformConfig.list("-updated_date", 5),
+        base44.entities.Dealership.list("-created_date", 100),
       ]);
       setSubs((s?.data || s)?.subscriptions || []);
       setPrices(p?.data || p);
       const config = configs?.[0] || null;
       setPlatformConfigId(config?.id || null);
       setBillingEnabled(config?.billing_enabled === true);
+      const pilotIds = Array.isArray(config?.pilot_dealership_ids) ? config.pilot_dealership_ids : [];
+      setPilotDealershipNames(
+        (dealerships || [])
+          .filter((d) => pilotIds.includes(d.id))
+          .map((d) => d.name)
+      );
     } catch {
       /* ignore */
     } finally {
@@ -118,6 +126,18 @@ export default function BillingPanel() {
         >
           {busy === "billing" ? <Loader2 className="w-4 h-4 animate-spin" /> : billingEnabled ? "Pause paid onboarding" : "Enable paid onboarding"}
         </Button>
+      </Card>
+
+      <Card className="p-4">
+        <div className="font-bold dark:text-white">Free pilot / test dealership</div>
+        <div className="text-sm text-slate-500 mt-1">
+          {pilotDealershipNames.length
+            ? `${pilotDealershipNames.join(", ")} — full access, no card or subscription required.`
+            : "No dealership is currently marked as a free pilot."}
+        </div>
+        <p className="text-xs text-slate-400 mt-2">
+          New standalone salespeople and new dealerships outside the pilot must subscribe. Reps joining a subscribed dealership are covered by that dealership's plan.
+        </p>
       </Card>
 
       <div className="grid sm:grid-cols-2 gap-3">
