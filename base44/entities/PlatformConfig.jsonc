@@ -25,6 +25,11 @@
     "individual_amount": {
       "type": "number",
       "description": "Current Individual monthly price in whole dollars"
+    },
+    "billing_enabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether unmatched new users may enter paid Stripe onboarding"
     }
   },
   "required": [
