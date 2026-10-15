@@ -77,10 +77,15 @@ Deno.serve(async (req) => {
         });
       }
 
-      await base44.auth.updateMe({
-        salesperson_name: linkedMember.full_name,
-        dealership_id: linkedMember.dealership_id,
-      });
+      await Promise.all([
+        base44.auth.updateMe({
+          salesperson_name: linkedMember.full_name,
+          dealership_id: linkedMember.dealership_id,
+        }),
+        base44.asServiceRole.entities.TeamMember.update(linkedMember.id, {
+          user_id: user.id,
+        }),
+      ]);
       return Response.json({
         linked: true,
         member: {
