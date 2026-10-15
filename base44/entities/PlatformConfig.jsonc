@@ -30,6 +30,13 @@
       "type": "boolean",
       "default": false,
       "description": "Whether unmatched new users may enter paid Stripe onboarding"
+    },
+    "pilot_dealership_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Dealership IDs granted free pilot/test access without a paid subscription"
     }
   },
   "required": [
