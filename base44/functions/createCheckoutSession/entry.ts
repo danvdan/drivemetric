@@ -20,15 +20,30 @@ export default async function(req) {
     const city = body.city ? String(body.city).trim() : '';
     const province = body.province ? String(body.province).trim() : '';
 
-    if (plan === 'dealer' && !name) return Response.json({ error: 'Dealership name is required' }, { status: 400 });
     if (plan === 'individual' && !managerName) return Response.json({ error: 'Your name is required' }, { status: 400 });
 
+    let cfg = null;
     let priceId = '';
     try {
-      const cfgList = await base44.asServiceRole.entities.PlatformConfig.list('-created_date', 1);
-      const cfg = cfgList && cfgList[0];
+      const cfgList = await base44.asServiceRole.entities.PlatformConfig.list('-updated_date', 1);
+      cfg = cfgList && cfgList[0];
       if (cfg) priceId = plan === 'dealer' ? cfg.dealer_price_id : cfg.individual_price_id;
     } catch (_) { /* fall back to secret */ }
+
+    if (cfg?.billing_enabled !== true) {
+      return Response.json({ error: 'Paid onboarding is currently paused.' }, { status: 403 });
+    }
+
+    const pilotIds = Array.isArray(cfg?.pilot_dealership_ids) ? cfg.pilot_dealership_ids : [];
+    if (user.dealership_id && pilotIds.includes(user.dealership_id)) {
+      return Response.json({ error: 'This dealership already has free pilot access. No subscription is required.' }, { status: 400 });
+    }
+
+    // A brand-new dealer must name the dealership. An existing workspace that is
+    // resubscribing already has its identity, so do not force a duplicate name.
+    if (plan === 'dealer' && !name && !user.dealership_id) {
+      return Response.json({ error: 'Dealership name is required' }, { status: 400 });
+    }
     if (!priceId) priceId = secrets.get(plan === 'dealer' ? 'STRIPE_PRICE_DEALER' : 'STRIPE_PRICE_INDIVIDUAL');
     if (!priceId) return Response.json({ error: 'Pricing is not configured' }, { status: 500 });
 
