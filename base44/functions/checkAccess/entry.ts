@@ -28,7 +28,20 @@ export default async function(req) {
       });
     }
 
-    const dealershipId = user.dealership_id || null;
+    let dealershipId = user.dealership_id || null;
+
+    // Self-heal legacy pilot users that are explicitly linked to a TeamMember but
+    // still carry an old/wrong dealership_id on the User record.
+    const linkedMembers = await base44.asServiceRole.entities.TeamMember.filter({ user_id: user.id });
+    const linkedMember = linkedMembers?.find((m) => m.active !== false) || null;
+    if (linkedMember?.dealership_id && pilotIds.includes(linkedMember.dealership_id) && dealershipId !== linkedMember.dealership_id) {
+      await base44.asServiceRole.entities.User.update(user.id, {
+        dealership_id: linkedMember.dealership_id,
+        salesperson_name: linkedMember.full_name || user.salesperson_name || '',
+      });
+      dealershipId = linkedMember.dealership_id;
+    }
+
     if (!dealershipId) {
       return Response.json({
         allowed: false,
