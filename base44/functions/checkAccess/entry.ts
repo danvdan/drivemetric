@@ -29,6 +29,7 @@ export default async function(req) {
     }
 
     let dealershipId = user.dealership_id || null;
+    let userRepaired = false;
 
     // Self-heal legacy pilot users that are explicitly linked to a TeamMember but
     // still carry an old/wrong dealership_id on the User record.
@@ -40,6 +41,7 @@ export default async function(req) {
         salesperson_name: linkedMember.full_name || user.salesperson_name || '',
       });
       dealershipId = linkedMember.dealership_id;
+      userRepaired = true;
     }
 
     if (!dealershipId) {
@@ -57,6 +59,7 @@ export default async function(req) {
         access_mode: 'pilot',
         dealership_id: dealershipId,
         billing_enabled: billingEnabled,
+        user_repaired: userRepaired,
       });
     }
 
