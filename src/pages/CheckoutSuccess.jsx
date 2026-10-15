@@ -4,8 +4,8 @@ import { Loader2 } from "lucide-react";
 
 /**
  * Shown after Stripe redirects back from a successful checkout. Polls the
- * backend for the user's dealership_id (set by the webhook once payment is
- * confirmed), then hard-reloads into the app.
+ * centralized entitlement check so we do not redirect before the Stripe webhook
+ * has actually recorded an active/trialing subscription.
  */
 export default function CheckoutSuccess() {
   const [msg, setMsg] = useState("Finalizing your workspace…");
@@ -19,8 +19,9 @@ export default function CheckoutSuccess() {
       while (attempts < 30) {
         attempts++;
         try {
-          const me = await base44.auth.me();
-          if (me && me.dealership_id) {
+          const res = await base44.functions.invoke("checkAccess", {});
+          const access = res?.data || res;
+          if (access?.allowed) {
             window.location.href = "/";
             return;
           }
