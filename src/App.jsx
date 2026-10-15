@@ -12,6 +12,7 @@ import ScrollToTop from './components/ScrollToTop';
 import { lazy, Suspense } from 'react';
 import Layout from './components/Layout';
 import AutoLinkMember from './components/AutoLinkMember';
+import AccessGate from './components/AccessGate';
 import CheckoutSuccess from './pages/CheckoutSuccess';
 import CheckoutCancel from './pages/CheckoutCancel';
 import JoinDealership from './components/JoinDealership';
@@ -93,14 +94,17 @@ const AuthenticatedApp = () => {
     if (p === '/checkout/cancel') return <CheckoutCancel />;
   }
 
-  // Anyone not yet on a dealership/team → auto-link by verified email,
-  // otherwise choose a paid plan (dealer or individual).
-  if (!user.dealership_id && !user.salesperson_name) {
+  // Anyone without a dealership → try to auto-link by verified email.
+  // If there is no team match, AutoLinkMember sends them to paid onboarding
+  // only when billing is enabled.
+  if (!user.dealership_id) {
     return <AutoLinkMember user={user} setUser={setUser} />;
   }
 
-  // Render the main app
+  // Render the main app behind one centralized entitlement rule:
+  // free pilot dealership OR active/trialing subscription.
   return (
+    <AccessGate user={user}>
     <Routes>
       <Route path="/oauth/consent" element={<OAuthConsent />} />
       <Route path="/login" element={<Navigate to="/" replace />} />
@@ -127,6 +131,7 @@ const AuthenticatedApp = () => {
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
+    </AccessGate>
   );
 };
 
