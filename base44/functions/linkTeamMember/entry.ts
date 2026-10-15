@@ -22,8 +22,15 @@ Deno.serve(async (req) => {
     const email = (user.email || '').trim().toLowerCase();
 
     // Fetch active team members (service role bypasses RLS)
-    const allMembers = await base44.asServiceRole.entities.TeamMember.list('-created_date', 200);
+    const [allMembers, platformConfigs] = await Promise.all([
+      base44.asServiceRole.entities.TeamMember.list('-created_date', 200),
+      base44.asServiceRole.entities.PlatformConfig.list('-updated_date', 5),
+    ]);
     const activeMembers = allMembers.filter((m) => m.active !== false);
+    // Billing is an explicit DriveMetric switch. Stripe subscription state does not
+    // control onboarding because paused/canceled subscriptions can otherwise still
+    // leave unmatched users trapped on a card-entry screen.
+    const billingEnabled = platformConfigs[0]?.billing_enabled === true;
 
     // Security: only allow a user to adopt a TeamMember identity when the member's
     // email matches the caller's verified login email. This prevents cross-tenant
@@ -46,6 +53,7 @@ Deno.serve(async (req) => {
           linked: false,
           error: 'unverified_pick',
           message: 'For security, you can only link to the team member whose email matches your login email. Please ask your manager to add your email to your team member record, or to invite you.',
+          billing_enabled: billingEnabled,
         });
       }
     } else {
@@ -65,6 +73,7 @@ Deno.serve(async (req) => {
           linked: false,
           error: 'name_already_claimed',
           message: `"${linkedMember.full_name}" is already linked to another user account (${claimedBy.email}). Please contact your manager to resolve this.`,
+          billing_enabled: billingEnabled,
         });
       }
 
@@ -87,6 +96,7 @@ Deno.serve(async (req) => {
       linked: false,
       roster: [],
       message: 'We could not auto-link your account. Please ask your manager to add your email to your team member record, or to invite you.',
+      billing_enabled: billingEnabled,
     });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
