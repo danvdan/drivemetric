@@ -51,7 +51,7 @@ export default function UsageAnalytics() {
     enabled: !!dealershipId,
   });
 
-  const activeLinked = members.filter((m) => m.active !== false && m.user_id);
+  const activeLinked = members.filter((m) => m.active !== false && (m.role || "Sales Rep") === "Sales Rep" && m.user_id);
   const activeUserIds = new Set(activeLinked.map((m) => m.user_id));
   const todayEvents = events.filter((e) => e.date === today);
   const todayRepEvents = todayEvents.filter((e) => activeUserIds.has(e.user_id));
