@@ -88,7 +88,7 @@ export default function TeamMemberModal({ dealershipId, member, onClose, onSaved
           <div>
             <Label>Role</Label>
             <div className="flex gap-2 mt-1 flex-wrap">
-              {["Sales Rep", "Manager", "Admin"].map((r) => (
+              {["Sales Rep", "Manager", "Admin", "Staff"].map((r) => (
                 <button key={r} type="button" onClick={() => set("role", r)}
                   className={`px-4 py-2 rounded-lg text-sm font-bold border-2 transition-all ${form.role === r ? "bg-black text-white border-black" : "bg-white text-slate-600 border-slate-200"}`}>
                   {r}
