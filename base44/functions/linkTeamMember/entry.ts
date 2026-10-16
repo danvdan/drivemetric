@@ -5,9 +5,11 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
  * Runs as service role so it can read TeamMember records even though the user
  * has no dealership_id yet (RLS would otherwise return an empty list).
  *
- * 1. If `pickName` is provided, link the user to that team member by full_name.
- * 2. Otherwise, try to auto-match by login email.
- * 3. If no match, return the active roster so the user can pick manually.
+ * 1. An explicit TeamMember.user_id link is authoritative.
+ * 2. Otherwise, match by the caller's verified login email.
+ * 3. Manual selection is allowed only when the candidate is already linked to
+ *    the caller or its email matches the caller's verified email.
+ * 4. If no safe match exists, return without exposing the roster.
  */
 Deno.serve(async (req) => {
   try {
@@ -32,9 +34,9 @@ Deno.serve(async (req) => {
     // leave unmatched users trapped on a card-entry screen.
     const billingEnabled = platformConfigs[0]?.billing_enabled === true;
 
-    // Security: only allow a user to adopt a TeamMember identity when the member's
-    // email matches the caller's verified login email. This prevents cross-tenant
-    // roster exposure and identity adoption of unclaimed salespeople.
+    // Manager-linked user_id is authoritative. Email matching remains the safe
+    // fallback for first-time sign-ins before a user_id has been attached.
+    const memberByUserId = activeMembers.find((m) => m.user_id === user.id) || null;
     const memberByEmail = activeMembers.find(
       (m) => (m.email || '').trim().toLowerCase() === email
     ) || null;
@@ -42,11 +44,14 @@ Deno.serve(async (req) => {
     let linkedMember = null;
 
     if (pickName) {
-      // Manual selection: only allowed if the picked member's email matches the caller's email
+      // Manual selection: allowed only when the candidate is already explicitly
+      // linked to this user or its email matches the caller's verified email.
       const candidate = activeMembers.find(
         (m) => (m.full_name || '').trim().toLowerCase() === pickName.toLowerCase()
       ) || null;
-      if (candidate && memberByEmail && candidate.id === memberByEmail.id) {
+      const candidateLinkedToCaller = candidate?.user_id === user.id;
+      const candidateMatchesEmail = !!candidate && !!memberByEmail && candidate.id === memberByEmail.id;
+      if (candidate && (candidateLinkedToCaller || candidateMatchesEmail)) {
         linkedMember = candidate;
       } else {
         return Response.json({
@@ -57,8 +62,8 @@ Deno.serve(async (req) => {
         });
       }
     } else {
-      // Auto-link by verified email
-      linkedMember = memberByEmail;
+      // Prefer an explicit manager link; otherwise auto-link by verified email.
+      linkedMember = memberByUserId || memberByEmail;
     }
 
     if (linkedMember) {
