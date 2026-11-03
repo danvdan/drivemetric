@@ -38,6 +38,7 @@ export default function Layout() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
+  const isPilot = typeof window !== "undefined" && sessionStorage.getItem("drivemetric_access_mode") === "pilot";
   const [moreOpen, setMoreOpen] = useState(false);
 
   const mainNav = isAdmin ? adminMain : userNav;
@@ -59,7 +60,10 @@ export default function Layout() {
       <nav className="hidden sm:block bg-white dark:bg-slate-800 border-b dark:border-slate-700 sticky top-0 z-20 shadow-sm select-none">
         <div className="max-w-3xl mx-auto px-4 flex items-center gap-1 h-14">
           <div className="flex flex-col mr-4 leading-none">
-            <span className="font-black text-base dark:text-white tracking-tight">DriveMetric</span>
+            <div className="flex items-center gap-2">
+              <span className="font-black text-base dark:text-white tracking-tight">DriveMetric</span>
+              {isPilot && <span className="text-[9px] font-black tracking-wider rounded-full bg-cyan-50 text-cyan-700 border border-cyan-200 px-2 py-0.5">PILOT</span>}
+            </div>
             <span className="text-[9px] text-slate-400 font-semibold uppercase tracking-wider hidden lg:block">{TAGLINE}</span>
           </div>
           {desktopNav.filter((n) => n.path !== "/profile").map(({ path, label, icon: Icon }) => (
@@ -108,7 +112,10 @@ export default function Layout() {
           </>
         ) : (
           <div className="flex flex-col leading-none px-2">
-            <span className="font-black text-base dark:text-white tracking-tight">DriveMetric</span>
+            <div className="flex items-center gap-2">
+              <span className="font-black text-base dark:text-white tracking-tight">DriveMetric</span>
+              {isPilot && <span className="text-[8px] font-black tracking-wider rounded-full bg-cyan-50 text-cyan-700 border border-cyan-200 px-1.5 py-0.5">PILOT</span>}
+            </div>
             <span className="text-[8px] text-slate-400 font-semibold uppercase tracking-wider">{TAGLINE}</span>
           </div>
         )}
@@ -129,7 +136,9 @@ export default function Layout() {
             <span className="ml-2 text-slate-400">· {TAGLINE}</span>
           </div>
           <Link to="/about" className="hover:text-slate-700 dark:hover:text-slate-200 transition-colors">About</Link>
-          <Link to="/contact" className="hover:text-slate-700 dark:hover:text-slate-200 transition-colors">Contact</Link>
+          <Link to="/contact" className="hover:text-slate-700 dark:hover:text-slate-200 transition-colors">Support</Link>
+          <Link to="/privacy" className="hover:text-slate-700 dark:hover:text-slate-200 transition-colors">Privacy</Link>
+          <Link to="/terms" className="hover:text-slate-700 dark:hover:text-slate-200 transition-colors">Terms</Link>
         </div>
       </footer>
 
