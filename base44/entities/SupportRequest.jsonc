@@ -1,0 +1,132 @@
+{
+  "name": "SupportRequest",
+  "type": "object",
+  "properties": {
+    "dealership_id": {
+      "type": "string",
+      "description": "Dealership the requester belongs to"
+    },
+    "user_id": {
+      "type": "string",
+      "description": "Requesting Base44 user ID"
+    },
+    "requester_email": {
+      "type": "string",
+      "description": "Requester email captured at submission"
+    },
+    "requester_name": {
+      "type": "string",
+      "description": "Requester display name"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "technical",
+        "billing",
+        "account",
+        "feature",
+        "other"
+      ],
+      "default": "technical"
+    },
+    "subject": {
+      "type": "string",
+      "description": "Short issue summary"
+    },
+    "message": {
+      "type": "string",
+      "description": "Support request details"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "in_progress",
+        "resolved"
+      ],
+      "default": "open"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "normal",
+        "urgent"
+      ],
+      "default": "normal"
+    },
+    "source": {
+      "type": "string",
+      "default": "in_app"
+    }
+  },
+  "required": [
+    "dealership_id",
+    "user_id",
+    "requester_email",
+    "category",
+    "message",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "$and": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
+        {
+          "data.dealership_id": "{{user.data.dealership_id}}"
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.dealership_id": "{{user.data.dealership_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "is_platform_owner": true
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.dealership_id": "{{user.data.dealership_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "is_platform_owner": true
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "is_platform_owner": true
+      }
+    }
+  }
+}
