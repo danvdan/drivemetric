@@ -88,17 +88,19 @@ export default async function(req) {
 
       let priceId = '';
       let periodEnd = '';
+      let localStatus = 'active';
       try {
         const sub = await stripeGet(`/subscriptions/${session.subscription}`);
         priceId = sub?.items?.data?.[0]?.price?.id || '';
         periodEnd = sub?.current_period_end ? new Date(sub.current_period_end * 1000).toISOString() : '';
+        localStatus = mapStatus(sub?.status);
       } catch (_) {}
 
       await base44.asServiceRole.entities.Subscription.create({
         dealership_id: dealershipId,
         user_id: userId,
         plan,
-        status: 'active',
+        status: localStatus,
         stripe_customer_id: session.customer || '',
         stripe_subscription_id: session.subscription || '',
         price_id: priceId,
