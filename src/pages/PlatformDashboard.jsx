@@ -56,8 +56,6 @@ export default function PlatformDashboard() {
           <div className="flex items-center justify-center py-24">
             <div className="w-7 h-7 border-4 border-slate-200 border-t-slate-800 rounded-full animate-spin" />
           </div>
-        ) : error ? (
-          <div className="p-4 rounded-xl bg-destructive/10 text-destructive text-sm">{error}</div>
         ) : (
           <Tabs defaultValue="launch" className="space-y-4">
             <TabsList className="grid grid-cols-3 sm:grid-cols-6 w-full max-w-3xl h-auto">
@@ -69,7 +67,9 @@ export default function PlatformDashboard() {
               <TabsTrigger value="support"><LifeBuoy className="w-4 h-4 mr-1.5" />Support</TabsTrigger>
             </TabsList>
             <TabsContent value="launch"><LaunchReadinessPanel /></TabsContent>
-            <TabsContent value="overview"><MetricsOverview metrics={metrics} onRefresh={load} /></TabsContent>
+            <TabsContent value="overview">
+              {error ? <div className="p-4 rounded-xl bg-destructive/10 text-destructive text-sm">{error}</div> : <MetricsOverview metrics={metrics} onRefresh={load} />}
+            </TabsContent>
             <TabsContent value="ai"><AIAnalysisPanel /></TabsContent>
             <TabsContent value="users"><UsersPanel /></TabsContent>
             <TabsContent value="billing"><BillingPanel /></TabsContent>
