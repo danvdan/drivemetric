@@ -18,6 +18,10 @@ export default function AccessGate({ user, children }) {
         if (requestRef.current !== requestId) return;
         const result = res?.data || res;
         if (result?.error) throw new Error(result.error);
+        if (typeof window !== "undefined") {
+          if (result?.allowed && result?.access_mode) sessionStorage.setItem("drivemetric_access_mode", result.access_mode);
+          else sessionStorage.removeItem("drivemetric_access_mode");
+        }
         setState({ loading: false, result, error: "" });
       } catch (e) {
         if (requestRef.current !== requestId) return;
