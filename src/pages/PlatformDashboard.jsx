@@ -3,11 +3,13 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Sparkles, Users, CreditCard, BarChart3 } from "lucide-react";
+import { ArrowLeft, Sparkles, Users, CreditCard, BarChart3, Rocket, LifeBuoy } from "lucide-react";
 import MetricsOverview from "@/components/platform/MetricsOverview";
 import AIAnalysisPanel from "@/components/platform/AIAnalysisPanel";
 import UsersPanel from "@/components/platform/UsersPanel";
 import BillingPanel from "@/components/platform/BillingPanel";
+import LaunchReadinessPanel from "@/components/platform/LaunchReadinessPanel";
+import SupportPanel from "@/components/platform/SupportPanel";
 
 export default function PlatformDashboard() {
   const { user } = useAuth();
@@ -57,17 +59,21 @@ export default function PlatformDashboard() {
         ) : error ? (
           <div className="p-4 rounded-xl bg-destructive/10 text-destructive text-sm">{error}</div>
         ) : (
-          <Tabs defaultValue="overview" className="space-y-4">
-            <TabsList className="grid grid-cols-4 w-full max-w-md">
+          <Tabs defaultValue="launch" className="space-y-4">
+            <TabsList className="grid grid-cols-3 sm:grid-cols-6 w-full max-w-3xl h-auto">
+              <TabsTrigger value="launch"><Rocket className="w-4 h-4 mr-1.5" />Launch</TabsTrigger>
               <TabsTrigger value="overview"><BarChart3 className="w-4 h-4 mr-1.5" />Overview</TabsTrigger>
               <TabsTrigger value="ai"><Sparkles className="w-4 h-4 mr-1.5" />AI</TabsTrigger>
               <TabsTrigger value="users"><Users className="w-4 h-4 mr-1.5" />Users</TabsTrigger>
               <TabsTrigger value="billing"><CreditCard className="w-4 h-4 mr-1.5" />Billing</TabsTrigger>
+              <TabsTrigger value="support"><LifeBuoy className="w-4 h-4 mr-1.5" />Support</TabsTrigger>
             </TabsList>
+            <TabsContent value="launch"><LaunchReadinessPanel /></TabsContent>
             <TabsContent value="overview"><MetricsOverview metrics={metrics} onRefresh={load} /></TabsContent>
             <TabsContent value="ai"><AIAnalysisPanel /></TabsContent>
             <TabsContent value="users"><UsersPanel /></TabsContent>
             <TabsContent value="billing"><BillingPanel /></TabsContent>
+            <TabsContent value="support"><SupportPanel /></TabsContent>
           </Tabs>
         )}
       </main>
