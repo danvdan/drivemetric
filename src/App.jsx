@@ -38,6 +38,9 @@ const BusinessProfile = lazy(() => import('./pages/BusinessProfile'));
 const Profile = lazy(() => import('./pages/Profile'));
 const About = lazy(() => import('./pages/About'));
 const Contact = lazy(() => import('./pages/Contact'));
+const Landing = lazy(() => import('./pages/Landing'));
+const Privacy = lazy(() => import('./pages/Privacy'));
+const Terms = lazy(() => import('./pages/Terms'));
 
 function PageLoader() {
   return (
@@ -73,16 +76,19 @@ const AuthenticatedApp = () => {
     // auth_required or any other error → show login routes
   }
 
-  // Not authenticated or auth error → send to login
+  // Public product front door + authentication routes.
   if (!user) {
     return (
       <Routes>
+        <Route path="/" element={<Suspense fallback={<PageLoader />}><Landing /></Suspense>} />
+        <Route path="/privacy" element={<Suspense fallback={<PageLoader />}><Privacy /></Suspense>} />
+        <Route path="/terms" element={<Suspense fallback={<PageLoader />}><Terms /></Suspense>} />
         <Route path="/oauth/consent" element={<OAuthConsent />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="*" element={<Navigate to="/login" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     );
   }
@@ -112,6 +118,8 @@ const AuthenticatedApp = () => {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/admin" element={user?.is_platform_owner ? <Suspense fallback={<PageLoader />}><PlatformDashboard /></Suspense> : <Navigate to="/" replace />} />
+      <Route path="/privacy" element={<Suspense fallback={<PageLoader />}><Privacy /></Suspense>} />
+      <Route path="/terms" element={<Suspense fallback={<PageLoader />}><Terms /></Suspense>} />
       <Route element={<Layout />}>
         <Route path="/" element={<Suspense fallback={<PageLoader />}>{user?.role === "admin" ? <Dashboard /> : <Navigate to="/my-dashboard" replace />}</Suspense>} />
         <Route path="/submit" element={<Suspense fallback={<PageLoader />}><SubmissionForm /></Suspense>} />
