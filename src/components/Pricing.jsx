@@ -5,9 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Store, User, Loader2, Shield } from "lucide-react";
 
-// Defaults match the live Stripe prices; overwritten by the platform config
-// so the page never shows a stale price after an edit in the Billing panel.
-const fmt = (cents) => `$${Math.round(cents / 100)}`;
+// PlatformConfig stores prices in whole dollars (not cents).
+const fmt = (amount) => `$${Math.round(Number(amount || 0))}`;
 
 /**
  * Self-serve paid onboarding. New users who weren't auto-linked to an existing
@@ -25,8 +24,9 @@ export default function Pricing({ user, existingWorkspace = false }) {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [dealerPrice, setDealerPrice] = useState("$199");
-  const [individualPrice, setIndividualPrice] = useState("$29");
+  const [dealerPrice, setDealerPrice] = useState(null);
+  const [individualPrice, setIndividualPrice] = useState(null);
+  const [pricingReady, setPricingReady] = useState(false);
 
   // Pull the live configured prices so the page matches what Stripe will charge.
   useEffect(() => {
@@ -36,7 +36,11 @@ export default function Pricing({ user, existingWorkspace = false }) {
         const d = res?.data || res;
         if (d?.dealer?.amount) setDealerPrice(fmt(d.dealer.amount));
         if (d?.individual?.amount) setIndividualPrice(fmt(d.individual.amount));
-      } catch (_) { /* keep defaults */ }
+        setPricingReady(!!d?.dealer?.amount && !!d?.individual?.amount);
+      } catch (_) {
+        setError("Pricing is temporarily unavailable. Refresh before starting checkout.");
+        setPricingReady(false);
+      }
     })();
   }, []);
 
@@ -78,7 +82,7 @@ export default function Pricing({ user, existingWorkspace = false }) {
           <p className="text-slate-500 text-sm">
             {existingWorkspace
               ? "This workspace is not part of the free pilot and needs an active subscription to continue."
-              : "Subscribe to start tracking. Cancel anytime."}
+              : "New accounts receive a 14-day free trial. Card required. Cancel anytime."}
           </p>
         </div>
 
@@ -96,8 +100,8 @@ export default function Pricing({ user, existingWorkspace = false }) {
               <div className="font-bold text-lg">Dealership</div>
             </div>
             <div className="text-3xl font-black">
-              {dealerPrice}
-              <span className="text-base font-medium text-slate-400">/mo</span>
+              {dealerPrice || "—"}
+              <span className="text-base font-medium text-slate-400"> USD/mo</span>
             </div>
             <ul className="mt-3 space-y-1 text-sm text-slate-600">
               <li>• Unlimited sales reps</li>
@@ -120,8 +124,8 @@ export default function Pricing({ user, existingWorkspace = false }) {
               <div className="font-bold text-lg">Individual</div>
             </div>
             <div className="text-3xl font-black">
-              {individualPrice}
-              <span className="text-base font-medium text-slate-400">/mo</span>
+              {individualPrice || "—"}
+              <span className="text-base font-medium text-slate-400"> USD/mo</span>
             </div>
             <ul className="mt-3 space-y-1 text-sm text-slate-600">
               <li>• Track your own sales & stats</li>
@@ -191,17 +195,20 @@ export default function Pricing({ user, existingWorkspace = false }) {
             <div className="p-3 rounded-lg bg-destructive/10 text-destructive text-sm">{error}</div>
           )}
 
-          <Button className="w-full py-6 text-base font-bold" onClick={handleCheckout} disabled={loading}>
+          <Button className="w-full py-6 text-base font-bold" onClick={handleCheckout} disabled={loading || !pricingReady}>
             {loading ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" /> Redirecting to checkout…
+                <Loader2 className="w-4 h-4 animate-spin" /> Opening secure checkout…
               </>
+            ) : !pricingReady ? (
+              "Loading live pricing…"
             ) : (
-              `Subscribe & Pay (${plan === "dealer" ? dealerPrice : individualPrice}/mo)`
+              `Continue to secure checkout · ${plan === "dealer" ? dealerPrice : individualPrice} USD/mo`
             )}
           </Button>
-          <div className="flex items-center justify-center gap-1.5 text-xs text-slate-400">
-            <Shield className="w-3.5 h-3.5" /> Secure payment via Stripe. Test mode — use card 4242 4242 4242 4242.
+          <div className="flex items-start justify-center gap-1.5 text-xs text-slate-400 text-center">
+            <Shield className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+            <span>Stripe secure checkout. New accounts get 14 days free; card required. Returning subscriptions may bill immediately.</span>
           </div>
           <button
             onClick={() => base44.auth.logout()}
