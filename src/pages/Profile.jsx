@@ -1,11 +1,12 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { User, LogOut, Mail, Pencil, Check, X, Loader2, Trash2, ChevronDown } from "lucide-react";
+import { User, LogOut, Mail, Pencil, Check, X, Loader2, Trash2, ChevronDown, LifeBuoy, ShieldCheck, FileText } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import {
   Drawer,
@@ -48,8 +49,10 @@ export default function Profile() {
     },
     enabled: !!dealershipId,
   });
+  const myTeamMember = teamMembers.find((m) => m.user_id === user?.id) || null;
+  const displayRole = myTeamMember?.role || (user?.role === "admin" ? "Manager" : "User");
   const salespeopleOptions = teamMembers
-    .filter((m) => m.active !== false)
+    .filter((m) => m.active !== false && (m.role || "Sales Rep") === "Sales Rep")
     .map((m) => m.full_name)
     .sort((a, b) => a.localeCompare(b));
 
@@ -116,14 +119,14 @@ export default function Profile() {
             </div>
             <div>
               <div className="text-xs text-slate-500 font-semibold uppercase tracking-wide">Role</div>
-              <div className="font-bold text-slate-800 dark:text-slate-100 capitalize">{user?.role === "admin" ? "Manager" : "Salesperson"}</div>
+              <div className="font-bold text-slate-800 dark:text-slate-100">{displayRole}</div>
             </div>
           </div>
 
           {/* Editable salesperson name — only admins can change it */}
           <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
             <div className="flex items-center justify-between mb-1">
-              <Label className="text-xs text-slate-500 font-semibold uppercase tracking-wide">Salesperson Name</Label>
+              <Label className="text-xs text-slate-500 font-semibold uppercase tracking-wide">Team Identity</Label>
               {!editing && isAdmin && (
                 <button onClick={() => setEditing(true)} className="text-slate-400 hover:text-slate-700 transition-colors">
                   <Pencil className="w-4 h-4" />
@@ -185,6 +188,23 @@ export default function Profile() {
               <div className="font-bold text-slate-800 dark:text-slate-100">{user?.salesperson_name || <span className="text-slate-400 font-normal italic">Not set</span>}</div>
             )}
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="p-3 space-y-1">
+          <Link to="/contact" className="flex items-center gap-3 p-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+            <LifeBuoy className="w-5 h-5 text-slate-400" />
+            <div><div className="font-bold text-sm">Support</div><div className="text-xs text-slate-400">Report a bug, billing issue or account problem</div></div>
+          </Link>
+          <Link to="/privacy" className="flex items-center gap-3 p-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+            <ShieldCheck className="w-5 h-5 text-slate-400" />
+            <div><div className="font-bold text-sm">Privacy</div><div className="text-xs text-slate-400">How DriveMetric handles account and performance data</div></div>
+          </Link>
+          <Link to="/terms" className="flex items-center gap-3 p-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+            <FileText className="w-5 h-5 text-slate-400" />
+            <div><div className="font-bold text-sm">Terms</div><div className="text-xs text-slate-400">Early-access product and subscription terms</div></div>
+          </Link>
         </CardContent>
       </Card>
 
