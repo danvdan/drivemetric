@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 
 export default function AuthLayout({ title, subtitle, footer, children }) {
   return (
@@ -57,6 +58,11 @@ export default function AuthLayout({ title, subtitle, footer, children }) {
           {footer && (
             <p className="text-center text-sm text-muted-foreground mt-5">{footer}</p>
           )}
+          <div className="mt-6 flex items-center justify-center gap-4 text-[11px] text-muted-foreground">
+            <Link to="/" className="hover:text-foreground">DriveMetric</Link>
+            <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
+            <Link to="/terms" className="hover:text-foreground">Terms</Link>
+          </div>
         </div>
       </div>
     </div>
