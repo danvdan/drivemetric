@@ -100,6 +100,14 @@ const AuthenticatedApp = () => {
     if (p === '/checkout/cancel') return <CheckoutCancel />;
   }
 
+  // Legal pages remain accessible even if a newly authenticated user has not
+  // finished onboarding yet.
+  if (typeof window !== 'undefined') {
+    const p = window.location.pathname;
+    if (p === '/privacy') return <Suspense fallback={<PageLoader />}><Privacy /></Suspense>;
+    if (p === '/terms') return <Suspense fallback={<PageLoader />}><Terms /></Suspense>;
+  }
+
   // Anyone without a dealership → try to auto-link by verified email.
   // If there is no team match, AutoLinkMember sends them to paid onboarding
   // only when billing is enabled.
