@@ -47,6 +47,24 @@ export default async function(req) {
     if (!priceId) priceId = secrets.get(plan === 'dealer' ? 'STRIPE_PRICE_DEALER' : 'STRIPE_PRICE_INDIVIDUAL');
     if (!priceId) return Response.json({ error: 'Pricing is not configured' }, { status: 500 });
 
+    // Prevent duplicate active subscriptions and repeated free-trial cycling.
+    // A prior subscription by this user or this dealership makes the next
+    // checkout a normal paid resubscription with no fresh trial.
+    const [userSubs, dealershipSubs] = await Promise.all([
+      base44.asServiceRole.entities.Subscription.filter({ user_id: user.id }),
+      user.dealership_id
+        ? base44.asServiceRole.entities.Subscription.filter({ dealership_id: user.dealership_id })
+        : Promise.resolve([]),
+    ]);
+    const priorSubsById = new Map();
+    [...(userSubs || []), ...(dealershipSubs || [])].forEach((s) => priorSubsById.set(s.id, s));
+    const priorSubs = [...priorSubsById.values()];
+    const existingActive = priorSubs.find((s) => s.status === 'active' || s.status === 'trialing');
+    if (existingActive) {
+      return Response.json({ error: 'This account already has an active subscription.' }, { status: 409 });
+    }
+    const trialEligible = priorSubs.length === 0;
+
     const sk = secrets.get('STRIPE_SECRET_KEY') || Deno.env.get('STRIPE_SECRET_KEY');
     const appId = Deno.env.get('BASE44_APP_ID') || '';
     const origin = new URL(req.url).origin;
@@ -67,9 +85,13 @@ export default async function(req) {
     params.append('metadata[city]', city);
     params.append('metadata[province]', province);
     params.append('metadata[managerName]', managerName);
-    // 14-day free trial: billing starts only after the trial ends.
-    const trialEnd = Math.floor(Date.now() / 1000) + 14 * 24 * 60 * 60;
-    params.append('subscription_data[trial_end]', String(trialEnd));
+    params.append('metadata[trial_eligible]', trialEligible ? 'true' : 'false');
+    // One 14-day free trial per user/dealership history. Returning subscriptions
+    // proceed without another free period.
+    if (trialEligible) {
+      const trialEnd = Math.floor(Date.now() / 1000) + 14 * 24 * 60 * 60;
+      params.append('subscription_data[trial_end]', String(trialEnd));
+    }
     params.append('subscription_data[metadata][base44_app_id]', appId);
     // Let users redeem any active Stripe promotion/coupon code on the checkout page.
     params.append('allow_promotion_codes', 'true');
