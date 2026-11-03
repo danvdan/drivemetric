@@ -1,0 +1,36 @@
+{
+  "name": "DriveMetric",
+  "short_name": "DriveMetric",
+  "description": "Automotive sales performance, accountability and AI coaching.",
+  "start_url": "/?source=android",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#07090d",
+  "theme_color": "#07090d",
+  "lang": "en-CA",
+  "categories": [
+    "business",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "https://media.base44.com/images/public/6a1e081239cfda65cdc0dc19/f935ea65f_icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://media.base44.com/images/public/6a1e081239cfda65cdc0dc19/c5bedf8d6_icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://media.base44.com/images/public/6a1e081239cfda65cdc0dc19/1a9ee72cc_icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
