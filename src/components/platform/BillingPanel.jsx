@@ -205,7 +205,7 @@ export default function BillingPanel() {
                 <div className="font-semibold text-sm dark:text-white truncate">{s.user || "—"}</div>
                 <div className="text-xs text-slate-400">
                   {s.plan}
-                  {s.current_period_end ? ` · renews ${s.current_period_end.split("T")[0]}` : ""}
+                  {s.current_period_end ? ` · ${s.status === "trialing" ? "trial ends" : "period ends"} ${s.current_period_end.split("T")[0]}` : ""}
                 </div>
               </div>
               <span className={`text-xs font-bold ${STATUS_STYLE[s.status] || "text-slate-400"}`}>{s.status}</span>
@@ -220,11 +220,11 @@ export default function BillingPanel() {
                   <RotateCcw className="w-4 h-4" />
                 </Button>
               )}
-              {s.status === "active" && (
+              {(s.status === "active" || s.status === "trialing") && (
                 <Button
                   variant="ghost"
                   size="icon"
-                  title="Cancel subscription"
+                  title={s.status === "trialing" ? "Cancel trial" : "Cancel subscription"}
                   onClick={() => act("cancel", { stripe_subscription_id: s.stripe_subscription_id }, "cancel")}
                   disabled={!!busy}
                 >
