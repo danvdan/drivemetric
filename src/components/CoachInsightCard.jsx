@@ -1,5 +1,4 @@
-import { Card, CardContent } from "@/components/ui/card";
-import { Zap, TrendingUp, Target, AlertTriangle, Lightbulb, Phone } from "lucide-react";
+import { TrendingUp, AlertTriangle, Lightbulb, Phone } from "lucide-react";
 
 const paceConfig = {
   "On Fire":   { bg: "bg-emerald-50", border: "border-emerald-300", badge: "bg-emerald-500 text-white", dot: "bg-emerald-500" },

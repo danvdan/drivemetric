@@ -25,7 +25,7 @@ export default function PayPlanSettings({ payPlans, onRefresh, teamMembers, deal
       };
     });
     setEditing(initial);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [payPlans, teamMembers]);
 
   const set = (name, field, value) => {

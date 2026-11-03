@@ -1,4 +1,4 @@
-import { Building2, AlertTriangle, Store, LogOut } from "lucide-react";
+import { Building2, AlertTriangle, Store } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 
 /**

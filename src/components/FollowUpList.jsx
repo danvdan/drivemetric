@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Phone, ClipboardList, AlertCircle } from "lucide-react";
+import { ClipboardList, AlertCircle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function FollowUpList({ salespeople, submissions, daysOff, selectedDate }) {

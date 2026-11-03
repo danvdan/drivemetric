@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
-import { ClipboardList, LayoutDashboard, Brain, DollarSign, User, ChevronLeft, Users, Target, Building2, Home, MoreHorizontal, Car, Store } from "lucide-react";
+import { ClipboardList, LayoutDashboard, Brain, DollarSign, User, ChevronLeft, Users, Target, Building2, Home, MoreHorizontal, Store } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import PageTransition from "@/components/PageTransition";
 import { useTabHistory } from "@/hooks/useTabHistory";

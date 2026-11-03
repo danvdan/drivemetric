@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import {
-  ArrowRight, BarChart3, Brain, CheckCircle2, ClipboardCheck,
+  ArrowRight, Brain, ClipboardCheck,
   DollarSign, ShieldCheck, Target, Users, Zap
 } from "lucide-react";
 

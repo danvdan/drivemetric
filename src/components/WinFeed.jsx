@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Flame, Car, Trophy, Phone, CalendarCheck, Zap } from "lucide-react";
+import { Flame, Trophy } from "lucide-react";
 
 function timeAgo(dateStr) {
   if (!dateStr) return "";
