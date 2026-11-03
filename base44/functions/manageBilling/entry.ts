@@ -58,6 +58,28 @@ export default async function(req) {
 
     if (!user.is_platform_owner) return Response.json({ error: 'Forbidden' }, { status: 403 });
 
+    if (action === 'status') {
+      const cfg = await ensureConfig(base44);
+      const stripeSecret = secrets.get('STRIPE_SECRET_KEY') || Deno.env.get('STRIPE_SECRET_KEY') || '';
+      const webhookSecret = secrets.get('STRIPE_WEBHOOK_SECRET') || '';
+      const stripeMode = stripeSecret.startsWith('sk_live_')
+        ? 'live'
+        : stripeSecret.startsWith('sk_test_')
+          ? 'test'
+          : 'unknown';
+
+      return Response.json({
+        stripe_mode: stripeMode,
+        stripe_key_configured: !!stripeSecret,
+        webhook_configured: !!webhookSecret,
+        billing_enabled: cfg?.billing_enabled === true,
+        dealer_amount: Number(cfg?.dealer_amount || 0),
+        individual_amount: Number(cfg?.individual_amount || 0),
+        pilot_dealership_ids: Array.isArray(cfg?.pilot_dealership_ids) ? cfg.pilot_dealership_ids : [],
+        trial_days: 14,
+      });
+    }
+
     if (action === 'update_price') {
       const plan = body.plan === 'individual' ? 'individual' : 'dealer';
       const amount = Math.round(Number(body.amount));
