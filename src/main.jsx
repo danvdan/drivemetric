@@ -1,9 +1,9 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from '@/App.jsx'
-import '@/index.css'
+import '@/index.css'\nimport { captureAndroidDistribution } from '@/lib/androidDistribution'
 
-ReactDOM.createRoot(document.getElementById('root')).render(
+captureAndroidDistribution()\n\nReactDOM.createRoot(document.getElementById('root')).render(
   <App />
 )
 

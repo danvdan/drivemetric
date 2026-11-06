@@ -7,7 +7,7 @@ import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
-import ScrollToTop from './components/ScrollToTop';
+import ScrollToTop from './components/ScrollToTop';\nimport { isAndroidPlayDistribution } from './lib/androidDistribution';
 // Add page imports here
 import { lazy, Suspense } from 'react';
 import Layout from './components/Layout';
@@ -51,7 +51,7 @@ function PageLoader() {
 }
 
 const AuthenticatedApp = () => {
-  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, user, setUser } = useAuth();
+  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, user, setUser } = useAuth();\n  const isPlayStore = isAndroidPlayDistribution();
 
   // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {
@@ -80,7 +80,7 @@ const AuthenticatedApp = () => {
   if (!user) {
     return (
       <Routes>
-        <Route path="/" element={<Suspense fallback={<PageLoader />}><Landing /></Suspense>} />
+        <Route path="/" element={isPlayStore ? <Navigate to="/login" replace /> : <Suspense fallback={<PageLoader />}><Landing /></Suspense>} />
         <Route path="/privacy" element={<Suspense fallback={<PageLoader />}><Privacy /></Suspense>} />
         <Route path="/terms" element={<Suspense fallback={<PageLoader />}><Terms /></Suspense>} />
         <Route path="/oauth/consent" element={<OAuthConsent />} />
@@ -88,7 +88,7 @@ const AuthenticatedApp = () => {
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<Navigate to={isPlayStore ? "/login" : "/"} replace />} />
       </Routes>
     );
   }

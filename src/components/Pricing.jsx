@@ -3,7 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Store, User, Loader2, Shield } from "lucide-react";
+import { Store, User, Loader2, Shield } from "lucide-react";\nimport { isAndroidPlayDistribution } from "@/lib/androidDistribution";
 
 // PlatformConfig stores prices in whole dollars (not cents).
 const fmt = (amount) => `$${Math.round(Number(amount || 0))}`;
@@ -14,7 +14,7 @@ const fmt = (amount) => `$${Math.round(Number(amount || 0))}`;
  * dealership (admin); Individual plan provisions a solo workspace (user).
  */
 export default function Pricing({ user, existingWorkspace = false }) {
-  const [plan, setPlan] = useState("dealer");
+  const isPlayStore = isAndroidPlayDistribution();\n  const [plan, setPlan] = useState("dealer");
   const [form, setForm] = useState({
     name: "",
     brand: "",
@@ -30,6 +30,7 @@ export default function Pricing({ user, existingWorkspace = false }) {
 
   // Pull the live configured prices so the page matches what Stripe will charge.
   useEffect(() => {
+    if (isPlayStore) return;
     (async () => {
       try {
         const res = await base44.functions.invoke("manageBilling", { action: "list_prices" });
@@ -42,7 +43,31 @@ export default function Pricing({ user, existingWorkspace = false }) {
         setPricingReady(false);
       }
     })();
-  }, []);
+  }, [isPlayStore]);
+
+  if (isPlayStore) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-7 text-center space-y-5 shadow-sm">
+          <div className="mx-auto w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center">
+            <Shield className="w-6 h-6 text-slate-700" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-black text-slate-900">Subscription required</h1>
+            <p className="text-sm text-slate-500 mt-2">
+              This Google Play version is for existing DriveMetric subscribers and invited dealership users. External checkout is not offered inside the Play app.
+            </p>
+          </div>
+          <button
+            onClick={() => base44.auth.logout()}
+            className="text-sm font-bold underline text-slate-600 hover:text-slate-900"
+          >
+            Sign out
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 

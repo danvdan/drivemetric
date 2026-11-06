@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import Pricing from "@/components/Pricing";
 import { Button } from "@/components/ui/button";
-import { Link2, ShieldCheck } from "lucide-react";
+import { Link2, ShieldCheck } from "lucide-react";\nimport { isAndroidPlayDistribution } from "@/lib/androidDistribution";
 
 /**
  * Seamless onboarding: when a logged-in user with no dealership affiliation
@@ -13,7 +13,7 @@ import { Link2, ShieldCheck } from "lucide-react";
  * pushed to Stripe/card entry.
  */
 export default function AutoLinkMember({ user, setUser }) {
-  const [status, setStatus] = useState("checking");
+  const [status, setStatus] = useState("checking");\n  const isPlayStore = isAndroidPlayDistribution();
   const [message, setMessage] = useState("");
   const ran = useRef(false);
 
@@ -37,8 +37,15 @@ export default function AutoLinkMember({ user, setUser }) {
           setMessage(result.message || "Your DriveMetric team account needs manager attention.");
           setStatus("link_required");
         } else if (result.billing_enabled === true) {
-          // No existing team match: this is a genuinely new dealer/solo user.
-          setStatus("pricing");
+          if (isPlayStore) {
+            // First Play release is consumption-only: never steer a Play user
+            // into Stripe/external checkout from the Play-distributed app.
+            setMessage("This Play Store app is for existing DriveMetric subscribers and invited dealership users. If you were invited, ask your manager to confirm the email on your Team Member profile.");
+            setStatus("link_required");
+          } else {
+            // Web + direct-install pilot users can use the normal paid onboarding.
+            setStatus("pricing");
+          }
         } else {
           setMessage(result.message || "Your account is not linked to a DriveMetric team member yet.");
           setStatus("link_required");
@@ -68,10 +75,12 @@ export default function AutoLinkMember({ user, setUser }) {
           </div>
           <div className="rounded-2xl bg-slate-50 p-4 text-left">
             <div className="flex items-center gap-2 font-bold text-sm text-slate-800">
-              <Link2 className="w-4 h-4" /> No payment is required
+              <Link2 className="w-4 h-4" /> {isPlayStore ? "Existing access required" : "No payment is required"}
             </div>
             <p className="text-xs text-slate-500 mt-1">
-              Your manager just needs to make sure the email on your Team Member record matches the email you used to sign in.
+              {isPlayStore
+                ? "The Play Store version does not offer external checkout. Existing subscribers can sign in; invited dealership users should have their manager verify the email on their Team Member record."
+                : "Your manager just needs to make sure the email on your Team Member record matches the email you used to sign in."}
             </p>
             {user?.email && <p className="text-xs font-semibold text-slate-700 mt-2">Signed in as: {user.email}</p>}
           </div>

@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.drivemetric.app.pilot",
+      "sha256_cert_fingerprints": [
+        "16:36:80:F5:BA:B3:53:48:49:BD:B5:07:65:C0:91:C3:41:9E:E0:9D:6A:D8:FE:C5:9C:EC:C0:CD:B1:CA:B3:C8"
+      ]
+    }
+  }
+]
