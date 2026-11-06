@@ -1,10 +1,11 @@
-const CACHE = "drivemetric-shell-v1";
+const STATIC_CACHE = "drivemetric-static-v2";
 
 self.addEventListener("install", () => self.skipWaiting());
+
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
+    await Promise.all(keys.filter((key) => key !== STATIC_CACHE).map((key) => caches.delete(key)));
     await self.clients.claim();
   })());
 });
@@ -13,21 +14,27 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
 
-  // Never cache auth, API, billing, or live app data. DriveMetric should always
-  // prefer current server state; this service worker exists for installability
-  // and safe shell fallback only.
   const url = new URL(request.url);
+
+  // Auth, API, billing and navigation are always network-first/current.
   if (
+    url.origin !== self.location.origin ||
     url.pathname.startsWith("/api/") ||
     url.pathname.includes("checkout") ||
-    url.hostname !== self.location.hostname
+    request.mode === "navigate"
   ) {
     return;
   }
 
-  if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request).catch(() => caches.match("/"))
-    );
+  // Vite assets are content-hashed, so caching them is safe across releases.
+  if (url.pathname.startsWith("/assets/")) {
+    event.respondWith((async () => {
+      const cache = await caches.open(STATIC_CACHE);
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      const response = await fetch(request);
+      if (response.ok) cache.put(request, response.clone());
+      return response;
+    })());
   }
 });
