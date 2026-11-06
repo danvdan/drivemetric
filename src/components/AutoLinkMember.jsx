@@ -2,7 +2,8 @@ import { useEffect, useState, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import Pricing from "@/components/Pricing";
 import { Button } from "@/components/ui/button";
-import { Link2, ShieldCheck } from "lucide-react";\nimport { isAndroidPlayDistribution } from "@/lib/androidDistribution";
+import { Link2, ShieldCheck } from "lucide-react";
+import { isAndroidPlayDistribution } from "@/lib/androidDistribution";
 
 /**
  * Seamless onboarding: when a logged-in user with no dealership affiliation
@@ -13,7 +14,8 @@ import { Link2, ShieldCheck } from "lucide-react";\nimport { isAndroidPlayDistri
  * pushed to Stripe/card entry.
  */
 export default function AutoLinkMember({ user, setUser }) {
-  const [status, setStatus] = useState("checking");\n  const isPlayStore = isAndroidPlayDistribution();
+  const [status, setStatus] = useState("checking");
+  const isPlayStore = isAndroidPlayDistribution();
   const [message, setMessage] = useState("");
   const ran = useRef(false);
 

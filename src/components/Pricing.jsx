@@ -3,7 +3,8 @@ import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Store, User, Loader2, Shield } from "lucide-react";\nimport { isAndroidPlayDistribution } from "@/lib/androidDistribution";
+import { Store, User, Loader2, Shield } from "lucide-react";
+import { isAndroidPlayDistribution } from "@/lib/androidDistribution";
 
 // PlatformConfig stores prices in whole dollars (not cents).
 const fmt = (amount) => `$${Math.round(Number(amount || 0))}`;
@@ -14,7 +15,8 @@ const fmt = (amount) => `$${Math.round(Number(amount || 0))}`;
  * dealership (admin); Individual plan provisions a solo workspace (user).
  */
 export default function Pricing({ user, existingWorkspace = false }) {
-  const isPlayStore = isAndroidPlayDistribution();\n  const [plan, setPlan] = useState("dealer");
+  const isPlayStore = isAndroidPlayDistribution();
+  const [plan, setPlan] = useState("dealer");
   const [form, setForm] = useState({
     name: "",
     brand: "",

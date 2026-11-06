@@ -7,7 +7,8 @@ import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
-import ScrollToTop from './components/ScrollToTop';\nimport { isAndroidPlayDistribution } from './lib/androidDistribution';
+import ScrollToTop from './components/ScrollToTop';
+import { isAndroidPlayDistribution } from './lib/androidDistribution';
 // Add page imports here
 import { lazy, Suspense } from 'react';
 import Layout from './components/Layout';
@@ -51,7 +52,8 @@ function PageLoader() {
 }
 
 const AuthenticatedApp = () => {
-  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, user, setUser } = useAuth();\n  const isPlayStore = isAndroidPlayDistribution();
+  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, user, setUser } = useAuth();
+  const isPlayStore = isAndroidPlayDistribution();
 
   // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {
